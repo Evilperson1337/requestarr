@@ -7,6 +7,23 @@ import { hasProviderLogo, ProviderLogo } from './ProviderLogo'
 const labels: Record<string, string> = { movie: 'Movie', tv: 'Series', album: 'Album', game: 'Game' }
 
 // One Library item: what it is, where it lives, and the way to report a problem with it (D030).
+// The details a library can give for each kind of title (ticket 06). "unknown" means
+// the library gave none of them; "partial" means it gave some; "complete" means all.
+// A zero rating or an empty list counts as not given, as the dialog shows it.
+export function metadataCoverage(details: LibraryDetails | undefined, mediaType: string): 'unknown' | 'partial' | 'complete' {
+    const expected: Record<string, boolean[]> = {
+        movie: [!!details?.synopsis, !!details?.rating, !!details?.genres?.length, !!details?.contentRating, !!details?.runtimeMinutes],
+        tv: [!!details?.synopsis, !!details?.rating, !!details?.genres?.length, !!details?.contentRating, !!details?.runtimeMinutes],
+        game: [!!details?.synopsis, !!details?.rating, !!details?.genres?.length],
+        album: [!!details?.genres?.length, !!details?.rating],
+        audiobook: [!!details?.synopsis, !!details?.runtimeMinutes],
+    }
+    const given = expected[mediaType] ?? []
+    const count = given.filter(Boolean).length
+    if (count === 0) return 'unknown'
+    return count === given.length ? 'complete' : 'partial'
+}
+
 export function LibraryItemDialog({ item, session, onClose, onReported }: { item: LibraryItem; session: Session; onClose: () => void; onReported: () => void }) {
     const [reporting, setReporting] = useState(false)
     const [kind, setKind] = useState(item.issueKinds[0]?.kind ?? '')
@@ -45,6 +62,7 @@ export function LibraryItemDialog({ item, session, onClose, onReported }: { item
             setError(e instanceof ApiError && e.status === 429 ? 'You have reported a lot of issues recently. Please try again in a while.' : e instanceof Error ? e.message : 'The report could not be sent.')
         } finally { setBusy(false) }
     }
+    const coverage = metadataCoverage(details, item.mediaType)
     return <Modal labelledBy="library-item-title" onClose={onClose}>
         <div className="libItem">
             <span className={`railCover libCover ${item.mediaType === 'album' ? 'square' : item.mediaType === 'game' ? 'game' : ''}`}>
@@ -56,6 +74,8 @@ export function LibraryItemDialog({ item, session, onClose, onReported }: { item
                 {!!details?.rating && <p className="libFacts libRating"><strong>{details.rating.toFixed(1)}/10</strong> · {item.source} rating</p>}
                 {!!details?.genres?.length && <ul className="tags" aria-label="Genres">{details.genres.map((genre, index) => <li className="tag" key={`${genre}-${index}`}>{genre}</li>)}</ul>}
                 <p className="libFacts">Added {new Date(item.addedAt).toLocaleDateString()}</p>
+                {coverage !== 'complete' && <p className="libFacts libCoverage" data-coverage={coverage}>{coverage === 'unknown' ? `We don’t have details for this title from ${item.source} yet.` : `${item.source} has some details for this title, not all of them.`}</p>}
+                {!item.link && <p className="libFacts libNoLink">{item.source} doesn’t give a link to this title.</p>}
                 {item.openIssues > 0 && <p role="status">{item.openIssues === 1 ? '1 open issue' : `${item.openIssues} open issues`} reported for this item.</p>}
             </div>
         </div>

@@ -3029,3 +3029,6 @@ textarea {
 .shelfActions { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Shelf controls are touch targets: the quiet button style alone is 34px. */
 .shelfActions .button { min-height: 44px; }
+
+/* Library details (ticket 06): what the library could not say, shown as plain text rather than an empty field. */
+.libCoverage, .libNoLink { font-style: italic; }
