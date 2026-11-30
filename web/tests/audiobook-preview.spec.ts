@@ -75,6 +75,7 @@ test('the Library page has an Audiobooks tab with square covers and no issue but
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url())
         if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u', role: 'requester', displayName: 'U' }, capabilities: capabilitiesFor('requester'), csrfToken: 'c' } })
+        if (url.pathname.endsWith('/account/preferences')) return route.fulfill({ json: { libraryShelves: ['audiobook'] } })
         if (url.pathname.endsWith('/library/items')) {
             asked.push(url.searchParams.get('type') ?? '')
             return route.fulfill({ json: { items: url.searchParams.get('type') === 'audiobook' ? [{ id: 'i1', title: 'Project Hail Mary', mediaType: 'audiobook', source: 'Audiobookshelf', sourceKind: 'audiobookshelf', addedAt: '2026-01-01T00:00:00Z', detail: 'Andy Weir · read by Ray Porter', openIssues: 0, issueKinds: [] }] : [], nextCursor: null } })
@@ -82,7 +83,7 @@ test('the Library page has an Audiobooks tab with square covers and no issue but
         return route.fulfill({ json: { items: [], nextCursor: null } })
     })
     await page.goto('/library')
-    await page.getByRole('button', { name: 'Audiobooks' }).click()
+    await page.getByRole('button', { name: 'View all Audiobooks' }).click()
     await expect(page.getByText('Project Hail Mary')).toBeVisible()
     expect(asked).toContain('audiobook')
     await expect(page.locator('.railCover.square')).toHaveCount(1)

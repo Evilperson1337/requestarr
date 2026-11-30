@@ -3021,3 +3021,9 @@ textarea {
 .notice.tone-error { border-left-color: var(--negative); color: var(--text); }
 .noticeTitle { margin: 0; font-weight: 600; color: var(--text); }
 .noticeBody p { margin: 0; }
+
+/* Library shelves (ticket 05): one shelf per media type, its header with the move and View all controls. */
+.shelf { display: grid; gap: 12px; min-width: 0; }
+.shelfHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.shelfHead h2 { margin: 0; }
+.shelfActions { display: flex; flex-wrap: wrap; gap: 6px; }

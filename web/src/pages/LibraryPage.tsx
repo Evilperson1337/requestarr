@@ -1,15 +1,66 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type LibraryItem, type LibraryPage as Page, type Session } from '../api'
 import { LibraryItemDialog } from '../components/LibraryItemDialog'
-import { EmptyState, Skeleton } from '../components/states/StateViews'
+import { EmptyState, ErrorState, Skeleton } from '../components/states/StateViews'
+import { Button } from '../components/ui/Button'
 
+// Ticket 05: the Library opens on shelves, one per enabled media type, in the order
+// the person chose. "View all" opens the grid for one type, with its search and filter.
 const tabs = [['movie', 'Movies'], ['tv', 'TV'], ['album', 'Music'], ['game', 'Games'], ['audiobook', 'Audiobooks']] as const
+type Shelf = (typeof tabs)[number][0]
+const labelOf = (shelf: string) => tabs.find(([key]) => key === shelf)?.[1] ?? shelf
 const sources = [['', 'All libraries'], ['plex', 'Plex'], ['jellyfin', 'Jellyfin'], ['navidrome', 'Navidrome'], ['romm', 'RomM'], ['audiobookshelf', 'Audiobookshelf']] as const
 const cover = (type: string) => type === 'album' || type === 'audiobook' ? ' square' : type === 'game' ? ' game' : ''
 
-// What the libraries hold, one media type at a time, each with its own cover shape (D030).
+function LibraryCard({ item, onOpen }: { item: LibraryItem; onOpen: (item: LibraryItem) => void }) {
+    return <button type="button" className="railCard libraryCard" onClick={() => onOpen(item)}>
+        <span className={`railCover${cover(item.mediaType)}`}>
+            {item.artworkUrl ? <img src={item.artworkUrl} alt="" loading="lazy" /> : <span className="railBlank" aria-hidden="true">{labelOf(item.mediaType)}</span>}
+            {item.openIssues > 0 && <span className="railStatus status-denied" aria-hidden="true">{item.openIssues}</span>}
+        </span>
+        <span className="railTitle">{item.title}</span>
+        <span className="railKind">{[item.year || '', item.detail || '', item.source].filter(Boolean).join(' · ')}</span>
+        {item.openIssues > 0 && <span className="sr-only">{item.openIssues} open {item.openIssues === 1 ? 'issue' : 'issues'}</span>}
+    </button>
+}
+
+// One shelf: the first page of one type, a horizontal rail, and the controls to move it.
+function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
+    const [items, setItems] = useState<LibraryItem[] | null>(null)
+    const [failed, setFailed] = useState(false)
+    const [attempt, setAttempt] = useState(0)
+    const label = labelOf(shelf)
+    useEffect(() => {
+        const controller = new AbortController()
+        setFailed(false); setItems(null)
+        api<Page>(`/library/items?type=${shelf}&limit=24`, { cache: 'no-store', signal: controller.signal })
+            .then(page => { if (!controller.signal.aborted) setItems(page.items) })
+            .catch(() => { if (!controller.signal.aborted) setFailed(true) })
+        return () => controller.abort()
+    }, [shelf, attempt])
+    return <section className="recent shelf" aria-labelledby={`shelf-${shelf}`}>
+        <div className="recentHeader shelfHead">
+            <h2 id={`shelf-${shelf}`}>{label}</h2>
+            <div className="shelfActions">
+                <Button variant="quiet" aria-label={`Move ${label} earlier`} disabled={index === 0} onClick={() => onMove(index, -1)}>Earlier</Button>
+                <Button variant="quiet" aria-label={`Move ${label} later`} disabled={index === count - 1} onClick={() => onMove(index, 1)}>Later</Button>
+                <Button variant="quiet" onClick={() => onViewAll(shelf)}>View all {label}</Button>
+            </div>
+        </div>
+        {failed && <div className="stateNotice" role="alert">Could not load the {label} shelf. <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Try again</Button></div>}
+        {!failed && items === null && <Skeleton label={`Loading ${label}`} />}
+        {!failed && items !== null && items.length === 0 && <EmptyState title={`Nothing in ${label} yet.`} compact />}
+        {!failed && items !== null && items.length > 0 && <ul className="coverRail libraryGrid" aria-label={`${label} shelf`}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={onOpen} /></li>)}</ul>}
+    </section>
+}
+
 export function LibraryPage({ session }: { session: Session }) {
-    const [type, setType] = useState<(typeof tabs)[number][0]>('movie')
+    // The shelves the person sees, in their order, or null until the preference loads.
+    const [shelves, setShelves] = useState<Shelf[] | null>(null)
+    const [shelvesError, setShelvesError] = useState<unknown>(null)
+    const [shelfMessage, setShelfMessage] = useState('')
+    const [view, setView] = useState<'shelves' | 'grid'>('shelves')
+    const [type, setType] = useState<Shelf>('movie')
     const [draft, setDraft] = useState('')
     const [search, setSearch] = useState('')
     const [source, setSource] = useState('')
@@ -19,6 +70,31 @@ export function LibraryPage({ session }: { session: Session }) {
     const [error, setError] = useState('')
     const [open, setOpen] = useState<LibraryItem | null>(null)
     const generation = useRef(0)
+    const loadShelves = useCallback(() => {
+        setShelvesError(null)
+        return api<{ libraryShelves: Shelf[] }>('/account/preferences', { cache: 'no-store' })
+            .then(result => setShelves(result.libraryShelves))
+            .catch(e => setShelvesError(e))
+    }, [])
+    useEffect(() => { void loadShelves() }, [loadShelves, session.user.id])
+    // Moving a shelf saves the whole order at once. If the save fails, the old order comes back.
+    async function move(index: number, by: number) {
+        if (!shelves) return
+        const target = index + by
+        if (target < 0 || target >= shelves.length) return
+        const previous = shelves
+        const next = [...shelves]
+        ;[next[index], next[target]] = [next[target], next[index]]
+        setShelves(next); setShelfMessage('')
+        try {
+            const saved = await api<{ libraryShelves: Shelf[] }>('/account/preferences', { method: 'PUT', body: JSON.stringify({ libraryShelves: next }) }, session.csrfToken)
+            setShelves(saved.libraryShelves)
+            setShelfMessage(`${labelOf(next[target])} moved.`)
+        } catch (e) {
+            setShelves(previous)
+            setShelfMessage(e instanceof Error ? `Could not save the order: ${e.message}` : 'Could not save the order.')
+        }
+    }
     useEffect(() => { const t = setTimeout(() => setSearch(draft.trim()), 300); return () => clearTimeout(t) }, [draft])
     const load = useCallback(async (cursor: string | null) => {
         const mine = ++generation.current
@@ -34,9 +110,21 @@ export function LibraryPage({ session }: { session: Session }) {
         } catch (e) { if (mine === generation.current) setError(e instanceof Error ? e.message : 'The library could not be loaded.') }
         finally { if (mine === generation.current) setLoading(false) }
     }, [type, search, source])
-    useEffect(() => { setItems([]); setNext(null); void load(null) }, [load])
+    useEffect(() => { if (view === 'grid') { setItems([]); setNext(null); void load(null) } }, [load, view])
+    function viewAll(shelf: Shelf) { setType(shelf); setSearch(''); setDraft(''); setSource(''); setView('grid') }
+
+    if (shelvesError) return <main className="shell libraryPage"><h1>Library</h1><ErrorState error={shelvesError} onRetry={() => void loadShelves()} /></main>
+    if (view === 'shelves') return <main className="shell libraryPage">
+        <h1>Library</h1>
+        {!shelves && <Skeleton label="Loading your shelves" />}
+        {shelves && shelves.length === 0 && <EmptyState title="Nothing here yet.">{<p>Items appear once a library has synced.</p>}</EmptyState>}
+        {shelfMessage && <p role="status">{shelfMessage}</p>}
+        {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} onMove={(at, by) => void move(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
+        {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => undefined} />}
+    </main>
     return <main className="shell libraryPage">
         <h1>Library</h1>
+        <Button variant="quiet" onClick={() => setView('shelves')}>Back to shelves</Button>
         <div className="settingsTabs" role="group" aria-label="Media type">{tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={type === key} onClick={() => setType(key)}>{label}</button>)}</div>
         <div className="libraryFilters">
             <label className="sr-only" htmlFor="library-search">Search the library</label>
@@ -46,19 +134,9 @@ export function LibraryPage({ session }: { session: Session }) {
         </div>
         {error && <p role="alert" className="error">{error}</p>}
         {!loading && !error && items.length === 0 && <EmptyState title={search || source ? 'Nothing matches that.' : 'Nothing here yet.'}>{!(search || source) && <p>Items appear once a library has synced.</p>}</EmptyState>}
-        <ul className="coverRail libraryGrid" aria-label={tabs.find(t => t[0] === type)?.[1]} aria-busy={loading}>{items.map(item => <li key={item.id}>
-            <button type="button" className="railCard libraryCard" onClick={() => setOpen(item)}>
-                <span className={`railCover${cover(item.mediaType)}`}>
-                    {item.artworkUrl ? <img src={item.artworkUrl} alt="" loading="lazy" /> : <span className="railBlank" aria-hidden="true">{tabs.find(t => t[0] === item.mediaType)?.[1]}</span>}
-                    {item.openIssues > 0 && <span className="railStatus status-denied" aria-hidden="true">{item.openIssues}</span>}
-                </span>
-                <span className="railTitle">{item.title}</span>
-                <span className="railKind">{[item.year || '', item.detail || '', item.source].filter(Boolean).join(' · ')}</span>
-                {item.openIssues > 0 && <span className="sr-only">{item.openIssues} open {item.openIssues === 1 ? 'issue' : 'issues'}</span>}
-            </button>
-        </li>)}</ul>
+        <ul className="coverRail libraryGrid" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>
         {loading && items.length === 0 && <Skeleton label="Loading library" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
-        {next && !loading && <div className="draftActions"><button className="button secondary" type="button" onClick={() => void load(next)}>Show more</button></div>}
+        {next && !loading && <div className="draftActions"><Button variant="secondary" onClick={() => void load(next)}>Show more</Button></div>}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => void load(null)} />}
     </main>
 }

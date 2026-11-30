@@ -28,6 +28,7 @@ async function mock(page: Page, role: string, handlers: (path: string, url: URL,
         calls.push({ method: request.method(), path, search: url.search, body })
         const custom = handlers(path, url, request.method(), body)
         if (custom !== undefined) return route.fulfill(custom as any)
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv', 'game', 'album', 'audiobook'] } })
         if (path === '/library/items') return route.fulfill({ json: { items: [], nextCursor: null } })
         if (path === '/issues/summary') return route.fulfill({ json: { open: 0 } })
         if (path === '/issues') return route.fulfill({ json: { items: [], nextCursor: null } })
@@ -45,6 +46,8 @@ test('the Library lists one media type at a time and loads more on request', asy
         return { json: { items: [item('g', 'Hades II', 'game', { year: undefined, detail: 'Windows', source: 'RomM', sourceKind: 'romm' })], nextCursor: null } }
     })
     await page.goto('/library')
+    // Paging and the type filter live in the grid, which opens from a shelf (ticket 05).
+    await page.getByRole('button', { name: 'View all Movies' }).click()
     const grid = page.getByRole('list', { name: 'Movies' })
     await expect(grid.getByRole('button', { name: 'Arrival 2016 · Plex' })).toBeVisible()
     await page.getByRole('button', { name: 'Show more' }).click()
@@ -59,6 +62,7 @@ test('the Library lists one media type at a time and loads more on request', asy
 test('search and the library filter are sent to the server', async ({ page }) => {
     const calls = await mock(page, 'viewer')
     await page.goto('/library')
+    await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByLabel('Search the library').fill('arrival')
     await page.getByLabel('Library', { exact: true }).selectOption('plex')
     await expect.poll(() => calls.some(c => c.search.includes('q=arrival') && c.search.includes('source=plex'))).toBe(true)
@@ -72,6 +76,7 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
         return undefined
     })
     await page.goto('/library')
+    await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
     const dialog = page.getByRole('dialog', { name: /Arrival/ })
     await expect(dialog.getByRole('link', { name: 'Open in Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/x')
@@ -94,7 +99,7 @@ test('a series report can name a season and episode, a game offers game kinds, a
         return undefined
     })
     await page.goto('/library')
-    await page.getByRole('button', { name: 'TV', exact: true }).click()
+    await page.getByRole('button', { name: 'View all TV' }).click()
     await page.getByRole('button', { name: /Severance/ }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Report an issue' }).click()
@@ -121,7 +126,7 @@ test('an album report can name the tracks, which load with the single item', asy
         return undefined
     })
     await page.goto('/library')
-    await page.getByRole('button', { name: 'Music', exact: true }).click()
+    await page.getByRole('button', { name: 'View all Music' }).click()
     await page.getByRole('button', { name: /Kid A/ }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Report an issue' }).click()
@@ -139,6 +144,7 @@ test('hitting the report limit is explained', async ({ page }) => {
         return undefined
     })
     await page.goto('/library')
+    await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
     await page.getByRole('button', { name: 'Report an issue' }).click()
     await page.getByRole('button', { name: 'Send report' }).click()
@@ -215,8 +221,8 @@ test('a reporter can comment and stop following but cannot decide; a stranger ge
 })
 
 for (const [name, open] of [
-    ['Library', async (page: Page) => { await page.goto('/library'); await expect(page.getByRole('button', { name: /Arrival/ })).toBeVisible() }],
-    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report an issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
+    ['Library', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await expect(page.getByRole('button', { name: /Arrival/ })).toBeVisible() }],
+    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report an issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
     ['Issues', async (page: Page) => { await page.goto('/issues'); await expect(page.getByRole('link', { name: /Severance/ })).toBeVisible() }],
     ['Issue detail', async (page: Page) => { await page.goto('/issues?issueId=i1'); await expect(page.getByRole('heading', { name: 'Arrival', level: 1 })).toBeVisible() }],
 ] as const) {
@@ -245,6 +251,7 @@ test('an item shows what its library says about it and opens in its source with 
         return undefined
     })
     await page.goto('/library')
+    await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('region', { name: 'Synopsis' })).toContainText('A linguist is recruited')
@@ -269,6 +276,7 @@ test('every library source shows its own logo on Open in, and the image loads', 
             return undefined
         })
         await page.goto('/library')
+        await page.getByRole('button', { name: 'View all Movies' }).click()
         await page.getByRole('button', { name: /Arrival/ }).click()
         const logo = page.getByRole('dialog').getByRole('link', { name: new RegExp(`Open in ${name}`) }).locator('img.providerLogo')
         await expect(logo, name).toHaveCount(1)

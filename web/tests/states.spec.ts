@@ -96,6 +96,7 @@ async function openLists(page: Page, opts: { requestsItems: unknown[]; libraryIt
             return route.fulfill({ json: { items: opts.requestsItems, nextCursor: opts.nextCursor ?? null } })
         }
         if (path === '/library/items') return route.fulfill({ json: { items: opts.libraryItems, nextCursor: null } })
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: [] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0 } })
     })
