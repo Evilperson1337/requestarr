@@ -3027,3 +3027,5 @@ textarea {
 .shelfHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .shelfHead h2 { margin: 0; }
 .shelfActions { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Shelf controls are touch targets: the quiet button style alone is 34px. */
+.shelfActions .button { min-height: 44px; }

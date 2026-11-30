@@ -91,3 +91,33 @@ test('the shelves view has no accessibility violations', async ({ page }) => {
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 })
+
+// Ticket 05: a phone-width reorder still saves, the controls stay touch-sized, and the page does not overflow.
+test('a reorder at phone width saves, its controls are at least 44px tall, and the page does not overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const state = await open(page, { shelves: ['movie', 'tv', 'audiobook'] })
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    for (const name of ['Move TV earlier', 'Move TV later', 'View all TV']) {
+        const box = await page.getByRole('button', { name }).boundingBox()
+        expect(box && box.height).toBeGreaterThanOrEqual(44)
+    }
+    await page.getByRole('button', { name: 'Move TV earlier' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'TV moved.' })).toBeVisible()
+    expect(state.saves).toEqual([['tv', 'movie', 'audiobook']])
+    expect(await headings(page)).toEqual(['TV', 'Movies', 'Audiobooks'])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+// Ticket 05: signing out removes the previous account's shelves and titles from the page.
+test('signing out removes the previous account’s shelves and titles from the page', async ({ page }) => {
+    await open(page, { shelves: ['movie', 'tv'] })
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /movie title 1/ })).toBeVisible()
+    await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204, body: '' }))
+    await page.getByRole('button', { name: 'Person' }).click()
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toHaveCount(0)
+    await expect(page.getByText('movie title 1')).toHaveCount(0)
+})

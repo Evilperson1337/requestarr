@@ -20,9 +20,10 @@ Needs contract extension: account display preferences (see `traceability.md`, ro
 - [x] Migration `000044` and the store are covered by `make test-integration` (`account_preferences_integration_test.go`).
 - [x] Playwright: reorder persists across reload (`library-shelves.spec.ts`). Reordering uses buttons, so it works by keyboard too. Not tested at phone width.
 - [x] Disabled media types never render a shelf (domain tests and the Playwright test). A newly enabled type appends (domain test).
-- [ ] Not done: a session or role change does not clear shelf data from client state, and there is no test for it.
-- [ ] Gates: pending the full web run noted in Comments.
+- [x] Signing out removes the previous account's shelves and titles from the page (`library-shelves.spec.ts`). The Library page is keyed by the person and their role in `App.tsx`, so a change of either remounts it and drops its data. A role change without sign-out is not reachable from the UI, so the key is verified by reading, not by a test.
+- [x] Gates: `make web-check` and `make web-test` (425 passed) on this change.
 
 ## Comments
 - 2026-11-30: Built. Migration `000044_account_library_preferences`; `GET`/`PUT /account/preferences` for any signed-in person, documented in OpenAPI; shelves are derived from the saved order and the enabled libraries (`library_sources.authoritative_media_types`, song counts as album). The Library opens on five shelves with View all and Earlier/Later controls. The grid, search and source filter sit behind View all, with their old wording.
 - Not done: display preferences beyond order (grid or list per shelf), sort and filter per shelf, the mobile reorder control as a separate control (Earlier and Later serve), and the client-state clearing above.
+- 2026-11-30: Closed the two gaps. Signing out clears the shelves (test), the Library is keyed by person and role, and the shelf controls are 44px (the quiet button style was 34px and the phone test caught it). Full web suite: 425 passed.
