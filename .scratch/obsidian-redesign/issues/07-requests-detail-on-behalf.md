@@ -20,3 +20,4 @@ Status: needs-review
 
 ## Comments
 - 2026-11-30: Survey against this ticket. Most behaviour was already built and tested. This slice adds the audit assertion and the reset-across-media test. Not verified here: that the request detail adapts to every media type, and the rule that aggregate availability never invents season coverage. Those need their own pass.
+- 2026-11-30: Requests are a table (requests-v4): requested content, request status, availability, and subscription/actions. Availability is the stored value only; the partial-season progress bar in the reference is not shown because the API has no per-season availability. Full web suite: 517 passed.

@@ -99,7 +99,7 @@ for (const role of ['viewer', 'requester', 'admin']) {
         ]
         await mockApp(page, async route => { await route.fulfill({ json: { items, nextCursor: null } }) }, role)
         await page.goto('/requests')
-        const row = (title: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+        const row = (title: string) => page.getByRole('row').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
         await expect(row('Owned').getByRole('button', { name: 'Leave request', exact: true })).toBeVisible()
         await expect(row('Followed').getByRole('button', { name: 'Leave request', exact: true })).toBeVisible()
         await expect(row('Unfollowed').getByRole('button', { name: 'Notify Me', exact: true })).toBeVisible()

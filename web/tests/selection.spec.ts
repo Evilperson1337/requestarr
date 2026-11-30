@@ -124,7 +124,7 @@ test('the request list says what part of an item was requested', async ({ page }
     await page.goto('/requests')
     await expect(page.getByText('2 tracks: First, Second')).toBeVisible()
     await expect(page.getByText('Season 1, Season 3 · S2E4')).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Whole movie' })).not.toContainText('Requested:')
+    await expect(page.getByRole('row').filter({ hasText: 'Whole movie' })).not.toContainText('Requested:')
 })
 
 test('the pickers have no serious accessibility violations', async ({ page }) => {

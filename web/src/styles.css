@@ -3077,3 +3077,20 @@ textarea {
 .logControls input, .logControls select, .row input, .row select { min-width: 0; max-width: 100%; }
 label > select, label > input { max-width: 100%; min-width: 0; }
 .settingPanel .field, .authForm .field, .authFields .field { min-width: 0; }
+
+/* Requests as a table (requests-v4): content, status, availability, subscription and actions. */
+.requestTable { min-width: 760px; border-collapse: collapse; }
+.requestTable > tbody > tr > td { vertical-align: top; padding: 12px 10px; border-top: 1px solid var(--rule); }
+.requestTable > thead > tr > th { text-align: left; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); padding: 10px; }
+.requestTitleCell { display: flex; gap: 12px; align-items: flex-start; }
+.requestTable .requestInfo h2 { font-size: 16px; margin: 0 0 4px; }
+.requestTable .requestInfo p { margin: 2px 0; }
+.requestOwner { color: var(--faint); font-size: 13px; }
+.requestAvailability { color: var(--muted); font-size: 14px; }
+.requestTable .requestActions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Library shelves: title with its count and View all, and scroll arrows beside the reorder controls. */
+.shelfTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.shelfCount { color: var(--faint); font-size: 13px; }
+.requestContent { min-width: 260px; }
+.shelfTitle .button { min-height: 44px; }

@@ -24,33 +24,45 @@ function LibraryCard({ item, onOpen }: { item: LibraryItem; onOpen: (item: Libra
     </button>
 }
 
-// One shelf: the first page of one type, a horizontal rail, and the controls to move it.
+// One shelf: the first page of one type, a horizontal rail with scroll arrows, and the controls to move it.
 function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
     const [items, setItems] = useState<LibraryItem[] | null>(null)
+    const [more, setMore] = useState(false)
     const [failed, setFailed] = useState(false)
     const [attempt, setAttempt] = useState(0)
+    const rail = useRef<HTMLUListElement>(null)
     const label = labelOf(shelf)
     useEffect(() => {
         const controller = new AbortController()
         setFailed(false); setItems(null)
         api<Page>(`/library/items?type=${shelf}&limit=24`, { cache: 'no-store', signal: controller.signal })
-            .then(page => { if (!controller.signal.aborted) setItems(page.items) })
+            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setMore(page.nextCursor !== null) } })
             .catch(() => { if (!controller.signal.aborted) setFailed(true) })
         return () => controller.abort()
     }, [shelf, attempt])
+    // Arrows scroll the rail by most of its width; the rail itself also scrolls by touch and keyboard.
+    function scroll(direction: -1 | 1) {
+        rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: 'smooth' })
+    }
+    const countText = items === null ? '' : `${items.length}${more ? '+' : ''} ${items.length === 1 && !more ? 'item' : 'items'}`
     return <section className="recent shelf" aria-labelledby={`shelf-${shelf}`}>
         <div className="recentHeader shelfHead">
-            <h2 id={`shelf-${shelf}`}>{label}</h2>
+            <div className="shelfTitle">
+                <h2 id={`shelf-${shelf}`}>{label}</h2>
+                {countText && <span className="shelfCount">{countText}</span>}
+                <Button variant="quiet" onClick={() => onViewAll(shelf)}>View all {label} ›</Button>
+            </div>
             <div className="shelfActions">
+                <Button variant="quiet" aria-label={`Scroll ${label} left`} disabled={!items || items.length === 0} onClick={() => scroll(-1)}>‹</Button>
+                <Button variant="quiet" aria-label={`Scroll ${label} right`} disabled={!items || items.length === 0} onClick={() => scroll(1)}>›</Button>
                 <Button variant="quiet" aria-label={`Move ${label} earlier`} disabled={index === 0} onClick={() => onMove(index, -1)}>Earlier</Button>
                 <Button variant="quiet" aria-label={`Move ${label} later`} disabled={index === count - 1} onClick={() => onMove(index, 1)}>Later</Button>
-                <Button variant="quiet" onClick={() => onViewAll(shelf)}>View all {label}</Button>
             </div>
         </div>
         {failed && <div className="stateNotice" role="alert">Could not load the {label} shelf. <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Try again</Button></div>}
         {!failed && items === null && <Skeleton label={`Loading ${label}`} />}
         {!failed && items !== null && items.length === 0 && <EmptyState title={`Nothing in ${label} yet.`} compact />}
-        {!failed && items !== null && items.length > 0 && <ul className="coverRail libraryGrid" aria-label={`${label} shelf`}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={onOpen} /></li>)}</ul>}
+        {!failed && items !== null && items.length > 0 && <ul ref={rail} className="coverRail libraryGrid" aria-label={`${label} shelf`}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={onOpen} /></li>)}</ul>}
     </section>
 }
 

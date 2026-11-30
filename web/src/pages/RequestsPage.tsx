@@ -158,24 +158,36 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
         {restored && <StaleNotice>Restored the original first page. Details are from its last load; use Refresh view to update the view.</StaleNotice>}
         {notice && <p role="status">{notice}</p>}{loading && items.length === 0 && <Skeleton label="Loading requests" />}{loading && items.length > 0 && <p role="status" aria-busy="true">Loading requests…</p>}{error && <div role="alert" className="errorBox"><p>{error}</p>{errorCode === 'cursor_expired' || errorCode === 'invalid_cursor' ? <button className="button secondary" onClick={() => changeFilters({})}>Restart from first page</button> : <button className="button secondary" onClick={() => void load()}>Retry</button>}</div>}
         {!loading && !error && items.length === 0 && <EmptyState title={hasFilters ? 'No matching requests' : 'No requests yet'}><p>{hasFilters ? 'Try a different title, status, media type, or turn off My Requests.' : 'Be the first to request something for the shared library.'}</p></EmptyState>}
-        {!error && items.length > 0 && <ul className="requestList" aria-label="Requests" aria-busy={loading || busy}>{items.map(req => <li className="requestRow" key={req.ID}>
-            <RequestCover req={req} />
-            <div className="requestInfo">
-                <h2>{req.Title}</h2>
-                <p className="requestFacts">{[mediaLabels[req.MediaType] ?? req.MediaType, `requested ${new Date(req.CreatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`, req.availability === 'available' ? 'In library' : req.availability === 'missing' ? 'Not in library' : '', req.MediaType === 'game' ? `Platforms: ${req.Platforms?.any ? 'any' : (req.Platforms?.platformKeys || []).map(key => req.CatalogPlatforms?.find(p => p.key === key)?.name || key).join(', ') || 'not specified'}` : ''].filter(Boolean).join(' · ')}</p>
-                {describeSelection(req.selection) && <p className="requestSelection"><strong>Requested:</strong> {describeSelection(req.selection)}</p>}
-                {req.madeOnBehalfByName && <p className="requestBehalf">Made on behalf of the requester by {req.madeOnBehalfByName}</p>}
-                {req.Note && <p className="requestNote">{req.Note}</p>}
-            </div>
-            <div className="requestMeta"><span className={`badge status-${req.Status}`}>{req.Status}</span><span className="requester">{req.RequestedBy === user.id ? 'Yours' : 'Shared'}</span></div>
-            <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
-                {canManage && (req.Status === 'requested' || req.Status === 'approved') && <>
-                    {req.Status === 'requested' && (['approved', 'denied'] as const).map(toStatus => <button key={toStatus} className={toStatus === 'approved' ? 'button' : 'button quiet'} disabled={busy || loading} onClick={() => void transition(req, toStatus)}>{toStatus === 'approved' ? 'Approve' : 'Deny'}</button>)}
-                    <button className="button quiet" disabled={busy || loading} onClick={() => { if (confirm(`Cancel the request for ${req.Title} for everyone?`)) void transition(req, 'cancelled') }}>Cancel request</button>
-                </>}
-                {(req.subscribed || req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>{req.subscribed ? 'Leave request' : 'Notify Me'}</button>}
-            </div>
-        </li>)}</ul>}
+        {!error && items.length > 0 && <div className="table-wrap" role="region" aria-label="Requests" tabIndex={0}><table className="requestTable" aria-busy={loading || busy}>
+            <caption className="sr-only">Requests, with their status, availability and your subscription</caption>
+            <thead><tr><th scope="col">Requested content</th><th scope="col">Request status</th><th scope="col">Availability</th><th scope="col">Subscription and actions</th></tr></thead>
+            <tbody>{items.map(req => <tr key={req.ID}>
+                <td className="requestContent">
+                    <div className="requestTitleCell">
+                        <RequestCover req={req} />
+                        <div className="requestInfo">
+                            <h2>{req.Title}</h2>
+                            <p className="requestFacts">{[mediaLabels[req.MediaType] ?? req.MediaType, req.MediaType === 'game' ? `Platforms: ${req.Platforms?.any ? 'any' : (req.Platforms?.platformKeys || []).map(key => req.CatalogPlatforms?.find(p => p.key === key)?.name || key).join(', ') || 'not specified'}` : '', `requested ${new Date(req.CreatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`].filter(Boolean).join(' · ')}</p>
+                            <p className="requestOwner">{req.RequestedBy === user.id ? 'Yours' : 'Shared'}</p>
+                            {describeSelection(req.selection) && <p className="requestSelection"><strong>Requested:</strong> {describeSelection(req.selection)}</p>}
+                            {req.madeOnBehalfByName && <p className="requestBehalf">Made on behalf of the requester by {req.madeOnBehalfByName}</p>}
+                            {req.Note && <p className="requestNote">{req.Note}</p>}
+                        </div>
+                    </div>
+                </td>
+                <td><span className={`badge status-${req.Status}`}>{req.Status}</span></td>
+                <td className="requestAvailability">{req.availability === 'available' ? 'In library' : req.availability === 'missing' ? 'Not in library' : 'Availability unknown'}</td>
+                <td>
+                    <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
+                        {canManage && (req.Status === 'requested' || req.Status === 'approved') && <>
+                            {req.Status === 'requested' && (['approved', 'denied'] as const).map(toStatus => <button key={toStatus} className={toStatus === 'approved' ? 'button' : 'button quiet'} disabled={busy || loading} onClick={() => void transition(req, toStatus)}>{toStatus === 'approved' ? 'Approve' : 'Deny'}</button>)}
+                            <button className="button quiet" disabled={busy || loading} onClick={() => { if (confirm(`Cancel the request for ${req.Title} for everyone?`)) void transition(req, 'cancelled') }}>Cancel request</button>
+                        </>}
+                        {(req.subscribed || req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>{req.subscribed ? 'Leave request' : 'Notify Me'}</button>}
+                    </div>
+                </td>
+            </tr>)}</tbody>
+        </table></div>}
         {!loading && !error && <nav className="requestPaging" aria-label="Request pages">
             {params.has('cursor') && <a className="button secondary" href={pageURL(null)} onClick={followLink}>First page</a>}
             {params.has('cursor') && previousPage && <a className="button secondary" href={previousPage} onClick={followBackLink}>Previous page</a>}
