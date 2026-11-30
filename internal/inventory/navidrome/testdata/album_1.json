@@ -10,7 +10,7 @@
             "artist": "Artist One",
             "year": 2020,
             "songCount": 2,
-            "musicBrainzId": "release-group-1",
+            "musicBrainzId": "release-1",
             "song": [
                 {
                     "id": "song-1",

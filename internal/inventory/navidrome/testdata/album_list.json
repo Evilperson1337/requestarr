@@ -12,7 +12,7 @@
                     "artist": "Artist One",
                     "year": 2020,
                     "songCount": 2,
-                    "musicBrainzId": "release-group-1"
+                    "musicBrainzId": "release-1"
                 },
                 {
                     "id": "album-2",
@@ -20,7 +20,7 @@
                     "artist": "Artist Two",
                     "year": 2021,
                     "songCount": 2,
-                    "musicBrainzId": "release-group-2"
+                    "musicBrainzId": "release-2"
                 }
             ]
         }

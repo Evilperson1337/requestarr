@@ -64,11 +64,13 @@ func NewWithHTTPClient(baseURL, username, password string, hc *http.Client) (*Cl
 
 func (c *Client) Descriptor() inventory.Descriptor {
 	return inventory.Descriptor{
-		ID:              SourceID,
-		Kind:            "navidrome",
-		Name:            "Navidrome",
-		MediaTypes:      []domain.MediaType{domain.MediaAlbum, domain.MediaSong},
-		IdentifierKinds: []string{"musicbrainz"},
+		ID:         SourceID,
+		Kind:       "navidrome",
+		Name:       "Navidrome",
+		MediaTypes: []domain.MediaType{domain.MediaAlbum, domain.MediaSong},
+		// "musicbrainz-release" is declared so the item's release id is stored and shown as evidence.
+		// No catalog provider uses that kind, so it never matches a catalog item.
+		IdentifierKinds: []string{"musicbrainz", "musicbrainz-release"},
 	}
 }
 
@@ -161,7 +163,10 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 			if len(items)+1+len(full.Songs) > maxItems {
 				return inventory.Snapshot{}, fmt.Errorf("Navidrome inventory exceeds item limit")
 			}
-			albumItem := makeItem(SourceID, "album:"+full.ID, domain.MediaAlbum, full.Name, full.Year, full.MusicBrainzID)
+			// Navidrome's album musicBrainzId is the album's own MusicBrainz release id (upstream: the
+			// Subsonic field is set from Album.MbzAlbumID, not the release-group). Catalog albums are
+			// release-groups, so the release id is kept under its own kind: it is evidence, not a match key.
+			albumItem := makeItem(SourceID, "album:"+full.ID, domain.MediaAlbum, full.Name, full.Year, full.MusicBrainzID, "musicbrainz-release")
 			details := domain.LibraryDetails{Genres: []string{}}
 			for _, g := range full.Genres {
 				details.Genres = append(details.Genres, g.Name)
@@ -196,7 +201,7 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 				if year == 0 {
 					year = full.Year
 				}
-				songItem := makeItem(SourceID, "song:"+track.ID, domain.MediaSong, track.Title, year, track.MusicBrainzID)
+				songItem := makeItem(SourceID, "song:"+track.ID, domain.MediaSong, track.Title, year, track.MusicBrainzID, "musicbrainz")
 				songItem.ParentSourceItemID = albumItem.SourceItemID
 				if track.Track > 0 && track.Track < 100000 {
 					songItem.Position = track.Track
@@ -222,10 +227,10 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 	return inventory.Snapshot{}, fmt.Errorf("Navidrome album list exceeds page limit")
 }
 
-func makeItem(sourceID, sourceItemID string, media domain.MediaType, title string, year int, mbid string) inventory.Item {
+func makeItem(sourceID, sourceItemID string, media domain.MediaType, title string, year int, mbid, kind string) inventory.Item {
 	ids := map[string]string{}
 	if mbid = strings.ToLower(strings.TrimSpace(mbid)); mbid != "" && len(mbid) <= 256 {
-		ids["musicbrainz"] = mbid
+		ids[kind] = mbid
 	}
 	return inventory.Item{SourceID: sourceID, SourceItemID: sourceItemID, MediaType: media, Title: title, Year: year, ExternalIDs: ids}
 }

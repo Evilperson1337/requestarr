@@ -10,7 +10,7 @@
             "artist": "Artist Two",
             "year": 2021,
             "songCount": 2,
-            "musicBrainzId": "release-group-2",
+            "musicBrainzId": "release-2",
             "song": [
                 {
                     "id": "song-3",

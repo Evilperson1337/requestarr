@@ -89,7 +89,7 @@ func TestSnapshotNormalizesMusicBrainzIdentifiersAndMusicOnlyDescriptor(t *testi
 	}
 	var album, song bool
 	for _, item := range snap.Items {
-		if item.MediaType == domain.MediaAlbum && item.ExternalIDs["musicbrainz"] == "release-group-1" {
+		if item.MediaType == domain.MediaAlbum && item.ExternalIDs["musicbrainz-release"] == "release-1" {
 			album = true
 			if !strings.Contains(item.ExternalURL, "/app/#/album/") || !strings.HasSuffix(item.ExternalURL, "/show") {
 				t.Fatalf("album link = %q", item.ExternalURL)
