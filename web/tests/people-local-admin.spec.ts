@@ -148,3 +148,19 @@ test('cancelling a role change sends nothing, and the dialog says that sessions 
     await expect(dialog).toHaveCount(0)
     expect(puts).toEqual([])
 })
+
+// Release gate: the change-role dialog traps focus and gives it back to the button that opened it.
+test('the change-role dialog returns focus to its Change role button on Escape and on Cancel', async ({ page }) => {
+    await openUsers(page, 'superuser')
+    const opener = page.getByRole('button', { name: 'Change role for Bob' })
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: 'Change user role' })
+    // Focus moves into the dialog when it opens.
+    await expect(dialog).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+    await opener.click()
+    await page.getByRole('dialog', { name: 'Change user role' }).getByRole('button', { name: 'Cancel' }).click()
+    await expect(opener).toBeFocused()
+})
