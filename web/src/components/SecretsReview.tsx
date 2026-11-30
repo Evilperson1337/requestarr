@@ -22,7 +22,8 @@ export function SecretsReview({ csrfToken, onRequestError }: { csrfToken: string
     useEffect(() => { void refresh() }, [refresh])
 
     async function clear(name: string, label: string) {
-        if (busy) return
+        // Clearing a stored value is not undoable from here, so it needs a confirmation (ticket 10).
+        if (busy || !window.confirm(`Clear the stored ${label}? The value cannot be shown again.`)) return
         setBusy(true); setError('')
         try {
             await api<void>(`/admin/secrets/${name}`, { method: 'DELETE' }, csrfToken)

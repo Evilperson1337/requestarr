@@ -5,6 +5,7 @@ import { SettingsSection } from '../components/SettingsSection'
 import { MatchSuggestions } from '../components/MatchSuggestions'
 import { ApprovalPolicy } from '../components/ApprovalPolicy'
 import { ApprovalGrants } from '../components/ApprovalGrants'
+import { SecretsReview } from '../components/SecretsReview'
 import { DevelopmentLogsPanel } from '../components/DevelopmentLogs'
 import { LibraryConnections } from '../components/LibraryConnections'
 import { AuthenticationSettings } from '../components/AuthenticationSettings'
@@ -96,6 +97,7 @@ function SettingsForSession({ session }: { session: Session }) {
         {session.capabilities.manageAccess && tab === 'authentication' && !authorizationLost && <AuthenticationSettings session={session} onRequestError={checkAuthorization} />}
         {opsError && <p role="alert" className="error">{opsError}</p>}{!ops && !opsError && <Skeleton label="Loading operational status" />}
         {ops && session.capabilities.manageAccess && <div hidden={tab !== 'integrations'}>
+            <SecretsReview csrfToken={session.csrfToken} onRequestError={checkAuthorization} />
             <section className="integrationGroup" aria-labelledby="group-libraries"><div className="groupHead"><h2 id="group-libraries">Media libraries</h2><p>Where Requestarr looks to see what you already have. Saving an address or its credential applies at once; an address set by an environment variable is shown but cannot be changed here.</p></div>
                 <LibraryConnections csrfToken={session.csrfToken} onRequestError={checkAuthorization} sources={ops.sources} syncing={starting || (syncActive ? 'running' : '')} onSync={slug => void syncNow(slug)} /></section>
             <section className="integrationGroup" aria-labelledby="group-metadata"><div className="groupHead"><h2 id="group-metadata">Metadata</h2><p>Where a pasted link is looked up and a name is searched. Credentials are stored encrypted, never shown again, and apply as soon as you save them, including whether Movies &amp; TV and Games appear as search types; an environment value always wins.</p></div>

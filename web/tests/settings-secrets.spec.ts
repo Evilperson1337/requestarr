@@ -111,3 +111,51 @@ test('the metadata and notification secrets say saved and applied, with no resta
     await expect(tmdb.getByRole('alert')).toContainText('could not be applied')
     expect(puts).toEqual(['PUT tmdb_read_token', 'PUT tmdb_read_token'])
 })
+
+// Ticket 10: a stored value is cleared only after the person confirms, and cancelling keeps it.
+test('clearing a stored value asks first, and cancelling keeps the value', async ({ page }) => {
+    let cleared = false
+    await page.route('**/api/v1/**', route => {
+        const request = route.request(), path = new URL(request.url()).pathname
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/admin/secrets/tmdb_read_token') && request.method() === 'DELETE') { cleared = true; return route.fulfill({ status: 204, body: '' }) }
+        if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.map(([name, label]) => ({ name, label, envVar: 'X', configured: name === 'tmdb_read_token', source: name === 'tmdb_read_token' ? 'stored' : 'none', unreadable: false, pendingRestart: false })) } })
+        if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
+        if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
+        if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
+        return route.fulfill({ json: { configured: false, enabled: false } })
+    })
+    await page.goto('/settings?tab=integrations')
+    await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click()
+    page.once('dialog', dialog => void dialog.dismiss())
+    await page.getByRole('button', { name: 'Clear stored value', exact: true }).first().click()
+    await page.waitForTimeout(300)
+    expect(cleared).toBe(false)
+    page.once('dialog', dialog => { expect(dialog.message()).toContain('cannot be shown again'); void dialog.accept() })
+    await page.getByRole('button', { name: 'Clear stored value', exact: true }).first().click()
+    await expect.poll(() => cleared).toBe(true)
+})
+
+// Ticket 10: a stored value shadowed by the environment and a stored value that cannot be read are each explained, not hidden.
+test('a shadowed stored value and an unreadable one are each explained in Settings', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.map(([name, label]) => ({
+            name, label, envVar: 'REQUESTARR_' + name.toUpperCase(), configured: name !== 'igdb_client_secret',
+            source: name === 'tmdb_read_token' ? 'stored (shadowed by environment)' : name === 'igdb_client_secret' ? 'stored' : 'none',
+            unreadable: name === 'igdb_client_secret', pendingRestart: false })) } })
+        if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
+        if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
+        if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
+        return route.fulfill({ json: { configured: false, enabled: false } })
+    })
+    await page.goto('/settings?tab=integrations')
+    await expect(page.getByRole('status').filter({ hasText: 'shadowed by the environment variable' })).toContainText('REQUESTARR_TMDB_READ_TOKEN')
+    await expect(page.getByRole('button', { name: 'Clear stored TMDb read token' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'stored secret unreadable' })).toContainText('REQUESTARR_SECRETS_KEY')
+})

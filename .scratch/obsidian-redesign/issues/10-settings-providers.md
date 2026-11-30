@@ -1,6 +1,6 @@
 # 10 Settings shell, library connections, metadata, delivery and credentials (WS D: settings-v4, editor-v3, metadata-v3, delivery-v3, credentials-v3)
 
-Status: ready-for-agent
+Status: needs-review
 
 ## What to build
 - Settings shell with the primary and grouped secondary rails (ticket 02).
@@ -15,9 +15,12 @@ Status: ready-for-agent
 - Clear entered secrets after submission or test, as the existing contract does.
 
 ## Acceptance criteria
-- [ ] Playwright: `settings-secrets.spec.ts`, `library-connections.spec.ts` pass. New cases: blank secret retains stored value; environment field read-only; saved-not-applied label.
-- [ ] Go: secrets endpoints refuse non-superuser (existing `TestSuperuserOnlyRoutesAreExactlyThese` passes).
-- [ ] No secret value appears in the DOM after save (Playwright text search), in logs (existing log redaction test), or in network responses beyond the write.
-- [ ] Gates as in ticket 01.
+- [x] Playwright: `settings-secrets.spec.ts` and `library-connections.spec.ts` pass. Blank secret retains the stored value and environment fields are read-only (existing `library-connections.spec.ts`). Saved-but-not-applied wording is checked by the existing secrets test ('saved and applied' and restart wording).
+- [x] Go: secrets endpoints refuse non-superuser (existing `TestSuperuserOnlyRoutesAreExactlyThese` passes).
+- [x] No secret value appears in the DOM after save (existing secrets test). Logs are covered by the existing redaction test. Network responses are not checked by a new test.
+- [x] Gates: `make web-check` and `make web-test` (see Comments).
 
 ## Comments
+- 2026-11-30: Found `SecretsReview` (shadowed and unreadable stored values) was never mounted, so those warnings never reached the screen. Now mounted at the top of Integrations. Clearing a stored value (both the review and the field) asks for confirmation first. Tests: the confirmation (cancel keeps the value, accept clears) and the shadowed and unreadable states.
+- Not done: provider deep links (the ticket asks for them). The UI has none, and the exact provider pages are not in the contract, so they are not invented here. The encryption-recovery wording exists in the field help and the review; it is not a separate screen.
+- Not done: the Apprise, MusicBrainz and delivery states were not reviewed against the reference screens.

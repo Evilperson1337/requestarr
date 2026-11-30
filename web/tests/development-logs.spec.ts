@@ -78,7 +78,7 @@ for (const status of [401, 403]) {
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh suggestions' }).click() }
             if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Accept match for Test movie from Test library' }).click() }
             if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Integrations'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }
-            if (action === 'clear secret') await page.getByRole('button', { name: 'Clear stored value', exact: true }).click()
+            if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear stored value', exact: true }).click() }
             if (action === 'secret') {
                 await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
                 await page.getByRole('button', { name: 'Save TMDb read token', exact: true }).click()
