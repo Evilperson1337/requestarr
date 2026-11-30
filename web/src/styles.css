@@ -2981,3 +2981,20 @@ textarea {
 .skeletonBar.short { width: 60%; }
 @media (prefers-reduced-motion: no-preference) { .skeletonBar { animation: skeletonPulse 1.4s ease-in-out infinite; } }
 @keyframes skeletonPulse { 50% { opacity: .5; } }
+
+/* Account menu (ticket 02): the signed-in name opens a menu holding Sign out. */
+.accountToggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--radius-control); background: none; color: var(--text); text-align: left; }
+.accountToggle:hover { background: var(--hover); }
+.accountName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accountChevron { color: var(--muted); }
+.accountMenu { display: grid; gap: 8px; padding-top: 8px; }
+.accountMenu[hidden] { display: none; }
+
+/* Settings secondary rail (ticket 02): from 900px the section list is a column beside the content. Phones keep the horizontal list above. */
+@media (min-width: 900px) {
+    .settingsPage { display: grid; grid-template-columns: var(--ra-sidebar-width) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+    .settingsPage > h1 { grid-column: 1 / -1; }
+    .settingsPage > .settingsTabs { grid-column: 1; grid-row: 2 / span 200; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
+    .settingsPage > :not(h1):not(.settingsTabs) { grid-column: 2; min-width: 0; }
+    .settingsTab { width: 100%; text-align: left; border-radius: var(--radius-control); }
+}

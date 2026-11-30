@@ -47,3 +47,45 @@ test('the desktop primary rail track is 208px wide (the rail has a 12px inset in
     })
     expect(width).toBe(208)
 })
+
+// Ticket 02: the account menu holds Sign out, closes on Escape, and returns focus to its name.
+test('the account name opens a menu with Sign out, and Escape closes it and returns focus', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openSignedIn(page, 'requester')
+    await page.goto('/library')
+    const toggle = page.getByRole('button', { name: 'Person' })
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden()
+    await expect(toggle).toBeFocused()
+})
+
+// Ticket 02: on desktop the Settings sections are a rail beside the content; on phones they stay above it.
+test('Settings sections sit in a column beside the content on desktop and above it on phones', async ({ page }) => {
+    const superuser = async () => {
+        await page.route('**/api/v1/**', route => {
+            const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
+            if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+            if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
+            if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
+            if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
+            if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+            return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        })
+    }
+    await superuser()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/settings?tab=activity')
+    const tabs = page.getByRole('group', { name: 'Settings sections' })
+    const heading = page.getByRole('heading', { name: 'Recent errors' })
+    await expect(heading).toBeVisible()
+    const desktop = { tabs: await tabs.boundingBox(), content: await heading.boundingBox() }
+    expect(desktop.tabs && desktop.content && desktop.tabs.x + desktop.tabs.width <= desktop.content.x).toBe(true)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(heading).toBeVisible()
+    const phone = { tabs: await tabs.boundingBox(), content: await heading.boundingBox() }
+    expect(phone.tabs && phone.content && phone.tabs.y + phone.tabs.height <= phone.content.y + 1).toBe(true)
+})

@@ -225,6 +225,8 @@ for (const role of ['viewer', 'requester']) {
         const state = await mock(page, { enabled: true, role })
         for (const path of ['/get-started', '/settings']) {
             await page.goto(path)
+            // Sign out lives in the account menu (ticket 02): open it first.
+            await page.getByRole('button', { name: 'Test admin' }).click()
             await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
             await expect(summary(page)).toHaveCount(0)
         }
