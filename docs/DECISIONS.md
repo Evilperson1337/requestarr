@@ -456,5 +456,5 @@ Accepted (2026-11-30). Plan: `.scratch/obsidian-redesign/issues/12-approval-gran
 - **Role choices come from the server.** The role options are the server's `roleChoices`, not a hard-coded list in the UI. The role ranks stay as D041 fixes them.
 - **Forward only.** A grant or revocation applies to Requests created afterwards. Existing Requests are never approved, denied or changed by a grant change.
 - **Migration.** Creates no grants and keeps the D036 switches unchanged. Existing approval behaviour is identical after the upgrade.
-- **Audit and concurrency.** Each change needs a reason and writes an audit event with the actor, the subject and the reason. The grant set carries a version; a save against a stale version returns 409 `conflict` and changes nothing.
+- **Audit and concurrency.** Each change needs a reason and writes an audit event with the actor, the subject and the reason. The grant set carries a version; a save against a stale revision returns 409 `revision_conflict` and changes nothing.
 - **Authorization.** Managing grants requires the `manageAccess` capability (superuser). Admins may read the grant list; they may not change it. [Decision made here because grants change who skips review; the handoff left the managing role open.]
