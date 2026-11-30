@@ -37,6 +37,14 @@ func TestRequestMadeOnBehalfIsThePersonsAndRecordsTheAdministrator(t *testing.T)
 	if err := s.pool.QueryRow(ctx, `SELECT source FROM request_subscriptions WHERE request_id=$1 AND user_id=$2`, res.Request.ID, person).Scan(&source); err != nil || source != "requester" {
 		t.Fatalf("person subscription = %q, %v", source, err)
 	}
+	// The audit trail names the administrator as the actor and the person as the recipient.
+	var actor, onBehalfOf string
+	if err := s.pool.QueryRow(ctx, `SELECT actor_user_id::text, data->>'onBehalfOf' FROM request_events WHERE request_id=$1 AND event_type='request.created'`, res.Request.ID).Scan(&actor, &onBehalfOf); err != nil {
+		t.Fatal(err)
+	}
+	if actor != admin || onBehalfOf != person {
+		t.Fatalf("created event actor %q, onBehalfOf %q; want the administrator and the person", actor, onBehalfOf)
+	}
 	var n int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM request_subscriptions WHERE request_id=$1 AND user_id=$2`, res.Request.ID, admin).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("the administrator was subscribed (%d, %v)", n, err)

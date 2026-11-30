@@ -114,3 +114,37 @@ test('the request list says when a request was made on the requester behalf', as
     await page.goto('/requests')
     await expect(page.getByText('Made on behalf of the requester by Boss')).toBeVisible()
 })
+
+// Ticket 07: the person chosen for one request is not carried into a request for another media type.
+const game = {
+    Item: { ID: '22222222-2222-4222-8222-222222222222', MediaType: 'game', Provider: 'igdb', Title: 'Fixture game', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.igdb.com/games/fixture-game' },
+    Platforms: [{ providerId: '6', key: 'igdb:6', name: 'PC' }],
+    Game: { overview: 'A game.', genres: ['Shooter'], releaseDate: '2026-10-23', developers: ['Studio'], score: 81.4, ratingCount: 40 },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+}
+
+test('choosing a person for a movie does not carry over to a game, and the content selection resets too', async ({ page }) => {
+    let current: unknown = movie
+    await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: sessionFixture('admin', { id: 'user-1', displayName: 'User' }) })
+        if (path.endsWith('/resolve')) return route.fulfill({ json: current })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: people } })
+        return route.fulfill({ json: { items: [], nextCursor: null } })
+    })
+    await page.goto('/')
+    await page.getByPlaceholder('Search or paste a link…').fill('https://www.themoviedb.org/movie/1762506-band-of-brothers-legacy')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const movieDialog = page.getByRole('dialog', { name: /Fixture movie/ })
+    await movieDialog.getByLabel('Request for').selectOption({ label: 'Alice' })
+    await expect(movieDialog.getByLabel('Request for')).toHaveValue(alice)
+    await page.keyboard.press('Escape')
+    await expect(movieDialog).toHaveCount(0)
+
+    current = game
+    await page.getByPlaceholder('Search or paste a link…').fill('https://www.igdb.com/games/fixture-game')
+    await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const gameDialog = page.getByRole('dialog', { name: /Fixture game/ })
+    await expect(gameDialog.getByLabel('Request for')).toHaveValue('')
+    await expect(gameDialog.getByRole('radio', { name: 'Any platform' })).toBeChecked()
+})

@@ -1,6 +1,6 @@
 # 07 Requests, request detail and on-behalf requests (WS C: requests-v4, request-detail-v3, on-behalf-v3)
 
-Status: ready-for-agent
+Status: needs-review
 
 ## What to build
 - Requests page: all requests by default, "My Requests" as a subscription filter, server paging, URL-bound filters (search, status, type, requester, sort). Bookmarkable.
@@ -13,9 +13,10 @@ Status: ready-for-agent
 - Existing subscription and new-request merge are explicit. No widening operation for games.
 
 ## Acceptance criteria
-- [ ] Go tests: `onBehalfOf` rejected without `manageRequests`; ineligible recipient refused; audit row records actor and recipient.
-- [ ] Playwright: `request-on-behalf.spec.ts` and `requests.spec.ts` pass, plus new cases for reset across media and last-subscriber confirmation.
-- [ ] URL filter round trip test.
-- [ ] Gates as in ticket 01.
+- [x] Go tests: `onBehalfOf` rejected without `manageRequests` (`httpapi/onbehalf_test.go`); an ineligible recipient refused (same file); the creation event records the administrator as actor and the person as `onBehalfOf` (`TestRequestMadeOnBehalfIsThePersonsAndRecordsTheAdministrator`, integration).
+- [x] Playwright: `request-on-behalf.spec.ts` and `requests.spec.ts` pass. New: a chosen person does not carry over from a movie to a game (`request-on-behalf.spec.ts`). Last-subscriber confirmation was already covered in `requests.spec.ts`.
+- [x] URL filter round trip test: `bookmark opens Requests, reflects all controls, and survives reload` (`requests.spec.ts`), already present.
+- [ ] Gates: pending the full run noted in Comments.
 
 ## Comments
+- 2026-11-30: Survey against this ticket. Most behaviour was already built and tested. This slice adds the audit assertion and the reset-across-media test. Not verified here: that the request detail adapts to every media type, and the rule that aggregate availability never invents season coverage. Those need their own pass.
