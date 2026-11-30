@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type RequestItem, type RequestPage, type User } from '../api'
+import { EmptyState, Skeleton, StaleNotice } from '../components/states/StateViews'
 import { followBackLink, followLink, navigate, useLocation } from '../navigation'
 import { RequestCover } from '../components/RequestCover'
 import { describeSelection } from '../selection'
@@ -154,9 +155,9 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
             </div>
         </div>
         {actionError && <p role="alert" className="errorBox">{actionError}</p>}
-        {restored && <p role="status">Restored the original first page. Details are from its last load; use Refresh view to update the view.</p>}
-        {notice && <p role="status">{notice}</p>}{loading && <p role="status" aria-busy="true">Loading requests…</p>}{error && <div role="alert" className="errorBox"><p>{error}</p>{errorCode === 'cursor_expired' || errorCode === 'invalid_cursor' ? <button className="button secondary" onClick={() => changeFilters({})}>Restart from first page</button> : <button className="button secondary" onClick={() => void load()}>Retry</button>}</div>}
-        {!loading && !error && items.length === 0 && <div className="empty"><h2>{hasFilters ? 'No matching requests' : 'No requests yet'}</h2><p>{hasFilters ? 'Try a different title, status, media type, or turn off My Requests.' : 'Be the first to request something for the shared library.'}</p></div>}
+        {restored && <StaleNotice>Restored the original first page. Details are from its last load; use Refresh view to update the view.</StaleNotice>}
+        {notice && <p role="status">{notice}</p>}{loading && items.length === 0 && <Skeleton label="Loading requests" />}{loading && items.length > 0 && <p role="status" aria-busy="true">Loading requests…</p>}{error && <div role="alert" className="errorBox"><p>{error}</p>{errorCode === 'cursor_expired' || errorCode === 'invalid_cursor' ? <button className="button secondary" onClick={() => changeFilters({})}>Restart from first page</button> : <button className="button secondary" onClick={() => void load()}>Retry</button>}</div>}
+        {!loading && !error && items.length === 0 && <EmptyState title={hasFilters ? 'No matching requests' : 'No requests yet'}><p>{hasFilters ? 'Try a different title, status, media type, or turn off My Requests.' : 'Be the first to request something for the shared library.'}</p></EmptyState>}
         {!error && items.length > 0 && <ul className="requestList" aria-label="Requests" aria-busy={loading || busy}>{items.map(req => <li className="requestRow" key={req.ID}>
             <RequestCover req={req} />
             <div className="requestInfo">

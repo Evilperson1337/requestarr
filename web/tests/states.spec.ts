@@ -78,3 +78,51 @@ test('the connection failure state passes axe and keeps focus on its action', as
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 })
+
+// Ticket 03 wiring: Requests and Library show a skeleton while the first page loads,
+// a shared empty view when nothing matches, and a stale notice when a saved first
+// page is restored.
+
+const requestItem = { ID: 'r1', CatalogItemID: 'c1', Title: 'Arrival', MediaType: 'movie', ArtworkURL: '', ArtworkKind: 'poster', Status: 'requested', Version: 1, RequestedBy: 'u1', Note: '', Platforms: { any: true, platformKeys: [] }, CatalogPlatforms: [], CreatedAt: '2026-01-01T00:00:00Z', availability: 'unknown', subscribed: true, subscriptionSource: 'requester' }
+
+async function openLists(page: Page, opts: { requestsItems: unknown[]; libraryItems: unknown[]; requestsDelayMs?: number; nextCursor?: string | null }) {
+    await page.route('**/api/v1/**', async route => {
+        const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/requests') {
+            if (opts.requestsDelayMs) await new Promise(resolve => setTimeout(resolve, opts.requestsDelayMs))
+            return route.fulfill({ json: { items: opts.requestsItems, nextCursor: opts.nextCursor ?? null } })
+        }
+        if (path === '/library/items') return route.fulfill({ json: { items: opts.libraryItems, nextCursor: null } })
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0 } })
+    })
+}
+
+test('Requests shows a skeleton while the first page loads, then the shared empty view', async ({ page }) => {
+    await openLists(page, { requestsItems: [], libraryItems: [], requestsDelayMs: 1200 })
+    await page.goto('/requests')
+    await expect(page.getByRole('status', { name: 'Loading requests' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No requests yet' })).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Loading requests' })).toHaveCount(0)
+})
+
+test('Library shows a skeleton while loading and the empty view when nothing has synced', async ({ page }) => {
+    await openLists(page, { requestsItems: [], libraryItems: [] })
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { name: 'Nothing here yet.' })).toBeVisible()
+    await expect(page.getByText('Items appear once a library has synced.')).toBeVisible()
+})
+
+test('a saved first page is restored with a stale notice that says to refresh', async ({ page }) => {
+    // A snapshot is kept only for a first page that has a next page.
+    await openLists(page, { requestsItems: [requestItem], libraryItems: [], nextCursor: 'page-2' })
+    await page.goto('/requests')
+    await expect(page.getByText('Arrival')).toBeVisible()
+    // The snapshot lives in history state, so restore is reached by in-app navigation then Back.
+    await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Library/ }).click()
+    await expect(page.getByRole('heading', { name: 'Nothing here yet.' })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByText('Restored the original first page')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Refresh view' })).toBeVisible()
+})

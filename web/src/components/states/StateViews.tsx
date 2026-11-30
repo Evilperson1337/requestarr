@@ -70,8 +70,8 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 // Shown above data the server authorised earlier but cannot confirm now.
-export function StaleNotice({ updatedAt }: { updatedAt?: string }) {
-    return <p role="status" className="stateNotice">Showing the last known state{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. It may be out of date.</p>
+export function StaleNotice({ updatedAt, children }: { updatedAt?: string; children?: ReactNode }) {
+    return <p role="status" className="stateNotice">{children ?? <>Showing the last known state{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. It may be out of date.</>}</p>
 }
 
 // Shown above data that loaded only in part.

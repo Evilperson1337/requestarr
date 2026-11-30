@@ -13,7 +13,8 @@ A single set of components (in `web/src/components/states/`) for: initial connec
 
 ## Acceptance criteria
 - [x] Session states have Playwright tests for their visible text and focus: `web/tests/states.spec.ts`. Go tests are not needed (no backend change).
-- [ ] Not done for empty, skeleton, partial and stale: the components exist in `web/src/components/states/StateViews.tsx` but no real screen uses them yet.
+- [x] Empty, skeleton and stale are wired into Requests and Library (`states.spec.ts`: skeleton while the first page loads, the shared empty views, and the stale notice on restore from a saved first page).
+- [ ] Not done: the partial state is not wired anywhere, and Issues, Home and Settings still use their own loading and empty text.
 - [x] Rate-limit test uses the `Retry-After` header from the fake server (30s), disables retry until the countdown ends, and says "wait a moment" with no header value (`states.spec.ts`).
 - [x] Uncertain mutation: the approval grants save shows "couldn’t confirm the change" when the response never arrives, offers "Check the current state" and never shows success (`states.spec.ts`). Not done: the reconciled-success path (no duplicate) is not tested.
 - [x] Failures use `role="alert"` and progress uses `role="status"`; the connection state passes axe.
@@ -22,4 +23,5 @@ A single set of components (in `web/src/components/states/`) for: initial connec
 ## Comments
 
 - 2026-11-30: Session check fixed. A failed `/auth/me` used to show the sign-in page; now only a 401 does, and any other failure shows "Requestarr can’t be reached" with Try again. `ErrorState` maps other failures to 403, 404, 429 and 5xx views.
-- Not done: wiring empty, skeleton, partial and stale states into Requests, Library and Issues. Those screens still have their own loading and empty text.
+- 2026-11-30: Empty, skeleton and stale are wired into Requests and Library. Existing wording is kept (`Nothing matches that.`, `No matching requests`). Full web suite: 401 passed.
+- Not done: partial state; Issues, Home and Settings still use their own loading and empty text.

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type LibraryItem, type LibraryPage as Page, type Session } from '../api'
 import { LibraryItemDialog } from '../components/LibraryItemDialog'
+import { EmptyState, Skeleton } from '../components/states/StateViews'
 
 const tabs = [['movie', 'Movies'], ['tv', 'TV'], ['album', 'Music'], ['game', 'Games'], ['audiobook', 'Audiobooks']] as const
 const sources = [['', 'All libraries'], ['plex', 'Plex'], ['jellyfin', 'Jellyfin'], ['navidrome', 'Navidrome'], ['romm', 'RomM'], ['audiobookshelf', 'Audiobookshelf']] as const
@@ -44,7 +45,7 @@ export function LibraryPage({ session }: { session: Session }) {
             <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
         </div>
         {error && <p role="alert" className="error">{error}</p>}
-        {!loading && !error && items.length === 0 && <p>{search || source ? 'Nothing matches that.' : 'Nothing here yet. Items appear once a library has synced.'}</p>}
+        {!loading && !error && items.length === 0 && <EmptyState title={search || source ? 'Nothing matches that.' : 'Nothing here yet.'}>{!(search || source) && <p>Items appear once a library has synced.</p>}</EmptyState>}
         <ul className="coverRail libraryGrid" aria-label={tabs.find(t => t[0] === type)?.[1]} aria-busy={loading}>{items.map(item => <li key={item.id}>
             <button type="button" className="railCard libraryCard" onClick={() => setOpen(item)}>
                 <span className={`railCover${cover(item.mediaType)}`}>
@@ -56,7 +57,7 @@ export function LibraryPage({ session }: { session: Session }) {
                 {item.openIssues > 0 && <span className="sr-only">{item.openIssues} open {item.openIssues === 1 ? 'issue' : 'issues'}</span>}
             </button>
         </li>)}</ul>
-        {loading && <p role="status">Loading…</p>}
+        {loading && items.length === 0 && <Skeleton label="Loading library" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
         {next && !loading && <div className="draftActions"><button className="button secondary" type="button" onClick={() => void load(next)}>Show more</button></div>}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => void load(null)} />}
     </main>
