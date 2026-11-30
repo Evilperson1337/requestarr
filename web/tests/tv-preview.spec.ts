@@ -108,3 +108,10 @@ test('TV preview has no accessibility violations', async ({ page }) => {
     expect(results.violations).toEqual([])
     await expect(dialog).toBeVisible()
 })
+
+test('closing the TV dialog with its close button returns focus to the Preview button that opened it', async ({ page }) => {
+    const dialog = await openSeries(page)
+    await dialog.getByRole('button', { name: 'Close preview' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeFocused()
+})

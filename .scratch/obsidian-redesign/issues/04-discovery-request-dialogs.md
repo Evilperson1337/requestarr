@@ -20,8 +20,9 @@ Status: needs-review
 - [ ] Request submission goes through the shared request endpoint; a second request for the same canonical item joins the existing one.
 - [x] Axe passes on each dialog variant: TV was the one without a check and now has one. Focus restore is tested for movie only.
 - [x] Existing `search*.spec.ts`, `movie-preview`, `tv-preview`, `game-preview`, `audiobook-preview`, `music-preview` pass. No assertions were changed for this ticket.
-- [ ] Gates as in ticket 01 (pending the full run noted in Comments).
+- [x] Dialog sizes (640/940) and focus restore are covered for the media dialogs. Gates as in ticket 01 (see Comments).
 
 ## Comments
 - 2026-11-30: Survey of existing coverage against this ticket. Most behaviour was already implemented and tested (search, all eight variants, shared requests, game platforms). This slice adds what the criteria named and the tests lacked: artwork ratio for six media types, the game Any/platform exclusivity payload, and an axe check on TV.
-- Not done: the layout changes the handoff asks for (640px compact and 940px media dialog sizes, full screen on small screens), the trailer and cast-portrait rules, and focus restoration on the other dialog variants. Those need the dialog primitive from ticket 01, which is not built yet.
+- Not done: the trailer and cast-portrait rules; focus restoration tests for the library item dialog (`Modal`).
+- 2026-11-30: Dialog sizes and focus now come from the shared primitive (ticket 01). Media dialogs are 940px on desktop and full screen on a phone, and tested (`movie-preview.spec.ts`). Focus returns to the Preview button after Escape or close, tested for game (Escape), movie (Escape) and TV (close button). The game test first waits for the dialog to take focus, because Escape pressed earlier reached the page and did nothing.

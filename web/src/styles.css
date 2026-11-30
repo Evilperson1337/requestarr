@@ -2998,3 +2998,11 @@ textarea {
     .settingsPage > :not(h1):not(.settingsTabs) { grid-column: 2; min-width: 0; }
     .settingsTab { width: 100%; text-align: left; border-radius: var(--radius-control); }
 }
+
+/* Dialog sizes (ticket 01, D045): 640px compact, 940px media; full screen under 600px. */
+.dialog.compact { width: min(640px, 100%); }
+.dialog.media { width: min(940px, 100%); }
+@media (max-width: 600px) {
+    .overlay.dialogOverlay { padding: 0; }
+    .dialog.compact, .dialog.media { width: 100%; max-width: none; max-height: none; height: 100dvh; border-radius: 0; }
+}

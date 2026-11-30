@@ -227,3 +227,15 @@ test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
     const dialog = await openMovie(page, withArtwork(movie))
     await expectRatio(dialog.locator('img.moviePoster'), 2 / 3)
 })
+
+// Ticket 01/04: the media dialog is the 940px size on desktop and fills the screen on a phone.
+test('the media dialog is 940px wide on desktop and fills the screen on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const dialog = await openMovie(page)
+    const desktop = await dialog.boundingBox()
+    expect(desktop && Math.round(desktop.width)).toBe(940)
+    await page.setViewportSize({ width: 390, height: 844 })
+    const phone = await dialog.boundingBox()
+    expect(phone && Math.round(phone.width)).toBe(390)
+    expect(phone && Math.round(phone.height)).toBe(844)
+})

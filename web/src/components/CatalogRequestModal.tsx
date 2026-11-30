@@ -1,3 +1,4 @@
+import { Dialog } from './ui/Dialog'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { RequesterPicker } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type Selection, type ResolvedItem, type Session } from '../api'
@@ -99,9 +100,6 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const [selectionValid, setSelectionValid] = useState(true)
     const [error, setError] = useState('')
     useEffect(() => {
-        const opener = document.activeElement as HTMLElement | null
-        const overflow = document.body.style.overflow
-        document.body.style.overflow = 'hidden'
         const resize = () => {
             if (!dialog.current) return
             if (window.matchMedia('(max-width: 600px)').matches) dialog.current.style.height = `${window.visualViewport?.height || window.innerHeight}px`
@@ -109,17 +107,9 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
         }
         resize(); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('resize', resize)
         dialog.current?.focus()
-        return () => { pending.current?.abort(); window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); document.body.style.overflow = overflow; opener?.focus() }
+        return () => { pending.current?.abort(); window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); }
     }, [])
     useEffect(() => { if (success) successMessage.current?.focus() }, [success])
-    function keyboard(event: KeyboardEvent) {
-        if (event.key === 'Escape') { event.stopPropagation(); onClose(); return }
-        if (event.key !== 'Tab' || !dialog.current) return
-        const controls = [...dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href]')]
-        const first = controls[0], last = controls[controls.length - 1]
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-    }
     function toggle(key: string) { setAny(false); setPlatforms(current => current.includes(key) ? current.filter(x => x !== key) : [...current, key]) }
     const platformsValid = !facts.needsPlatforms || any || platforms.length > 0
     const canCreate = !authLost && !success && preview.canRequest && !preview.request && preview.availability !== 'available' && session.capabilities.request
@@ -165,8 +155,7 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const flatBanner = !banner && !!item.ArtworkURL && !posterFailed
     const hasActions = canSubmit || (!authLost && (!!preview.request || preview.canSubscribe))
     const source = item.ExternalURL ? <a href={item.ExternalURL} target="_blank" rel="noreferrer" aria-label={`${facts.source} (opens in a new tab)`}>{facts.source}</a> : facts.source
-    return <div className="overlay movieOverlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-        <section ref={dialog} tabIndex={-1} onKeyDown={keyboard} role="dialog" aria-modal="true" aria-labelledby="catalog-preview-title" className="movieModal">
+    return <Dialog ref={dialog} labelledBy="catalog-preview-title" size="media" className="movieModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
             <button className="close movieClose" aria-label="Close preview" onClick={onClose}>×</button>
             <span className="movieKind">{facts.eyebrow}</span>
             <div className="movieScroll">
@@ -206,6 +195,5 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
                 {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : 'Create request'}</button>}
                 {busy && <span className="sr-only" role="status">Saving your request…</span>}
             </footer>}
-        </section>
-    </div>
+    </Dialog>
 }

@@ -94,3 +94,12 @@ test('choosing Any clears explicit platforms and choosing a platform clears Any,
     await expect(dialog.getByText('Game requested')).toBeVisible()
     expect(sent).toEqual({ catalogId: game.Item.ID, note: '', platforms: { any: true, platformKeys: [] } })
 })
+
+test('closing the game dialog with Escape returns focus to the Preview button that opened it', async ({ page }) => {
+    const dialog = await openGame(page)
+    // The dialog takes focus when it opens; Escape is only meaningful once it has.
+    await expect(dialog).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeFocused()
+})

@@ -1,3 +1,4 @@
+import { Dialog } from './ui/Dialog'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { RequesterPicker } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type ResolvedItem, type Selection, type Session } from '../api'
@@ -26,9 +27,6 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
     const [selectionValid, setSelectionValid] = useState(true)
     const [error, setError] = useState('')
     useEffect(() => {
-        const opener = document.activeElement as HTMLElement | null
-        const overflow = document.body.style.overflow
-        document.body.style.overflow = 'hidden'
         const resize = () => {
             if (!dialog.current) return
             if (window.matchMedia('(max-width: 600px)').matches) dialog.current.style.height = `${window.visualViewport?.height || window.innerHeight}px`
@@ -36,17 +34,9 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
         }
         resize(); window.visualViewport?.addEventListener('resize', resize); window.addEventListener('resize', resize)
         dialog.current?.focus()
-        return () => { pending.current?.abort(); window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); document.body.style.overflow = overflow; opener?.focus() }
+        return () => { pending.current?.abort(); window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize); }
     }, [])
     useEffect(() => { if (success) successMessage.current?.focus() }, [success])
-    function keyboard(event: KeyboardEvent) {
-        if (event.key === 'Escape') { event.stopPropagation(); onClose(); return }
-        if (event.key !== 'Tab' || !dialog.current) return
-        const controls = [...dialog.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href]')]
-        const first = controls[0], last = controls[controls.length - 1]
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last?.focus() }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-    }
     const [onBehalfOf, setOnBehalfOf] = useState('')
     async function create() {
         if (pending.current || !canSubmit || !selectionValid) return
@@ -92,8 +82,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
         ? !['Ended', 'Canceled'].includes(tv?.seriesStatus || '') && (releaseDate ? movie!.releaseDate! > todayISO : ['Planned', 'In Production', 'Pilot'].includes(tv?.seriesStatus || ''))
         : movie?.releaseStatus !== 'Canceled' && (releaseDate ? movie!.releaseDate! > todayISO : movie?.releaseStatus && movie.releaseStatus !== 'Released')
     const lastAirDate = tv?.lastAirDate && /^\d{4}-\d{2}-\d{2}$/.test(tv.lastAirDate) ? new Date(`${tv.lastAirDate}T12:00:00`) : null
-    return <div className="overlay movieOverlay" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
-        <section ref={dialog} tabIndex={-1} onKeyDown={keyboard} role="dialog" aria-modal="true" aria-labelledby="movie-preview-title" className="movieModal">
+    return <Dialog ref={dialog} labelledBy="movie-preview-title" size="media" className="movieModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
             <button className="close movieClose" aria-label="Close preview" onClick={onClose}>×</button>
             <span className="movieKind">{isTV ? 'TV preview' : 'Movie preview'}</span>
             <div className="movieScroll">
@@ -130,8 +119,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
                 {canSubmit && <button className="button" disabled={busy || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : requestLabel}</button>}
                 {busy && <span className="sr-only" role="status">Saving your request…</span>}
             </footer>}
-        </section>
-    </div>
+    </Dialog>
 }
 
 function CastPhoto({ name, url }: { name: string; url?: string }) {
