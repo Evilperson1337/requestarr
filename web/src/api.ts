@@ -32,6 +32,9 @@ export type RequestPage = { items: RequestItem[]; nextCursor: string | null }
 export type AdminUser = { id: string; email: string; displayName: string; role: 'superuser' | 'admin' | 'requester' | 'viewer'; builtin?: boolean; canRequest: boolean; roleFromGroups?: boolean; createdAt: string; roleChoices: AdminUser['role'][] }
 export type PeopleSettings = { defaultRole: 'viewer' | 'requester' }
 export type ApprovalSettings = { autoApproveTypes: string[] }
+// Additive approval grants (D046). A subject is a role name or a person's user ID.
+export type ApprovalGrantSubject = { subjectKind: 'role' | 'user'; subject: string; mediaTypes: string[] }
+export type ApprovalGrantSettings = { revision: number; grantableRoles: AdminUser['role'][]; grants: ApprovalGrantSubject[] }
 export type MatchSuggestion = { id: string; catalogItemId: string; catalogTitle: string; catalogYear: number; inventoryTitle: string; inventoryYear: number; mediaType: string; platformKey: string; sourceName: string; sourceItemId: string; confidence: 'title_year' | 'title_only'; reason: string; observedAt: string }
 
 const base = '/api/v1'

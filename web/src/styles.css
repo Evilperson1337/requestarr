@@ -465,7 +465,9 @@ textarea:focus-visible {
 }
 
 .table-wrap {
-    overflow-x: auto
+    overflow-x: auto;
+    /* Contains absolutely positioned screen-reader-only labels so they cannot widen the page. */
+    position: relative
 }
 
 .card {
@@ -2962,3 +2964,7 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
     .authDisclosureHead svg { transition: none; }
 }
+
+/* Approval grants (D046): a wrapping row of related controls, and a warning note. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.warning { color: var(--warning); }

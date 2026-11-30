@@ -1,0 +1,125 @@
+import { useEffect, useId, useState } from 'react'
+import { api, ApiError, type AdminUser, type ApprovalGrantSettings, type ApprovalGrantSubject } from '../api'
+import { SettingsSection } from './SettingsSection'
+
+const mediaTypes = [['movie', 'Movie'], ['tv', 'TV'], ['album', 'Album'], ['song', 'Song'], ['game', 'Game'], ['audiobook', 'Audiobook']] as const
+const mediaLabel = Object.fromEntries(mediaTypes) as Record<string, string>
+const roleLabel: Record<string, string> = { requester: 'Requester', admin: 'Admin', superuser: 'Superuser' }
+
+type Props = { csrfToken: string; canEdit: boolean; users: AdminUser[]; onRequestError: (error: unknown) => void }
+
+// Approval grants (D046): additive rules that approve new requests by a role or
+// one person. Only a superuser saves; an administrator can read them.
+export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onRequestError }: Props) {
+    // The users list may not have loaded yet; an absent list is an empty one.
+    const users = loadedUsers ?? []
+    const [saved, setSaved] = useState<ApprovalGrantSettings | null>(null)
+    const [draft, setDraft] = useState<ApprovalGrantSubject[]>([])
+    const [reason, setReason] = useState('')
+    const [person, setPerson] = useState('')
+    const [message, setMessage] = useState('')
+    const [error, setError] = useState('')
+    const [busy, setBusy] = useState(false)
+    const reasonId = useId()
+    const personId = useId()
+
+    // An answer without a field (a partial or an older response) reads as empty, never as a crash.
+    function accept(result: Partial<ApprovalGrantSettings>) {
+        const next: ApprovalGrantSettings = { revision: result.revision ?? 0, grantableRoles: result.grantableRoles ?? [], grants: result.grants ?? [] }
+        setSaved(next); setDraft(next.grants.map(g => ({ ...g, mediaTypes: [...g.mediaTypes] })))
+        return next
+    }
+    function load() {
+        return api<Partial<ApprovalGrantSettings>>('/admin/settings/approval-grants', { cache: 'no-store' })
+            .then(accept)
+            .catch(e => { onRequestError(e); setError('Could not load the approval grants') })
+    }
+    useEffect(() => { void load() }, [])
+
+    if (!saved) return <SettingsSection title="Approval grants" description="Loading approval grants…"><p role="status">Loading…</p></SettingsSection>
+
+    const nameOf = (id: string) => { const u = users.find(item => item.id === id); return u ? (u.displayName || u.email || u.id) : id }
+    const subjectLabel = (g: ApprovalGrantSubject) => g.subjectKind === 'role' ? roleLabel[g.subject] ?? g.subject : nameOf(g.subject)
+    const key = (g: ApprovalGrantSubject) => `${g.subjectKind}|${g.subject}`
+    const dirty = JSON.stringify(normalize(draft)) !== JSON.stringify(normalize(saved.grants))
+    const people = users.filter(u => u.canRequest && !draft.some(g => g.subjectKind === 'user' && g.subject === u.id))
+
+    function normalize(list: ApprovalGrantSubject[]) {
+        return list.filter(g => g.mediaTypes.length > 0).map(g => ({ subjectKind: g.subjectKind, subject: g.subject, mediaTypes: mediaTypes.map(([m]) => m).filter(m => g.mediaTypes.includes(m)) })).sort((a, b) => key(a).localeCompare(key(b)))
+    }
+    function rowFor(kind: 'role' | 'user', subject: string): ApprovalGrantSubject {
+        return draft.find(g => g.subjectKind === kind && g.subject === subject) ?? { subjectKind: kind, subject, mediaTypes: [] }
+    }
+    function setMedia(kind: 'role' | 'user', subject: string, media: string, on: boolean) {
+        setMessage(''); setError('')
+        setDraft(current => {
+            const others = current.filter(g => !(g.subjectKind === kind && g.subject === subject))
+            const row = rowFor(kind, subject)
+            const mediaTypesNext = on ? [...row.mediaTypes, media] : row.mediaTypes.filter(m => m !== media)
+            return [...others, { subjectKind: kind, subject, mediaTypes: mediaTypesNext }]
+        })
+    }
+    function addPerson() {
+        if (!person) return
+        setMessage(''); setError('')
+        setDraft(current => [...current, { subjectKind: 'user', subject: person, mediaTypes: [] }])
+        setPerson('')
+    }
+    function removePerson(id: string) {
+        setMessage(''); setError('')
+        setDraft(current => current.filter(g => !(g.subjectKind === 'user' && g.subject === id)))
+    }
+
+    async function save() {
+        setBusy(true); setMessage(''); setError('')
+        try {
+            const grants = normalize(draft)
+            const result = accept(await api<Partial<ApprovalGrantSettings>>('/admin/settings/approval-grants', { method: 'PUT', body: JSON.stringify({ expectedRevision: saved!.revision, reason: reason.trim(), grants }) }, csrfToken))
+            setReason('')
+            setMessage(result.grants.length ? `Approval grants saved. Requests from ${result.grants.map(subjectLabel).join(', ')} are approved for the types chosen, from now on.` : 'Approval grants cleared. Every request waits unless the approval policy above approves it.')
+        } catch (e) {
+            onRequestError(e)
+            if (e instanceof ApiError && e.code === 'revision_conflict') {
+                setError('Someone else changed the approval grants. Your choices were not saved; the current grants are shown below.')
+                await load()
+            } else {
+                setError(e instanceof Error ? e.message : 'Could not save the approval grants')
+            }
+        } finally { setBusy(false) }
+    }
+
+    const requesterGranted = draft.some(g => g.subjectKind === 'role' && g.subject === 'requester' && g.mediaTypes.length > 0)
+    const roles = (saved.grantableRoles.length ? saved.grantableRoles : ['requester', 'admin', 'superuser']) as string[]
+    const personRows = draft.filter(g => g.subjectKind === 'user')
+
+    return <SettingsSection title="Approval grants" description="Requests made by a role or one person start approved for the media types chosen. A grant adds to the approval policy above and applies to new requests only. Viewers cannot receive a grant.">
+        {error && <p role="alert" className="error">{error}</p>}
+        {!canEdit && <p className="fieldHelp">Only a superuser can change approval grants.</p>}
+        {canEdit ? <>
+            <div className="table-wrap" role="region" aria-label="Approval grants by subject" tabIndex={0}>
+                <table>
+                    <thead><tr><th scope="col">Subject</th>{mediaTypes.map(([m, label]) => <th scope="col" key={m}>{label}</th>)}<th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+                    <tbody>
+                        {roles.map(role => <tr key={role}><th scope="row">{roleLabel[role] ?? role} role</th>{mediaTypes.map(([m, label]) => <td key={m}><label><input type="checkbox" checked={rowFor('role', role).mediaTypes.includes(m)} onChange={event => setMedia('role', role, m, event.target.checked)} /><span className="sr-only"> {roleLabel[role] ?? role} {label}</span></label></td>)}<td /></tr>)}
+                        {personRows.map(row => <tr key={row.subject}><th scope="row">{nameOf(row.subject)}</th>{mediaTypes.map(([m, label]) => <td key={m}><label><input type="checkbox" checked={row.mediaTypes.includes(m)} onChange={event => setMedia('user', row.subject, m, event.target.checked)} /><span className="sr-only"> {nameOf(row.subject)} {label}</span></label></td>)}<td><button type="button" className="button quiet" onClick={() => removePerson(row.subject)}>Remove {nameOf(row.subject)}</button></td></tr>)}
+                    </tbody>
+                </table>
+            </div>
+            <div className="row">
+                <label htmlFor={personId}>Add a person</label>
+                <select id={personId} value={person} onChange={event => setPerson(event.target.value)}>
+                    <option value="">Choose a person</option>
+                    {people.map(u => <option key={u.id} value={u.id}>{u.displayName || u.email || u.id}</option>)}
+                </select>
+                <button type="button" className="button secondary" onClick={addPerson} disabled={!person}>Add person</button>
+            </div>
+            {requesterGranted && <p role="note" className="warning">Every requester’s new requests for the chosen types will be approved without review.</p>}
+            <div className="field">
+                <label htmlFor={reasonId}>Reason for this change (recorded in the audit log)</label>
+                <textarea id={reasonId} value={reason} maxLength={500} rows={2} onChange={event => setReason(event.target.value)} />
+            </div>
+            <div className="row"><button type="button" className="button" onClick={() => void save()} disabled={busy || !dirty || reason.trim() === ''}>{busy ? 'Saving…' : 'Save approval grants'}</button></div>
+        </> : <ul>{saved.grants.length === 0 && <li>No approval grants.</li>}{saved.grants.map(g => <li key={key(g)}>{subjectLabel(g)}: {g.mediaTypes.map(m => mediaLabel[m] ?? m).join(', ') || 'none'}</li>)}</ul>}
+        {message && <p role="status">{message}</p>}
+    </SettingsSection>
+}
