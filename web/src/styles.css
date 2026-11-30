@@ -2991,8 +2991,8 @@ textarea {
 .accountMenu { display: grid; gap: 8px; padding-top: 8px; }
 .accountMenu[hidden] { display: none; }
 
-/* Settings secondary rail (ticket 02): from 900px the section list is a column beside the content. Phones keep the horizontal list above. */
-@media (min-width: 900px) {
+/* Settings secondary rail (ticket 02): from 1100px the section list is a column beside the content, so a laptop keeps the content wide enough. Narrower screens keep the horizontal list above. */
+@media (min-width: 1100px) {
     .settingsPage { display: grid; grid-template-columns: var(--ra-sidebar-width) minmax(0, 1fr); column-gap: 32px; align-items: start; }
     .settingsPage > h1 { grid-column: 1 / -1; }
     .settingsPage > .settingsTabs { grid-column: 1; grid-row: 2 / span 200; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
@@ -3068,3 +3068,8 @@ textarea {
 .accountSection dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .accountSection dt { color: var(--muted); }
 .accountSection dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Controls in a wrapping row shrink to their container instead of forcing the page wider (ticket 15). */
+.logControls input, .logControls select, .row input, .row select { min-width: 0; max-width: 100%; }
+label > select, label > input { max-width: 100%; min-width: 0; }
+.settingPanel .field, .authForm .field, .authFields .field { min-width: 0; }

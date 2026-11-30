@@ -38,3 +38,44 @@ Columns: reference area · workstream · production source (existing → target)
 | 32 | states-v3 | A, F | none → shared state components (error, expired, 403, 404, stale, rate limit, empty, skeleton, uncertain mutation) | all | 03 | a11y, state tests |
 
 Cross-cutting: Foundation tokens, shell, and controls (ticket 01, 02) cover all 32 areas. QA and release gates (ticket 15) cover responsive viewports, axe, keyboard, and reduced motion.
+
+## Status at ticket 15 (2026-11-30)
+
+Ticket status is taken from each ticket's `Status:` line. `done` means every criterion is ticked with its verification. `needs-review` means built and tested in part, with the open items named in the ticket. "Open" lists what the ticket still lacks.
+
+| # | Area | Ticket | Status | Open |
+|---|---|---|---|---|
+| 1 | v5 Home | 04 | needs-review | none beyond ticket 04 |
+| 2 | search-v2 | 04 | needs-review | none beyond ticket 04 |
+| 3 | movie-v4 | 04 | needs-review | trailer and cast-portrait rules |
+| 4 | tv-v2 | 04 | needs-review | trailer and cast-portrait rules |
+| 5 | album-v6 | 04 | needs-review | none beyond ticket 04 |
+| 6 | song-v4 | 04 | needs-review | songs are not listed in the library, so no library details dialog |
+| 7 | game-v5 | 04 | needs-review | none beyond ticket 04 |
+| 8 | audiobook-v3 | 04 | needs-review | none beyond ticket 04 |
+| 9 | library-v6 | 05 | needs-review | display preferences beyond order (grid or list, sort per shelf) |
+| 10 | library-details-v3 | 06 | needs-review | multi-source grouping (an enhancement needing a product decision) |
+| 11 | requests-v4 | 07 | needs-review | the detail page adapting to every media type is not verified |
+| 12 | request-detail-v3 | 07 | needs-review | season-coverage rule not verified |
+| 13 | issues-v3 | 08 | needs-review | ledger history and status notes not verified |
+| 14 | report-v3 | 08 | needs-review | the ticket's 400 field-error wording is withdrawn; the contract's 422 applies |
+| 15 | notifications-v3 | 09 | needs-review | typed categories and artwork need a stored notification type |
+| 16 | on-behalf-v3 | 07 | needs-review | see row 12 |
+| 17 | settings-v4 | 10 | needs-review | provider deep links; the secondary rail's General, Requests and Notifications groups |
+| 18 | editor-v3 | 10 | needs-review | none beyond ticket 10 |
+| 19 | metadata-v3 | 10 | needs-review | provider deep links |
+| 20 | delivery-v3 | 10 | needs-review | Apprise and delivery states not checked against the reference |
+| 21 | auth-v3 | 11 | needs-review | provider-configuration structure within the OpenID Connect tab |
+| 22 | users-v3 | 11 | needs-review | role guide link and avatars left out on purpose |
+| 23 | approvals-v4 | 12 | done | none |
+| 24 | credentials-v3 | 10 | needs-review | encryption-recovery screen (wording only) |
+| 25 | activity-v3 | 13 | needs-review | none beyond ticket 13 |
+| 26 | matches-v4 | 13 | needs-review | media-specific comparison fields |
+| 27 | logs-v3 | 13 | needs-review | none beyond ticket 13 |
+| 28 | signin-v3 | 14 | needs-review | licensed sign-in background asset |
+| 29 | password-v1 | 14 | needs-review | none beyond ticket 14 |
+| 30 | get-started-v3 | 14 | needs-review | none beyond ticket 14 |
+| 31 | account-v3 | 14 | needs-review | effective approval (needs an endpoint) |
+| 32 | states-v3 | 03 | needs-review | partial state on Settings; reconciled-success path in uncertain saves |
+
+Only area 23 is `done`. Ticket 01 (foundation) is `needs-review`: Button, Field, Badge, Notice and Dialog exist; IconButton, Switch, Panel and Artwork do not. Ticket 02 (shell) is `needs-review`: the skip link and the Logs rail are missing.
