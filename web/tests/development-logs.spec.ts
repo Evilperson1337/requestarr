@@ -74,7 +74,13 @@ for (const status of [401, 403]) {
             await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
             fail = true
             if (action === 'sync') { await tab(page, 'Integrations'); await page.getByRole('button', { name: 'Sync Jellyfin now', exact: true }).click() }
-            if (action === 'role') { await tab(page, 'Users'); await page.getByLabel('Role for Other user').selectOption('requester') }
+            if (action === 'role') {
+                await tab(page, 'Users')
+                await page.getByRole('button', { name: 'Change role for Other user' }).click()
+                const dialog = page.getByRole('dialog', { name: 'Change user role' })
+                await dialog.getByLabel('New role').selectOption('requester')
+                await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+            }
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh suggestions' }).click() }
             if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Accept match for Test movie from Test library' }).click() }
             if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Integrations'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }

@@ -38,7 +38,20 @@ async function openUsers(page: Page, signedInAs: 'admin' | 'superuser', byGroups
     return puts
 }
 
-const options = async (page: Page, name: string) => page.getByLabel(`Role for ${name}`).locator('option').allTextContents()
+// The role choices offered in the change-role dialog, by value, and the dialog closed again.
+const options = async (page: Page, name: string) => {
+    await page.getByRole('button', { name: `Change role for ${name}` }).click()
+    const values = await page.getByRole('dialog', { name: 'Change user role' }).getByLabel('New role').locator('option').evaluateAll(list => list.map(option => (option as HTMLOptionElement).value))
+    await page.keyboard.press('Escape')
+    return values
+}
+// Changes a person's role through the confirmation dialog.
+async function changeRoleTo(page: Page, name: string, role: string) {
+    await page.getByRole('button', { name: `Change role for ${name}` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Change user role' })
+    await dialog.getByLabel('New role').selectOption(role)
+    await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+}
 
 test('the Users list marks the local administrator and locks its role', async ({ page }) => {
     await openUsers(page, 'superuser')
@@ -52,7 +65,7 @@ test('a superuser offers all four roles and promotes from the list', async ({ pa
     const puts = await openUsers(page, 'superuser')
     expect(await options(page, 'Bob')).toEqual(all)
     expect(await options(page, 'Cy')).toEqual(all)
-    await page.getByLabel('Role for Bob').selectOption('admin')
+    await changeRoleTo(page, 'Bob', 'admin')
     await expect.poll(() => puts).toEqual([{ path: '/admin/users/u3/role', body: { role: 'admin' } }])
 })
 
@@ -67,7 +80,7 @@ test('an admin offers only requester and viewer and cannot touch an admin or a s
     await expect(page.getByRole('row').filter({ hasText: 'Cy' }).locator('.badge', { hasText: 'Admin' })).toBeVisible()
     await expect(page.getByRole('row').filter({ hasText: 'Di' }).locator('.badge', { hasText: 'Superuser' })).toBeVisible()
     await expect(page.getByRole('row').filter({ hasText: 'Ann' })).toContainText('Current user')
-    await page.getByLabel('Role for Bob').selectOption('requester')
+    await changeRoleTo(page, 'Bob', 'requester')
     await expect.poll(() => puts).toEqual([{ path: '/admin/users/u3/role', body: { role: 'requester' } }])
 })
 
@@ -102,6 +115,36 @@ test('changing a role by hand removes the Set by groups badge', async ({ page })
     await openUsers(page, 'superuser', true)
     const bob = page.getByRole('row').filter({ hasText: 'Bob' })
     await expect(bob.locator('.badge', { hasText: 'Set by groups' })).toBeVisible()
-    await page.getByLabel('Role for Bob').selectOption('requester')
+    await changeRoleTo(page, 'Bob', 'requester')
     await expect(bob.locator('.badge', { hasText: 'Set by groups' })).toHaveCount(0)
+})
+
+// Ticket 11 (users-v3): search, a role filter, a count of who is shown, and a role change
+// that the person can cancel and that names what it does.
+test('search by name or email narrows the list and the count says how many are shown', async ({ page }) => {
+    await openUsers(page, 'superuser')
+    const total = await page.getByRole('region', { name: 'Users' }).getByRole('row').count() - 1
+    await expect(page.getByRole('status').filter({ hasText: `Showing ${total} of ${total} people` })).toBeVisible()
+    await page.getByLabel('Search name or email').fill('bob')
+    await expect(page.getByRole('status').filter({ hasText: `Showing 1 of ${total} people` })).toBeVisible()
+    await expect(page.getByRole('row').filter({ hasText: 'Bob' })).toHaveCount(1)
+})
+
+test('the role filter shows only people with that role', async ({ page }) => {
+    await openUsers(page, 'superuser')
+    await page.getByLabel('Role', { exact: true }).selectOption('admin')
+    const rows = page.getByRole('region', { name: 'Users' }).getByRole('row')
+    await expect(rows.filter({ hasText: 'Cy' })).toHaveCount(1)
+    await expect(rows.filter({ hasText: 'Bob' })).toHaveCount(0)
+})
+
+test('cancelling a role change sends nothing, and the dialog says that sessions end', async ({ page }) => {
+    const puts = await openUsers(page, 'superuser')
+    await page.getByRole('button', { name: 'Change role for Bob' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Change user role' })
+    await expect(dialog).toContainText('revokes the user’s active sessions')
+    await dialog.getByLabel('New role').selectOption('admin')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    expect(puts).toEqual([])
 })
