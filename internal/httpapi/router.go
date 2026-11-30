@@ -108,6 +108,7 @@ type Deps struct {
 	Secrets      SecretsService
 	Connections  ConnectionsService
 	Library      LibraryReader
+	Preferences  AccountPreferences
 	Search       SearchService
 	// SearchLocal is optional: results are unannotated without it.
 	SearchLocal SearchLocalService
@@ -133,7 +134,7 @@ func (d Deps) missing() []string {
 		{"MoviePreview", d.MoviePreview == nil},
 		{"MatchReview", d.MatchReview == nil}, {"JobRuns", d.JobRuns == nil}, {"Status", d.Status == nil},
 		{"Users", d.Users == nil}, {"People", d.People == nil}, {"Approvals", d.Approvals == nil}, {"Syncer", d.Syncer == nil},
-		{"Checklist", d.Checklist == nil}, {"IGDB", d.IGDB == nil}, {"Secrets", d.Secrets == nil}, {"Connections", d.Connections == nil}, {"Library", d.Library == nil}, {"Search", d.Search == nil}, {"Issues", d.Issues == nil},
+		{"Checklist", d.Checklist == nil}, {"IGDB", d.IGDB == nil}, {"Secrets", d.Secrets == nil}, {"Connections", d.Connections == nil}, {"Library", d.Library == nil}, {"Preferences", d.Preferences == nil}, {"Search", d.Search == nil}, {"Issues", d.Issues == nil},
 	} {
 		if f.nil {
 			names = append(names, f.name)
@@ -231,6 +232,7 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 	registerLocalManagementRoutes(rt, d.LocalAdmin)
 	registerConnectionRoutes(rt, d.Connections)
 	registerLibraryRoutes(rt, d.Library)
+	registerAccountRoutes(rt, d.Preferences)
 	limiter := d.SearchLimiter
 	if limiter == nil {
 		limiter = NewSearchLimiter(searchLimitBurst, searchLimitRefill, nil)

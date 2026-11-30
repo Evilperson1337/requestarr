@@ -20,6 +20,9 @@ type approvalBackend struct {
 	awaiting int
 	sets     [][]domain.MediaType
 	grants   domain.ApprovalGrantSet
+	// shelves and shelfUser back the Library preference fakes (ticket 05).
+	shelves   []domain.MediaType
+	shelfUser string
 }
 
 // ApprovalGrants and SetApprovalGrants model the store's contract: a save must

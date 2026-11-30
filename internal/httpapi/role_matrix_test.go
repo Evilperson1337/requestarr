@@ -54,6 +54,7 @@ func mutationCases() []mutationCase {
 		{"promote a person to admin", "PUT /admin/users/{userID}/role", "/admin/users/" + matrixItemID + "/role", `{"role":"admin"}`, "admin", 204, "user.role"},
 		{"set default first sign-in role", "PUT /admin/settings/people", "/admin/settings/people", `{"defaultRole":"requester"}`, "admin", 200, "people.default_role"},
 		{"set auto-approve types", "PUT /admin/settings/approvals", "/admin/settings/approvals", `{"autoApproveTypes":["movie"]}`, "admin", 200, "approvals.auto_types"},
+		{"save library shelves", "PUT /account/preferences", "/account/preferences", `{"libraryShelves":["tv","movie"]}`, "authenticated", 200, "account.preferences"},
 		{"set approval grants", "PUT /admin/settings/approval-grants", "/admin/settings/approval-grants", `{"expectedRevision":0,"reason":"trusted requesters","grants":[{"subjectKind":"role","subject":"requester","mediaTypes":["movie"]}]}`, "superuser", 200, "approvals.grants"},
 		{"accept match", "POST /admin/match-suggestions/{suggestionID}/accept", "/admin/match-suggestions/" + matrixItemID + "/accept", "", "admin", 204, "match.accept"},
 		{"dismiss match", "POST /admin/match-suggestions/{suggestionID}/dismiss", "/admin/match-suggestions/" + matrixItemID + "/dismiss", "", "admin", 204, "match.dismiss"},
@@ -169,6 +170,15 @@ func (b *matrixBackend) ChangeUserRole(_ context.Context, actor, target, role st
 
 func (*matrixBackend) AutoApproveTypes(context.Context) ([]domain.MediaType, error) {
 	return nil, nil
+}
+
+func (b *matrixBackend) LibraryShelves(context.Context, string) ([]domain.MediaType, error) {
+	return []domain.MediaType{domain.MediaMovie}, nil
+}
+
+func (b *matrixBackend) SetLibraryShelves(_ context.Context, actorID string, order []domain.MediaType) ([]domain.MediaType, error) {
+	b.record("account.preferences", actorID)
+	return order, nil
 }
 
 func (*matrixBackend) ApprovalGrantAllows(context.Context, domain.Role, string, domain.MediaType) (bool, error) {

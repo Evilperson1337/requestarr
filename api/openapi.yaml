@@ -1131,6 +1131,40 @@ paths:
         '204': { description: Left, or already had }
         '401': { description: Authentication required }
         '404': { description: issue_not_found }
+  /account/preferences:
+    get:
+      operationId: getAccountPreferences
+      summary: The Library shelves this person sees, in their order (ticket 05)
+      description: >-
+        The person's own order for the shelves whose libraries are enabled, with any newly enabled
+        shelf appended in the default order. A disabled shelf keeps its place in the saved order.
+        Any signed-in role. Only the signed-in person's own preferences are read.
+      responses:
+        '200':
+          description: The shelves in display order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LibraryShelfPreferences' }
+        '401': { description: Authentication required }
+    put:
+      operationId: setAccountPreferences
+      summary: Choose the order of the Library shelves (ticket 05)
+      description: >-
+        Replaces the person's shelf order. Each shelf is listed once and must be a known shelf
+        (movie, tv, game, album or audiobook). Only the signed-in person's own preferences change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibraryShelfPreferences' }
+      responses:
+        '200':
+          description: Saved; the shelves in their new display order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LibraryShelfPreferences' }
+        '400': { description: "libraryShelves is missing, names an unknown shelf, or lists one twice (code invalid_shelves); a malformed body (invalid_json)" }
+        '401': { description: Authentication required }
   /library/items:
     get:
       operationId: browseLibrary
@@ -2378,6 +2412,15 @@ components:
         grants:
           type: array
           items: { $ref: '#/components/schemas/ApprovalGrantSubject' }
+    LibraryShelfPreferences:
+      type: object
+      additionalProperties: false
+      required: [libraryShelves]
+      properties:
+        libraryShelves:
+          type: array
+          items: { type: string, enum: [movie, tv, game, album, audiobook] }
+          description: The shelves in display order; each shelf appears once
     PeopleSettings:
       type: object
       additionalProperties: false

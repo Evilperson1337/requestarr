@@ -152,7 +152,7 @@ func Run(ctx context.Context, cfg config.Config, logger *slog.Logger, build buil
 		Logger: logger, Build: build, Readiness: store, Auth: authHandler, Authentication: authentication, LocalAdmin: auth.AdminManagement{Repo: store, OIDCWorking: authentication.OIDCWorking},
 		Requests: requests.New(store), Resolver: providers, Inbox: store, MatchReview: store,
 		MoviePreview: store,
-		JobRuns:      store, Status: ops, Users: store, People: peopleSettings{store}, Approvals: approvalSettings{store}, Syncer: syncer,
+		JobRuns:      store, Status: ops, Users: store, People: peopleSettings{store}, Approvals: approvalSettings{store}, Preferences: accountPreferences{store}, Syncer: syncer,
 		Checklist: checklist.New(ops, store).WithSignIn(oidcSignIn{authentication}), IGDB: igdbSettingsService{store: store, envID: envCfg.IGDBClientID, providers: providers}, Secrets: reloadingSecrets{Service: secretsService, manager: manager, providers: providers, logger: logger}, Connections: connections, Library: &libraryService{store: store, manager: manager}, Search: providers, SearchLocal: store, Issues: httpapi.NewIssueService(issues.New(store.Issues())), DevelopmentLogs: logs,
 		ServerLogs: logbuffer.BufferOf(logger),
 	})

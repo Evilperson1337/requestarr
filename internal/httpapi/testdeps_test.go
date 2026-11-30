@@ -235,6 +235,11 @@ func testDeps(logger *slog.Logger, info buildinfo.Info, readiness ReadinessCheck
 	} else {
 		d.Library = absentLibrary{}
 	}
+	if v, ok := readiness.(AccountPreferences); ok {
+		d.Preferences = v
+	} else {
+		d.Preferences = absentPreferences{}
+	}
 	if v, ok := readiness.(ConnectionsService); ok {
 		d.Connections = v
 	} else {
@@ -392,3 +397,12 @@ func (absentPeople) DefaultFirstSignInRole(context.Context) (domain.Role, error)
 	return "", errAbsent
 }
 func (absentPeople) SetDefaultFirstSignInRole(context.Context, domain.Role) error { return errAbsent }
+
+type absentPreferences struct{}
+
+func (absentPreferences) LibraryShelves(context.Context, string) ([]domain.MediaType, error) {
+	return nil, errAbsent
+}
+func (absentPreferences) SetLibraryShelves(context.Context, string, []domain.MediaType) ([]domain.MediaType, error) {
+	return nil, errAbsent
+}
