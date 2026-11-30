@@ -1,6 +1,10 @@
 package domain
 
-import "testing"
+import (
+	"errors"
+	"strings"
+	"testing"
+)
 
 func TestIssueKindsAreOfferedPerMediaTypeWithOtherLast(t *testing.T) {
 	for _, media := range []MediaType{MediaMovie, MediaTV, MediaAlbum, MediaSong, MediaGame} {
@@ -90,5 +94,25 @@ func TestIssueTransitions(t *testing.T) {
 		if got := CanTransitionIssue(tc.from, tc.to); got != tc.ok {
 			t.Errorf("%s -> %s = %v", tc.from, tc.to, got)
 		}
+	}
+}
+
+// Ticket 08: the description limit is 2,000 characters, counted in runes, and Other
+// needs a description that is more than whitespace.
+func TestIssueDescriptionLimitAndOtherNeedWords(t *testing.T) {
+	at := strings.Repeat("é", MaxIssueDescription)
+	if err := ValidateIssue(MediaMovie, IssueOther, at, Selection{}); err != nil {
+		t.Fatalf("exactly %d characters must be accepted: %v", MaxIssueDescription, err)
+	}
+	if err := ValidateIssue(MediaMovie, IssueOther, at+"x", Selection{}); !errors.Is(err, ErrIssueDescription) {
+		t.Fatalf("%d characters must be refused: %v", MaxIssueDescription+1, err)
+	}
+	for _, blank := range []string{"", "   ", "\n\t"} {
+		if err := ValidateIssue(MediaMovie, IssueOther, blank, Selection{}); !errors.Is(err, ErrIssueDescription) {
+			t.Fatalf("Other with %q must be refused: %v", blank, err)
+		}
+	}
+	if err := ValidateIssue(MediaMovie, IssueSubtitles, "", Selection{}); err != nil {
+		t.Fatalf("a named kind does not need words: %v", err)
 	}
 }
