@@ -3037,3 +3037,11 @@ textarea {
 .authTabPanel { display: contents; }
 .authTabPanel[hidden] { display: none; }
 .integration[hidden] { display: none; }
+
+/* Server logs (ticket 13): held records and the open record. */
+.logHeld { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.logDetail { display: grid; gap: 8px; margin: 12px 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--ra-radius-control); }
+.logDetail h3 { margin: 0; }
+.logDetail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.logDetail dt { color: var(--muted); }
+.logDetail dd { margin: 0; overflow-wrap: anywhere; }

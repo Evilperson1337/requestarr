@@ -65,3 +65,36 @@ test('a requester has no Logs link and the address shows no logs', async ({ page
     await expect(page.getByRole('region', { name: 'Server log records' })).toHaveCount(0)
     expect(calls.some(call => call.startsWith('/admin/logs'))).toBe(false)
 })
+
+// Ticket 13: a record open for reading holds new records back, and closing it shows them.
+test('new records wait while a record is open and appear when it is closed', async ({ page }) => {
+    const served: ServerLogEntry[] = [...entries]
+    await page.route('**/api/v1/**', async route => {
+        const url = new URL(route.request().url())
+        const path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/admin/logs') {
+            const after = Number(url.searchParams.get('after') ?? 0)
+            return route.fulfill({ json: { entries: served.filter(e => e.seq > after), capacity: 1000 } })
+        }
+        if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
+        if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
+        return route.fulfill({ json: {} })
+    })
+    await page.goto('/logs')
+    const table = page.getByRole('region', { name: 'Server log records' })
+    await expect(table.getByRole('row')).toHaveCount(3)
+    await page.getByRole('button', { name: 'Inspect requestarr listening' }).click()
+    await expect(page.getByRole('region', { name: 'Record details' })).toContainText('requestarr listening')
+    await expect(page.getByRole('region', { name: 'Record details' }).getByText(':8080')).toBeVisible()
+    await page.getByLabel('Follow new records').check()
+    served.push({ seq: 3, time: '2026-11-07T12:02:00Z', level: 'INFO', message: 'sync started', attrs: [] })
+    await expect(page.getByRole('button', { name: 'Show 1 new record' })).toBeVisible({ timeout: 15000 })
+    await expect(table.getByRole('row')).toHaveCount(3)
+    await page.getByRole('button', { name: 'Close record' }).click()
+    await expect(table.getByRole('row')).toHaveCount(4)
+    await expect(page.getByRole('button', { name: 'Show 1 new record' })).toHaveCount(0)
+})

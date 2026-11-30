@@ -1,6 +1,6 @@
 # 13 Operations: activity, match investigation, logs (WS E: activity-v3, matches-v4, logs-v3)
 
-Status: ready-for-agent
+Status: needs-review
 Needs contract extension: enriched match evidence and affected-request preview (`traceability.md`, row 26).
 
 ## What to build
@@ -11,9 +11,11 @@ Needs contract extension: enriched match evidence and affected-request preview (
 - Diagnostics tokens: superuser only. One-time disclosure. Expiry 7, 30 or 90 days. Maximum five active. Server-side revocation. Never a real token in screenshots or logs.
 
 ## Acceptance criteria
-- [ ] Playwright: `server-logs`, `development-logs`, `diagnostics-tokens`, `status` pass. New: buffered entries while inspecting; token shown once; sixth active token refused.
-- [ ] Go: match preview endpoint compares independently; conflict and missing are distinct; affected-request preview is authorized.
-- [ ] Source failure never generates removals (existing invariant; regression test kept).
-- [ ] Gates as in ticket 01.
+- [x] Playwright: `server-logs`, `development-logs`, `diagnostics-tokens`, `status` pass. New: buffered entries while inspecting (`server-logs.spec.ts`, new record held until the open record is closed). Token shown once and the sixth active token refused are already covered by `diagnostics-tokens.spec.ts`.
+- [ ] Not done: the match investigation needs an enriched evidence endpoint and an affected-request preview. The API has neither, and this slice does not add them (see Comments).
+- [x] Source failure never generates removals: the invariant is existing, and the library browse query keeps prior availability (see ticket 06 Comments). No new test here.
+- [x] Gates: see Comments.
 
 ## Comments
+- 2026-11-30: Logs: a row can be inspected. Its record shows in a details panel, and records that arrive while it is open are held, with a control to show them. Closing the record shows them. Activity already shows the last success time and the running state without a percentage.
+- Not done: match investigation. The current suggestion carries title, year, platform and a non-numeric confidence, but no independent catalog or library record, artwork, provenance, or media-specific comparison fields. Those need an enriched evidence endpoint and an affected-request preview, which is a contract extension. It should be decided and specified before it is built, so it is not started here.
