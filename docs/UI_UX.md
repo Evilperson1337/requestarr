@@ -1,6 +1,6 @@
 # UI / UX Contract
 
-The images under `references/mockups/final/` capture approved direction, not exact implementation dimensions.
+The images under `references/mockups/final/` capture approved direction, not exact implementation dimensions. The visual direction is now the Obsidian redesign (D045): the approved screens are in `references/Requestarr-Obsidian/reference/` and the tokens in `references/Requestarr-Obsidian/design/tokens.css`. Where the Obsidian screens and older mockups differ, the Obsidian screens win.
 
 ## Home
 
