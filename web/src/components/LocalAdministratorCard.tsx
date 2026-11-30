@@ -12,7 +12,7 @@ const loadAdmin = (signal?: AbortSignal) => api<LocalAdministratorState>(endpoin
 // until the administrator confirms they saved it: never in storage, a URL or a log, and
 // no API call returns it again.
 // canChangePassword is true only for the local administrator's own session; the server still answers 403 to anyone else.
-export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequestError }: { csrfToken: string; canChangePassword: boolean; onRequestError: (error: unknown) => void }) {
+export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequestError, hidden = false }: { csrfToken: string; canChangePassword: boolean; onRequestError: (error: unknown) => void; hidden?: boolean }) {
     const id = useId()
     const { value: admin, setValue: setAdmin, loadError, retry } = useLoadedResource(loadAdmin, onRequestError, 'Could not load the local administrator.')
     const { busy, setBusy, error, notice, setNotice, run } = useBusy<Busy>(onRequestError)
@@ -77,7 +77,7 @@ export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequest
         ? <button type="button" className="button" disabled={!!busy} onClick={create}>{busy === 'create' ? 'Creating…' : 'Create local administrator'}</button>
         : <button type="button" className="button secondary" disabled={!!busy} aria-label={`${admin.disabled ? 'Enable' : 'Disable'} local administrator`} onClick={() => setDisabled(!admin.disabled)}>{admin.disabled ? 'Enable' : 'Disable'}</button>
 
-    return <IntegrationCard slug="local" name="Local administrator" status={status.label} tone={status.tone} meta={meta} actions={action} configurable={admin.exists || !!created || !!error || !!notice} defaultOpen>
+    return <IntegrationCard hidden={hidden} panelId="auth-panel-local" slug="local" name="Local administrator" status={status.label} tone={status.tone} meta={meta} actions={action} configurable={admin.exists || !!created || !!error || !!notice} defaultOpen>
         <div aria-live="polite" className="authMessages">
             {error && <p role="alert" className="errorBox">{error}</p>}
             {notice && <p role="status" className="authOk">{notice}</p>}

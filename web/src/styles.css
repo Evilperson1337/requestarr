@@ -3032,3 +3032,8 @@ textarea {
 
 /* Library details (ticket 06): what the library could not say, shown as plain text rather than an empty field. */
 .libCoverage, .libNoLink { font-style: italic; }
+
+/* Authentication tabs (ticket 11): a tab panel lays out like its fields did before; a hidden tab or card is out of the layout. */
+.authTabPanel { display: contents; }
+.authTabPanel[hidden] { display: none; }
+.integration[hidden] { display: none; }

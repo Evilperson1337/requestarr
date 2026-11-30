@@ -5,12 +5,12 @@ export type Tone = 'on' | 'off' | 'warn'
 
 // One service Requestarr talks to: its mark and name, whether it is working, what
 // it last did, and (folded away until wanted) how it is configured.
-export function IntegrationCard({ slug, name, status, tone, meta, actions, defaultOpen = false, configurable = true, setUp = false, children }: {
-    slug: string; name: string; status: string; tone: Tone; meta?: ReactNode; actions?: ReactNode; defaultOpen?: boolean; configurable?: boolean; setUp?: boolean; children?: ReactNode
+export function IntegrationCard({ slug, name, status, tone, meta, actions, defaultOpen = false, configurable = true, setUp = false, hidden = false, panelId, children }: {
+    slug: string; name: string; status: string; tone: Tone; meta?: ReactNode; actions?: ReactNode; defaultOpen?: boolean; configurable?: boolean; setUp?: boolean; hidden?: boolean; panelId?: string; children?: ReactNode
 }) {
     const id = useId()
     const [open, setOpen] = useState(defaultOpen)
-    return <li className="integration" aria-labelledby={`${id}-name`}>
+    return <li className="integration" id={panelId} aria-labelledby={`${id}-name`} hidden={hidden}>
         <div className="integrationHead">
             <ProviderLogo slug={slug} />
             <div className="integrationTitle">

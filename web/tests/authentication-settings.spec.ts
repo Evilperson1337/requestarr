@@ -57,13 +57,23 @@ const noOverflow = async (page: Page) => expect(await page.evaluate(() => docume
 const oidc = (page: Page) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'OpenID Connect', exact: true }) })
 const local = (page: Page) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Local administrator', exact: true }) })
 
-test('Authentication is a Settings section with the two cards, not a separate page', async ({ page }) => {
+test('Authentication is a Settings section with three tabs, not a separate page', async ({ page }) => {
     await setup(page)
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Authentication', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('heading', { name: 'Local administrator', exact: true })).toBeVisible()
+    // The approved sections are tabs (reference/auth-v3); OpenID Connect is selected first.
+    const tablist = page.getByRole('tablist', { name: 'Authentication sections' })
+    await expect(tablist.getByRole('tab')).toHaveText(['OpenID Connect', 'Group-to-role mappings', 'Local administrator'])
+    await expect(tablist.getByRole('tab', { name: 'OpenID Connect' })).toHaveAttribute('aria-selected', 'true')
     await expect(oidc(page).getByText('Not configured', { exact: false }).first()).toBeVisible()
     await expect(oidc(page).getByLabel('Client secret', { exact: true })).toHaveAttribute('type', 'password')
+    await expect(oidc(page).getByRole('switch', { name: 'Assign roles from groups' })).toBeHidden()
+    await tablist.getByRole('tab', { name: 'Group-to-role mappings' }).click()
+    await expect(oidc(page).getByRole('group', { name: 'Assign roles from groups' })).toBeVisible()
+    await expect(oidc(page).getByLabel('Client secret', { exact: true })).toBeHidden()
+    await tablist.getByRole('tab', { name: 'Local administrator' }).click()
+    await expect(page.getByRole('heading', { name: 'Local administrator', exact: true })).toBeVisible()
+    await expect(oidc(page)).toBeHidden()
 })
 
 const states: { name: string; patch: Partial<State>; message: string | RegExp }[] = [
@@ -213,6 +223,7 @@ test('discarding saved settings that the environment overrides', async ({ page }
 for (const width of [1440, 390]) test(`the local administrator card shows its status and refuses to disable the last administrator (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     await setup(page, {}, { exists: true, disabled: false, canDisable: false })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     const card = local(page)
     await expect(card.getByText('Enabled', { exact: true })).toBeVisible()
     await expect(card.getByText('Disabling needs another enabled administrator', { exact: false })).toBeVisible()
@@ -224,6 +235,7 @@ for (const width of [1440, 390]) test(`the local administrator card shows its st
 
 test('another admin without working OIDC does not allow disabling, and the card says what to do first', async ({ page }) => {
     await setup(page, {}, { exists: true, disabled: false, canDisable: false, otherAdminExists: true, oidcWorking: false })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     const card = local(page)
     await expect(card.getByText('Turn on OIDC and make sure another admin can sign in first', { exact: false })).toBeVisible()
     await expect(card.getByText('give someone the Admin role', { exact: false })).toHaveCount(0)
@@ -232,11 +244,13 @@ test('another admin without working OIDC does not allow disabling, and the card 
 
 test('with nobody else and working OIDC the card asks for another admin', async ({ page }) => {
     await setup(page, {}, { exists: true, disabled: false, canDisable: false, otherAdminExists: false, oidcWorking: true })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     await expect(local(page).getByText('give someone the Admin role', { exact: false })).toBeVisible()
 })
 
 test('a refused disable (no working sign-in) is explained in the card', async ({ page }) => {
     await setup(page, {}, { exists: true, disabled: false, canDisable: true })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     await page.route('**/api/v1/admin/settings/authentication/local-administrator/disabled', route => route.fulfill({ status: 409, json: { error: { code: 'no_working_sign_in', message: 'turn on OIDC and make sure another admin can sign in first', requestId: 'r' } } }))
     const card = local(page)
     await card.getByRole('button', { name: 'Disable local administrator' }).press('Enter')
@@ -245,6 +259,7 @@ test('a refused disable (no working sign-in) is explained in the card', async ({
 
 test('a local administrator can be disabled and enabled again when another administrator exists', async ({ page }) => {
     const { calls } = await setup(page, {}, { exists: true, disabled: false, canDisable: true })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     const card = local(page)
     await card.getByRole('button', { name: 'Disable local administrator' }).press('Enter')
     await expect(card.getByText('Disabled', { exact: true })).toBeVisible()
@@ -257,6 +272,7 @@ test('a local administrator can be disabled and enabled again when another admin
 for (const width of [1440, 390]) test(`creating the local administrator shows the generated password once (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     const { calls } = await setup(page, {}, { exists: false, disabled: false, canDisable: false })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     const card = local(page)
     await expect(card.getByText('No local administrator', { exact: false }).first()).toBeVisible()
     await expect(card.getByLabel('Current password')).toHaveCount(0)
@@ -277,6 +293,7 @@ for (const width of [1440, 390]) test(`creating the local administrator shows th
 
 test('creating the local administrator when one exists reports the conflict', async ({ page }) => {
     await setup(page, {}, { exists: false, disabled: false, canDisable: false })
+    await page.getByRole('tab', { name: 'Local administrator' }).click()
     await page.route('**/api/v1/admin/settings/authentication/local-administrator', route => route.request().method() === 'POST'
         ? route.fulfill({ status: 409, json: { error: { code: 'local_admin_exists', message: 'a local administrator already exists', requestId: 'req-5' } } }) : route.fallback())
     const card = local(page)
@@ -289,6 +306,7 @@ test.describe('change password', () => {
     test('is offered only to the session of the local administrator', async ({ page }) => {
         // An administrator who signed in through OIDC has no local password to change.
         await setup(page, {}, { exists: true, disabled: false, canDisable: true }, false)
+        await page.getByRole('tab', { name: 'Local administrator' }).click()
         const card = local(page)
         await expect(card.getByText('Enabled', { exact: true })).toBeVisible()
         await expect(card.getByRole('heading', { name: 'Change password' })).toHaveCount(0)
@@ -297,11 +315,13 @@ test.describe('change password', () => {
     })
     test('is offered to the local administrator session', async ({ page }) => {
         await setup(page)
+        await page.getByRole('tab', { name: 'Local administrator' }).click()
         await expect(local(page).getByRole('heading', { name: 'Change password' })).toBeVisible()
     })
 
     const open = async (page: Page) => {
         const ctx = await setup(page)
+        await page.getByRole('tab', { name: 'Local administrator' }).click()
         const card = local(page)
         return { ...ctx, card }
     }
@@ -479,6 +499,7 @@ const groupsBox = (card: ReturnType<typeof oidc>) => card.getByRole('group', { n
 for (const width of [1440, 390]) test(`Assign roles from groups is off, shows the default names, and warns that it can change roles (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     await setup(page, savedState())
+    await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
     await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).not.toBeChecked()
     await expect(box.getByText('can change roles', { exact: false })).toBeVisible()
@@ -494,6 +515,7 @@ for (const width of [1440, 390]) test(`Assign roles from groups is off, shows th
 for (const width of [1440, 390]) test(`switching mapping on and renaming a group is sent on Save and shown from the server answer (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     const { calls, world } = await setup(page, savedState())
+    await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const card = oidc(page)
     const box = groupsBox(card)
     await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toBeDisabled()
@@ -517,6 +539,7 @@ for (const width of [1440, 390]) test(`switching mapping on and renaming a group
 for (const width of [1440, 390]) test(`the group settings are read-only when the environment configures OIDC (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
     await setup(page, { state: 'environment_only', effective: { ...saved, enabled: true }, readOnly: true, secretConfigured: true, working: true })
+    await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
     await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).toBeDisabled()
     for (const name of ['Group claim', 'Superuser group', 'Admin group', 'Requester group', 'Viewer group']) await expect(box.getByLabel(name)).toHaveAttribute('readonly', '')
@@ -530,7 +553,21 @@ test('a response from before the group settings existed shows the defaults with 
     const old = { ...effective } as Record<string, unknown>
     for (const key of Object.keys(groupDefaults)) delete old[key]
     await setup(page, { ...savedState(), effective: old as typeof saved })
+    await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
     await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).not.toBeChecked()
     await expect(box.getByLabel('Admin group')).toHaveValue('admin')
+})
+
+test('the authentication tabs move with the arrow keys and keep focus on the selected tab', async ({ page }) => {
+    await setup(page)
+    const tablist = page.getByRole('tablist', { name: 'Authentication sections' })
+    await tablist.getByRole('tab', { name: 'OpenID Connect' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(tablist.getByRole('tab', { name: 'Group-to-role mappings' })).toBeFocused()
+    await expect(tablist.getByRole('tab', { name: 'Group-to-role mappings' })).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(tablist.getByRole('tab', { name: 'Local administrator' })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'Local administrator', exact: true })).toBeVisible()
 })

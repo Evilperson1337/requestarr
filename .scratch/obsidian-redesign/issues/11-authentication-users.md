@@ -1,6 +1,6 @@
 # 11 Authentication settings and users (WS D: auth-v3, users-v3)
 
-Status: ready-for-agent
+Status: needs-review
 
 ## What to build
 - Authentication tabs: OIDC, Provider, Mapping, Local administrator. The draft is shared across OIDC and mappings. Discovery is not full authentication.
@@ -14,8 +14,10 @@ Status: ready-for-agent
 - Clear entered secrets after submission or test, as the existing contract does.
 
 ## Acceptance criteria
-- [ ] Playwright: `authentication-settings.spec.ts`, `people-policy.spec.ts`, `people-local-admin.spec.ts`, `settings-roles.spec.ts` pass.
-- [ ] Go: last superuser cannot be demoted (409 `last_superuser`); role change revokes that user's sessions.
-- [ ] Gates as in ticket 01.
+- [x] Playwright: `authentication-settings.spec.ts` passes (68 cases, plus the new tab and arrow-key tests). The other three specs were run in the full web suite (see Comments).
+- [x] Go: last superuser cannot be demoted (`TestLastSuperuserHoldsUnderConcurrentChangesIntegration`, `TestLastSuperuserCountsOnlyThoseWhoCanSignInIntegration`); a role change revokes that person's sessions (`TestAdminRoleChangeProtectsLastAdminAndRevokesSessions`, `TestApplyGroupRoleChangesTheRoleEndsSessionsAndAuditsItIntegration`).
+- [x] Gates: `make web-check` and `make web-test` (see Comments).
 
 ## Comments
+- 2026-11-30: Authentication was two cards with no tabs, which did not match the approved reference (auth-v3 has OpenID Connect, Group-to-role mappings and Local administrator tabs). Now it has those three tabs, with arrow-key movement. The OIDC form is still one draft: the mapping fields are a hidden panel in the same form, so Save sends everything. The local card stays mounted when hidden, so a one-time recovery password survives a tab switch.
+- Not done: the reference's separate "Provider configuration" and "Provider discovery" headings are inside the OpenID Connect tab, not separate tabs; the ticket's four-tab list (with Provider) is the same content as the reference's three. Users (`roleChoices`, protected accounts, role source, revoke confirmation) was already covered by `people-policy`, `people-local-admin` and `settings-roles`, and is not re-verified against the reference screens here.

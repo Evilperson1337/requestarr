@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { api, type AuthenticationState, type OIDCSettings, type Session } from '../api'
 import { IntegrationCard, type Tone } from './IntegrationCard'
 import { LoadingCard, useBusy, useLoadedResource } from './authCard'
@@ -11,12 +11,31 @@ const loadOidc = (signal?: AbortSignal) => api<AuthenticationState>(endpoint, { 
 // Settings, Authentication (D040): how people sign in. Secrets are write-only: a typed
 // client secret lives in one input until it is submitted, is cleared whether or not the
 // request works, and is never put in browser storage or kept in page state.
+// The approved sections (reference/auth-v3): OpenID Connect holds the provider and its
+// discovery check; Group-to-role mappings holds the group settings; both are one draft in one form.
+type AuthTab = 'oidc' | 'groups' | 'local'
+const authTabs: [AuthTab, string][] = [['oidc', 'OpenID Connect'], ['groups', 'Group-to-role mappings'], ['local', 'Local administrator']]
+
 export function AuthenticationSettings({ session, onRequestError }: { session: Session; onRequestError: (error: unknown) => void }) {
+    const [tab, setTab] = useState<AuthTab>('oidc')
+    const tabRefs = useRef<Record<AuthTab, HTMLButtonElement | null>>({ oidc: null, groups: null, local: null })
+    // Arrow keys move between tabs, as the tab pattern expects; focus follows the selection.
+    function keyboard(event: KeyboardEvent<HTMLDivElement>) {
+        const index = authTabs.findIndex(([key]) => key === tab)
+        const next = event.key === 'ArrowRight' ? (index + 1) % authTabs.length : event.key === 'ArrowLeft' ? (index + authTabs.length - 1) % authTabs.length : -1
+        if (next < 0) return
+        event.preventDefault()
+        const key = authTabs[next][0]
+        setTab(key); tabRefs.current[key]?.focus()
+    }
     return <section className="integrationGroup" aria-labelledby="group-authentication">
         <div className="groupHead"><h2 id="group-authentication">Authentication</h2><p>How people sign in. Everyone except the local administrator signs in through your OpenID Connect provider. Changes apply at once, without a restart.</p></div>
+        <div className="settingsTabs" role="tablist" aria-label="Authentication sections" onKeyDown={keyboard}>
+            {authTabs.map(([key, label]) => <button key={key} ref={element => { tabRefs.current[key] = element }} type="button" role="tab" id={`auth-tab-${key}`} className="settingsTab" aria-selected={tab === key} aria-controls={`auth-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}
+        </div>
         <ul className="integrations authCards">
-            <OidcCard csrfToken={session.csrfToken} onRequestError={onRequestError} />
-            <LocalAdministratorCard csrfToken={session.csrfToken} canChangePassword={session.localAdministrator === true} onRequestError={onRequestError} />
+            <OidcCard csrfToken={session.csrfToken} onRequestError={onRequestError} tab={tab} />
+            <LocalAdministratorCard csrfToken={session.csrfToken} canChangePassword={session.localAdministrator === true} onRequestError={onRequestError} hidden={tab !== 'local'} />
         </ul>
     </section>
 }
@@ -67,7 +86,7 @@ function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups:
     </fieldset>
 }
 
-function OidcCard({ csrfToken, onRequestError }: { csrfToken: string; onRequestError: (error: unknown) => void }) {
+function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onRequestError: (error: unknown) => void; tab: AuthTab }) {
     const id = useId()
     const [providerName, setProviderName] = useState('')
     const [issuer, setIssuer] = useState('')
@@ -150,7 +169,7 @@ function OidcCard({ csrfToken, onRequestError }: { csrfToken: string; onRequestE
     const secretText = locked ? (state.missing.includes('REQUESTARR_OIDC_CLIENT_SECRET') ? 'Not set in the environment.' : 'Set by environment.') : `Stored encrypted, never shown again. ${state.secretConfigured ? 'A client secret is saved; leave this blank to keep it.' : 'No client secret is saved yet.'}`
     const missingKey = !state.canSaveSecret && !locked
 
-    return <IntegrationCard slug="oidc" name="OpenID Connect" status={label} tone={tone} meta={<span ref={line} tabIndex={-1}>{stateLine}</span>} defaultOpen
+    return <IntegrationCard hidden={tab === 'local'} slug="oidc" name="OpenID Connect" status={label} tone={tone} meta={<span ref={line} tabIndex={-1}>{stateLine}</span>} defaultOpen
         actions={<label className="switch"><input type="checkbox" role="switch" checked={state.saved ? state.effective.enabled : turnOn} disabled={locked} onChange={event => (state.saved ? toggle(event.target.checked) : setTurnOn(event.target.checked))} /><span>Enable OIDC</span></label>}>
         <div aria-live="polite" className="authMessages">
             {locked && <p className="authNotice"><strong>Set by environment.</strong> These values come from REQUESTARR_OIDC_* variables and cannot be changed here. Change them in your deployment and restart Requestarr.</p>}
@@ -170,12 +189,18 @@ function OidcCard({ csrfToken, onRequestError }: { csrfToken: string; onRequestE
         </div>
         <form className="authForm" onSubmit={save} noValidate>
             <div className="authFields">
+                <div role="tabpanel" id="auth-panel-oidc" aria-labelledby="auth-tab-oidc" className="authTabPanel" hidden={tab === 'groups'}>
                 <div className="field"><label htmlFor={`${id}-name`}>Provider name</label><input id={`${id}-name`} value={providerName} readOnly={locked} maxLength={100} autoComplete="off" onChange={e => setProviderName(e.target.value)} /><p className="fieldHelp">Shown on the sign-in button.</p></div>
                 <div className="field"><label htmlFor={`${id}-client`}>Client ID</label><input id={`${id}-client`} value={clientId} readOnly={locked} maxLength={512} autoComplete="off" spellCheck={false} onChange={e => setClientId(e.target.value)} /></div>
                 <div className="field wide"><label htmlFor={`${id}-issuer`}>Issuer</label><input id={`${id}-issuer`} type="url" inputMode="url" placeholder="https://" value={issuer} readOnly={locked} maxLength={2048} autoComplete="off" spellCheck={false} onChange={e => setIssuer(e.target.value)} /><p className="fieldHelp">The address of your provider, such as a Keycloak realm.</p></div>
                 <div className="field wide"><label htmlFor={`${id}-scopes`}>Scopes</label><input id={`${id}-scopes`} value={scopes} readOnly={locked} maxLength={1024} autoComplete="off" spellCheck={false} aria-describedby={`${id}-scopes-help`} onChange={e => setScopes(e.target.value)} /><p id={`${id}-scopes-help`} className="fieldHelp">{locked ? 'Set by environment.' : 'Separate with spaces. openid is always requested. Add groups so the provider can send the groups a person belongs to.'}</p></div>
+                </div>
+                <div role="tabpanel" id="auth-panel-groups" aria-labelledby="auth-tab-groups" className="authTabPanel" hidden={tab !== 'groups'}>
                 <GroupRoleFields id={id} groups={groups} onChange={setGroups} locked={locked} />
+                </div>
+                <div role="tabpanel" id="auth-panel-oidc-secret" aria-labelledby="auth-tab-oidc" className="authTabPanel" hidden={tab === 'groups'}>
                 <div className="field wide"><label htmlFor={`${id}-secret`}>Client secret</label><input id={`${id}-secret`} type="password" value={secret} disabled={locked || !state.canSaveSecret} maxLength={4096} autoComplete="new-password" aria-describedby={`${secretHelp}${missingKey ? ` ${keyHelp}` : ''}`} onChange={e => setSecret(e.target.value)} /><p id={secretHelp} className="fieldHelp">{secretText}</p></div>
+                </div>
             </div>
             <div className="field"><label htmlFor={`${id}-redirect`}>Redirect address</label>
                 <div className="authCopy"><input id={`${id}-redirect`} readOnly value={state.redirectUri} aria-describedby={`${id}-redirect-help`} onFocus={e => e.currentTarget.select()} /><button className="button secondary" type="button" onClick={() => void copyRedirect()}>Copy redirect address</button></div>

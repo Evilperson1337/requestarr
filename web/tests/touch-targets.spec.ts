@@ -47,9 +47,11 @@ test('the role selects on the Users tab are at least 44px high', async ({ page }
 
 test('the Enable switch, the group fields and the scopes field are at least 44px high', async ({ page }) => {
     await openSettings(page, '/settings?tab=authentication')
+    // The OpenID Connect tab holds the switch and scopes; the group fields are on their own tab (ticket 11).
+    const oidcTargets = [page.getByRole('switch').locator('xpath=ancestor::label'), page.getByLabel('Scopes')]
+    for (const target of oidcTargets) expect(await height(target)).toBeGreaterThanOrEqual(44)
+    await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const targets = [
-        page.getByRole('switch').locator('xpath=ancestor::label'),
-        page.getByLabel('Scopes'),
         page.getByLabel('Assign roles from groups').locator('xpath=ancestor-or-self::label | self::input').first(),
         page.getByLabel('Group claim'),
         page.getByLabel('Superuser group'),
