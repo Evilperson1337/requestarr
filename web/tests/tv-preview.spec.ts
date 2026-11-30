@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
+import { expectRatio, withArtwork } from './artwork'
 
 const series = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'tv', Provider: 'tmdb', Title: 'Fixture series', Year: 2020, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/tv/714' },
@@ -94,4 +95,16 @@ test('existing ended series offers permitted notifications instead of a duplicat
     await dialog.getByRole('button', { name: 'Notify Me' }).click()
     await expect(dialog).toContainText('Notifications On')
     await expect(dialog.getByRole('link', { name: 'View request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
+})
+
+test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
+    const dialog = await openSeries(page, withArtwork(series))
+    await expectRatio(dialog.locator('img.moviePoster'), 2 / 3)
+})
+
+test('TV preview has no accessibility violations', async ({ page }) => {
+    const dialog = await openSeries(page)
+    const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+    expect(results.violations).toEqual([])
+    await expect(dialog).toBeVisible()
 })

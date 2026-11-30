@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
+import { expectRatio, withArtwork } from './artwork'
 
 const movie = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'movie', Provider: 'tmdb', Title: 'Fixture movie', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/movie/1762506' }, Platforms: [],
@@ -220,4 +221,9 @@ test('a movie a library already holds names that library and cannot be requested
     await expect(dialog.getByRole('list', { name: 'Library availability' }).getByRole('listitem')).toHaveText(['Plex: Available'])
     await expect(dialog.getByRole('link', { name: /Plex/ })).toHaveCount(0)
     await expect(dialog.getByRole('button', { name: 'Request movie' })).toHaveCount(0)
+})
+
+test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
+    const dialog = await openMovie(page, withArtwork(movie))
+    await expectRatio(dialog.locator('img.moviePoster'), 2 / 3)
 })

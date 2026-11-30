@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
+import { expectRatio, withArtwork } from './artwork'
 
 const album = {
     Item: { ID: '44444444-4444-4444-8444-444444444444', MediaType: 'album', Provider: 'musicbrainz', Title: 'Radiohead — Kid A', Year: 2000, ArtworkURL: '', ArtworkKind: 'square', ExternalURL: 'https://musicbrainz.org/release-group/11111111-1111-4111-8111-111111111111' }, Platforms: null,
@@ -83,4 +84,11 @@ test('album whose cover art fails to load shows a placeholder and no blurred ban
     const dialog = page.getByRole('dialog', { name: /No Cover/ })
     await expect(dialog.getByRole('img', { name: 'Cover unavailable' })).toBeVisible()
     await expect(dialog.locator('.movieBanner')).toHaveCount(0)
+})
+
+test('album and song covers keep their 1:1 square ratio', async ({ page }) => {
+    const album_ = await open(page, withArtwork(album))
+    await expectRatio(album_.locator('img.moviePoster'), 1)
+    const song_ = await open(page, withArtwork(song))
+    await expectRatio(song_.locator('img.moviePoster'), 1)
 })

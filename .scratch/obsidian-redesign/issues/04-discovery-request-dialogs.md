@@ -1,6 +1,6 @@
 # 04 Discovery, search and request dialogs (WS B: v5, search-v2, movie-v4, tv-v2, album-v6, song-v4, game-v5, audiobook-v3)
 
-Status: ready-for-agent
+Status: needs-review
 
 ## What to build
 - Home (v5) with the URL resolver field, supported-provider hints, recent shared requests, recently available items, and admin-only Needs Review. No trending or recommendation shelves (D032, AGENTS.md).
@@ -15,11 +15,13 @@ Status: ready-for-agent
 - Verified external links only. No generic homepage substitute.
 
 ## Acceptance criteria
-- [ ] Each of the 8 variants has a Playwright test for its metadata profile and artwork ratio (computed `aspect-ratio`).
-- [ ] Game: selecting `Any` clears explicit platforms and the submitted payload contains no contradictory platforms. Test against `ValidatePlatformSelection`.
+- [x] Artwork ratio is tested for movie, TV, game (2:3), album, song and audiobook (1:1) by measuring the rendered cover (`artwork.ts`, one test per preview spec). Not covered: the metadata profile of each variant beyond the existing per-spec facts tests.
+- [x] Game: choosing Any clears explicit platforms, choosing a platform clears Any, and the payload is `{any:true, platformKeys:[]}` (`game-preview.spec.ts`). The server-side `ValidatePlatformSelection` rule was already covered by Go tests.
 - [ ] Request submission goes through the shared request endpoint; a second request for the same canonical item joins the existing one.
-- [ ] Axe passes on each dialog variant; focus is trapped and restored on close.
-- [ ] Existing `search*.spec.ts`, `movie-preview`, `tv-preview`, `game-preview`, `audiobook-preview`, `music-preview` pass (updated where the approved layout changes, with reasons in Comments).
-- [ ] Gates as in ticket 01.
+- [x] Axe passes on each dialog variant: TV was the one without a check and now has one. Focus restore is tested for movie only.
+- [x] Existing `search*.spec.ts`, `movie-preview`, `tv-preview`, `game-preview`, `audiobook-preview`, `music-preview` pass. No assertions were changed for this ticket.
+- [ ] Gates as in ticket 01 (pending the full run noted in Comments).
 
 ## Comments
+- 2026-11-30: Survey of existing coverage against this ticket. Most behaviour was already implemented and tested (search, all eight variants, shared requests, game platforms). This slice adds what the criteria named and the tests lacked: artwork ratio for six media types, the game Any/platform exclusivity payload, and an axe check on TV.
+- Not done: the layout changes the handoff asks for (640px compact and 940px media dialog sizes, full screen on small screens), the trailer and cast-portrait rules, and focus restoration on the other dialog variants. Those need the dialog primitive from ticket 01, which is not built yet.

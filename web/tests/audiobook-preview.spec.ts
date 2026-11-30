@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
+import { expectRatio, withArtwork } from './artwork'
 
 const ID = '66666666-6666-4666-8666-666666666666'
 const book = {
@@ -87,4 +88,9 @@ test('the Library page has an Audiobooks tab with square covers and no issue but
     await expect(page.locator('.railCover.square')).toHaveCount(1)
     await page.getByRole('button', { name: /Project Hail Mary/ }).click()
     await expect(page.getByRole('button', { name: 'Report an issue' })).toHaveCount(0)
+})
+
+test('the audiobook cover keeps its 1:1 square ratio', async ({ page }) => {
+    const dialog = await open(page, withArtwork(book), 'B08G9PRS1K')
+    await expectRatio(dialog.locator('img.moviePoster'), 1)
 })

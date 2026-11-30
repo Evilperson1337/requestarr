@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
+import { expectRatio, withArtwork } from './artwork'
 
 const game = {
     Item: { ID: '22222222-2222-4222-8222-222222222222', MediaType: 'game', Provider: 'igdb', Title: 'Fixture game', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.igdb.com/games/fixture-game' },
@@ -72,4 +73,24 @@ test('a game available on two media servers shows one tag per server', async ({ 
     const dialog = await openGame(page, { ...game, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'RomM', url: 'https://romm.example.test/g/1' }, { name: 'Plex', url: 'https://plex.example.test/g/1' }] } })
     await expect(dialog.getByRole('list', { name: 'Library availability' }).getByRole('listitem')).toHaveText(['RomM: Available', 'Plex: Available'])
     await expect(dialog.getByRole('link', { name: 'RomM: Available' })).toHaveAttribute('href', 'https://romm.example.test/g/1')
+})
+
+test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
+    const dialog = await openGame(page, withArtwork(game))
+    await expectRatio(dialog.locator('img.moviePoster'), 2 / 3)
+})
+
+// Any and explicit platforms are mutually exclusive, and the payload never carries both (AGENTS.md rule 9).
+test('choosing Any clears explicit platforms and choosing a platform clears Any, with one payload either way', async ({ page }) => {
+    let sent: any
+    const dialog = await openGame(page, game, 'requester', body => { sent = body })
+    const any = dialog.getByRole('radio', { name: 'Any platform' })
+    await expect(any).toBeChecked()
+    await dialog.getByLabel('PC', { exact: true }).check()
+    await expect(any).not.toBeChecked()
+    await any.check()
+    await expect(dialog.getByLabel('PC', { exact: true })).not.toBeChecked()
+    await dialog.getByRole('button', { name: 'Create request' }).click()
+    await expect(dialog.getByText('Game requested')).toBeVisible()
+    expect(sent).toEqual({ catalogId: game.Item.ID, note: '', platforms: { any: true, platformKeys: [] } })
 })
