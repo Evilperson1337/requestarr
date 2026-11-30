@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { capabilitiesFor } from './capabilities'
+
+// Ticket 09: the inbox filters to unread, marks everything read at once, and the page
+// keeps its counts and links truthful against a stateful inbox.
+
+type Entry = { id: string; title: string; body: string; link: string | null; createdAt: string; readAt: string | null }
+const entry = (id: string, title: string, read: boolean, link: string | null = null): Entry => ({ id, title, body: `${title} body`, link, createdAt: '2026-11-01T10:00:00Z', readAt: read ? '2026-11-01T11:00:00Z' : null })
+
+async function open(page: Page, entries: Entry[]) {
+    const state = { entries, readAll: 0 }
+    await page.route('**/api/v1/**', route => {
+        const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: state.entries.filter(e => !e.readAt).length } })
+        if (path === '/notifications/read-all' && request.method() === 'POST') {
+            const marked = state.entries.filter(e => !e.readAt).length
+            state.entries = state.entries.map(e => ({ ...e, readAt: e.readAt ?? '2026-11-01T12:00:00Z' }))
+            state.readAll++
+            return route.fulfill({ json: { marked } })
+        }
+        const read = path.match(/^\/notifications\/([^/]+)\/read$/)
+        if (read && request.method() === 'POST') {
+            state.entries = state.entries.map(e => e.id === read[1] ? { ...e, readAt: '2026-11-01T12:00:00Z' } : e)
+            return route.fulfill({ status: 204, body: '' })
+        }
+        if (path === '/notifications') {
+            const filter = url.searchParams.get('filter')
+            return route.fulfill({ json: { items: filter === 'unread' ? state.entries.filter(e => !e.readAt) : state.entries } })
+        }
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    return state
+}
+
+const titles = (page: Page) => page.locator('.feedList strong').allTextContents()
+
+test('All shows everything and Unread shows only what is still unread', async ({ page }) => {
+    await open(page, [entry('a', 'Arrival is available', false), entry('b', 'Dune was approved', true)])
+    await page.goto('/notifications')
+    await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    expect(await titles(page)).toEqual(['Arrival is available', 'Dune was approved'])
+    await page.getByRole('button', { name: 'Unread', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Unread', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.feedList li')).toHaveCount(1)
+    expect(await titles(page)).toEqual(['Arrival is available'])
+})
+
+test('Mark all read clears every unread entry, says how many, and disables itself', async ({ page }) => {
+    const state = await open(page, [entry('a', 'Arrival', false), entry('b', 'Dune', false), entry('c', 'Old', true)])
+    await page.goto('/notifications')
+    const all = page.getByRole('button', { name: 'Mark all read' })
+    await all.click()
+    await expect(page.getByRole('status').filter({ hasText: '2 marked read.' })).toBeVisible()
+    await expect(all).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Mark read' })).toHaveCount(0)
+    expect(state.readAll).toBe(1)
+})
+
+test('in the Unread view, marking one entry read removes it from the list', async ({ page }) => {
+    await open(page, [entry('a', 'Arrival', false), entry('b', 'Dune', false)])
+    await page.goto('/notifications')
+    await page.getByRole('button', { name: 'Unread', exact: true }).click()
+    await expect(page.locator('.feedList li')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Mark read' }).first().click()
+    await expect(page.locator('.feedList li')).toHaveCount(1)
+    expect(await titles(page)).toEqual(['Dune'])
+})
+
+test('an empty Unread view says there is nothing unread, not that there are no notifications', async ({ page }) => {
+    await open(page, [entry('a', 'Old', true)])
+    await page.goto('/notifications')
+    await page.getByRole('button', { name: 'Unread', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'No unread notifications.' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mark all read' })).toBeDisabled()
+})
+
+test('only links inside the app are shown as links', async ({ page }) => {
+    await open(page, [entry('a', 'Inside', true, '/settings?tab=users'), entry('b', 'Outside', true, 'https://evil.example/x'), entry('c', 'Protocol relative', true, '//evil.example/x')])
+    await page.goto('/notifications')
+    await expect(page.getByRole('link', { name: 'Open: Inside' })).toHaveAttribute('href', '/settings?tab=users')
+    await expect(page.getByRole('link', { name: 'Open: Outside' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Open: Protocol relative' })).toHaveCount(0)
+})
+
+test('the notifications page has no accessibility violations', async ({ page }) => {
+    await open(page, [entry('a', 'Arrival', false)])
+    await page.goto('/notifications')
+    await expect(page.getByRole('button', { name: 'Mark all read' })).toBeEnabled()
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+})

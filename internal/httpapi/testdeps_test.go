@@ -79,6 +79,10 @@ func (absentInbox) MarkInboxRead(context.Context, string, string) (bool, error) 
 }
 
 func (absentInbox) CountUnreadInbox(context.Context, string) (int, error) { return 0, errAbsent }
+func (absentInbox) ListUnreadInbox(context.Context, string) ([]notifications.InboxItem, error) {
+	return nil, errAbsent
+}
+func (absentInbox) MarkAllInboxRead(context.Context, string) (int64, error) { return 0, errAbsent }
 
 type absentMatchReview struct{}
 

@@ -359,7 +359,16 @@ paths:
     get:
       operationId: listNotifications
       summary: List the authenticated user's notification inbox
+      description: >-
+        filter=all (the default) lists the newest 100 entries. filter=unread lists every unread entry, newest
+        first, up to 100. Only the caller's own entries are ever returned.
+      parameters:
+        - in: query
+          name: filter
+          required: false
+          schema: { type: string, enum: [all, unread], default: all }
       responses:
+        '400': { description: "filter is not all or unread (code invalid_query)" }
         '200':
           description: Up to 100 newest user-scoped inbox entries
           content:
@@ -393,6 +402,25 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Origin or CSRF validation failed }
         '404': { description: Notification not found for current user }
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark every unread notification of the caller read (ticket 09)
+      description: >-
+        Changes only the caller's own unread in-app entries. Idempotent: a second call answers marked 0.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: How many entries were marked read
+          content:
+            application/json:
+              schema: { type: object, required: [marked], properties: { marked: { type: integer, minimum: 0 } } }
+        '401': { description: Authentication required }
+        '403': { description: Origin or CSRF validation failed }
   /version:
     get:
       operationId: getVersion

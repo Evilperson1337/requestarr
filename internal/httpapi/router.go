@@ -189,12 +189,34 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 	}
 	if inbox := d.Inbox; inbox != nil {
 		rt.handle("GET /notifications", accessSession, func(w http.ResponseWriter, r *http.Request, user auth.User) {
-			items, err := inbox.ListInbox(r.Context(), user.ID)
+			// filter=unread lists only what is still unread, across the whole inbox, not just the newest page.
+			var items []notifications.InboxItem
+			var err error
+			switch filter := r.URL.Query().Get("filter"); filter {
+			case "", "all":
+				items, err = inbox.ListInbox(r.Context(), user.ID)
+			case "unread":
+				items, err = inbox.ListUnreadInbox(r.Context(), user.ID)
+			default:
+				apierror.Write(w, r, 400, "invalid_query", "filter must be all or unread")
+				return
+			}
 			if err != nil {
 				apierror.Write(w, r, 500, "notifications_failed", "could not load notifications")
 				return
 			}
+			if items == nil {
+				items = []notifications.InboxItem{}
+			}
 			writeJSON(w, 200, map[string]any{"items": items})
+		})
+		rt.handle("POST /notifications/read-all", accessSession, func(w http.ResponseWriter, r *http.Request, user auth.User) {
+			marked, err := inbox.MarkAllInboxRead(r.Context(), user.ID)
+			if err != nil {
+				apierror.Write(w, r, 500, "notification_update_failed", "could not mark notifications read")
+				return
+			}
+			writeJSON(w, 200, map[string]int64{"marked": marked})
 		})
 		rt.handle("GET /notifications/summary", accessSession, func(w http.ResponseWriter, r *http.Request, user auth.User) {
 			unread, err := inbox.CountUnreadInbox(r.Context(), user.ID)

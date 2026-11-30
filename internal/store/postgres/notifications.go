@@ -197,3 +197,32 @@ func (s *Store) CompleteAppriseDelivery(ctx context.Context, id string, success 
 	}
 	return nil
 }
+
+// ListUnreadInbox lists one person's unread in-app entries, newest first, up to 100.
+func (s *Store) ListUnreadInbox(ctx context.Context, userID string) ([]notifications.InboxItem, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id::text,title,body,link,created_at,read_at FROM notification_deliveries WHERE user_id=$1 AND channel='in_app' AND read_at IS NULL ORDER BY created_at DESC,id LIMIT 100`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("query unread notification inbox: %w", err)
+	}
+	defer rows.Close()
+	items := make([]notifications.InboxItem, 0)
+	for rows.Next() {
+		var item notifications.InboxItem
+		var readAt *time.Time
+		if err := rows.Scan(&item.ID, &item.Title, &item.Body, &item.Link, &item.CreatedAt, &readAt); err != nil {
+			return nil, fmt.Errorf("scan unread notification: %w", err)
+		}
+		item.ReadAt = readAt
+		items = append(items, item)
+	}
+	return items, rows.Err()
+}
+
+// MarkAllInboxRead marks only the caller's own unread in-app entries read.
+func (s *Store) MarkAllInboxRead(ctx context.Context, userID string) (int64, error) {
+	result, err := s.pool.Exec(ctx, `UPDATE notification_deliveries SET read_at=now(),updated_at=now() WHERE user_id=$1 AND channel='in_app' AND read_at IS NULL`, userID)
+	if err != nil {
+		return 0, fmt.Errorf("mark all notifications read: %w", err)
+	}
+	return result.RowsAffected(), nil
+}

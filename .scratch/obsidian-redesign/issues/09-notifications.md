@@ -1,6 +1,6 @@
 # 09 Notifications (WS C: notifications-v3)
 
-Status: ready-for-agent
+Status: needs-review
 Needs contract extension: structured filters and mark-all-read (see `traceability.md`, row 15). Existing read, count and destination behaviour is preserved.
 
 ## What to build
@@ -9,9 +9,11 @@ Needs contract extension: structured filters and mark-all-read (see `traceabilit
 - Links are truthful: each notification opens the destination it names, or none.
 
 ## Acceptance criteria
-- [ ] OpenAPI extension for filter query and read-all, plus Go handler tests (auth required; only the caller's notifications are affected).
-- [ ] Read-all is idempotent (second call is a no-op with the same count).
-- [ ] Playwright: `notifications-unread.spec.ts` passes; filter and read-all cases added.
-- [ ] Gates as in ticket 01, plus `make test-integration` if a migration is added.
+- [x] OpenAPI extension for `filter` (all or unread) and `POST /notifications/read-all`. Go tests: only the caller's entries change (`TestNotificationFilterAndReadAllAreScopedAndIdempotent`), an unknown filter is refused, and read-all requires authentication and CSRF (role matrix row).
+- [x] Read-all is idempotent: the second call answers `marked: 0` (Go handler test and `TestMarkAllInboxReadIsScopedAndIdempotent`, integration).
+- [x] Playwright: `notifications-unread.spec.ts` passes; `notifications.spec.ts` adds the filter, read-all, in-place removal in Unread, the empty Unread view, link truthfulness and axe.
+- [x] Gates: `make test`, `make vet`, `make web-check`, `make web-test`, `make test-integration`. No migration was added.
 
 ## Comments
+- 2026-11-30: Built the inbox filter (server-side, so Unread is the whole unread list and not only the newest 100), mark-all-read, the All and Unread views, and truthful links. The internal-only link rule is unchanged. Link names are now `Open: {title}`; the previous name read as "Open : title" to a screen reader.
+- Not done: typed category and artwork. Inbox entries store only a title, body and link, so there is no category to filter by. Adding one needs a stored event type and a migration, which this slice does not make.

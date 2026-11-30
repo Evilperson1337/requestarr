@@ -55,6 +55,7 @@ func mutationCases() []mutationCase {
 		{"set default first sign-in role", "PUT /admin/settings/people", "/admin/settings/people", `{"defaultRole":"requester"}`, "admin", 200, "people.default_role"},
 		{"set auto-approve types", "PUT /admin/settings/approvals", "/admin/settings/approvals", `{"autoApproveTypes":["movie"]}`, "admin", 200, "approvals.auto_types"},
 		{"save library shelves", "PUT /account/preferences", "/account/preferences", `{"libraryShelves":["tv","movie"]}`, "authenticated", 200, "account.preferences"},
+		{"mark all notifications read", "POST /notifications/read-all", "/notifications/read-all", "", "authenticated", 200, "notification.read_all"},
 		{"set approval grants", "PUT /admin/settings/approval-grants", "/admin/settings/approval-grants", `{"expectedRevision":0,"reason":"trusted requesters","grants":[{"subjectKind":"role","subject":"requester","mediaTypes":["movie"]}]}`, "superuser", 200, "approvals.grants"},
 		{"accept match", "POST /admin/match-suggestions/{suggestionID}/accept", "/admin/match-suggestions/" + matrixItemID + "/accept", "", "admin", 204, "match.accept"},
 		{"dismiss match", "POST /admin/match-suggestions/{suggestionID}/dismiss", "/admin/match-suggestions/" + matrixItemID + "/dismiss", "", "admin", 204, "match.dismiss"},
@@ -149,6 +150,15 @@ func (*matrixBackend) ListInbox(context.Context, string) ([]notifications.InboxI
 }
 
 func (*matrixBackend) CountUnreadInbox(context.Context, string) (int, error) { return 0, nil }
+
+func (b *matrixBackend) ListUnreadInbox(context.Context, string) ([]notifications.InboxItem, error) {
+	return nil, nil
+}
+
+func (b *matrixBackend) MarkAllInboxRead(_ context.Context, userID string) (int64, error) {
+	b.record("notification.read_all", userID)
+	return 0, nil
+}
 
 func (b *matrixBackend) MarkInboxRead(_ context.Context, userID, notificationID string) (bool, error) {
 	b.record("notification.read", userID)
