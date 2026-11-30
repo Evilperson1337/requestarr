@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api'
+import { Button } from '../ui/Button'
+import { Notice } from '../ui/Notice'
 
 // Shared states (ticket 03, states-v3). Each view names what happened, what the
 // person can do next, and never invents progress, times or success. Views that
@@ -17,13 +19,13 @@ export function StateView({ title, children, actions, role = 'status', level = 2
 }
 
 export function ConnectionFailure({ onRetry, level = 2 }: { onRetry?: () => void; level?: 1 | 2 }) {
-    return <StateView role="alert" level={level} title="Requestarr can’t be reached" actions={onRetry && <button type="button" className="button" onClick={onRetry}>Try again</button>}>
+    return <StateView role="alert" level={level} title="Requestarr can’t be reached" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}>
         <p>Check your connection to the server, then try again. Nothing has been changed.</p>
     </StateView>
 }
 
 export function SessionExpired({ onSignIn }: { onSignIn?: () => void }) {
-    return <StateView role="alert" title="Your session has ended" actions={onSignIn && <button type="button" className="button" onClick={onSignIn}>Sign in again</button>}>
+    return <StateView role="alert" title="Your session has ended" actions={onSignIn && <Button onClick={onSignIn}>Sign in again</Button>}>
         <p>Sign in again to continue. Anything you had not saved may need to be entered again.</p>
     </StateView>
 }
@@ -51,7 +53,7 @@ export function RateLimited({ retryAfter, onRetry }: { retryAfter: number; onRet
         return () => window.clearInterval(timer)
     }, [retryAfter])
     const waiting = remaining > 0
-    return <StateView role="alert" title="Too many requests" actions={onRetry && <button type="button" className="button" onClick={onRetry} disabled={waiting}>Try again</button>}>
+    return <StateView role="alert" title="Too many requests" actions={onRetry && <Button onClick={onRetry} disabled={waiting}>Try again</Button>}>
         <p>{retryAfter > 0 ? waiting ? `Wait ${remaining} ${remaining === 1 ? 'second' : 'seconds'}, then try again.` : 'You can try again now.' : 'Wait a moment, then try again.'}</p>
     </StateView>
 }
@@ -74,18 +76,18 @@ export function EmptyState({ title, children, compact = false }: { title: string
 
 // Shown above data the server authorised earlier but cannot confirm now.
 export function StaleNotice({ updatedAt, children }: { updatedAt?: string; children?: ReactNode }) {
-    return <p role="status" className="stateNotice">{children ?? <>Showing the last known state{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. It may be out of date.</>}</p>
+    return <Notice tone="warning" role="status">{children ?? <>Showing the last known state{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. It may be out of date.</>}</Notice>
 }
 
 // Shown above data that loaded only in part.
 export function PartialNotice({ what }: { what: string }) {
-    return <p role="status" className="stateNotice">Some of {what} could not be loaded. The rest is shown.</p>
+    return <Notice tone="warning" role="status">Some of {what} could not be loaded. The rest is shown.</Notice>
 }
 
 // After a write whose outcome is unknown (a timeout or a lost response). Reconcile
 // with the server before resubmitting; never show success.
 export function UncertainMutation({ onReconcile }: { onReconcile: () => void }) {
-    return <StateView role="alert" title="We couldn’t confirm the change" actions={<button type="button" className="button" onClick={onReconcile}>Check the current state</button>}>
+    return <StateView role="alert" title="We couldn’t confirm the change" actions={<Button onClick={onReconcile}>Check the current state</Button>}>
         <p>The change may or may not have been saved. Check the current state before trying again, so it is not applied twice.</p>
     </StateView>
 }
@@ -99,7 +101,7 @@ export function ErrorState({ error, onRetry, onSignIn, requiredRole, what, level
         case 404: return <NotFound what={what} />
         case 429: return <RateLimited retryAfter={error.retryAfter} onRetry={onRetry} />
         default:
-            if (error.status >= 500) return <StateView role="alert" title="Requestarr had a problem" actions={onRetry && <button type="button" className="button" onClick={onRetry}>Try again</button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
-            return <StateView role="alert" title="This didn’t work" actions={onRetry && <button type="button" className="button" onClick={onRetry}>Try again</button>}><p>{error.message}</p></StateView>
+            if (error.status >= 500) return <StateView role="alert" title="Requestarr had a problem" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
+            return <StateView role="alert" title="This didn’t work" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}><p>{error.message}</p></StateView>
     }
 }

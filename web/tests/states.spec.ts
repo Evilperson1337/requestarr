@@ -36,6 +36,8 @@ test('when the server cannot be reached the person sees a retry, not the sign-in
     await page.goto('/')
     const alert = page.getByRole('alert').filter({ hasText: 'can’t be reached' })
     await expect(alert).toBeVisible()
+    // The Button primitive defaults to type="button" so it never submits a form.
+    await expect(alert.getByRole('button', { name: 'Try again' })).toHaveAttribute('type', 'button')
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
     state.mode.session = 'ok'
     await alert.getByRole('button', { name: 'Try again' }).click()
@@ -169,4 +171,19 @@ test('Settings Activity shows the shared empty view when there are no recent job
     })
     await page.goto('/settings?tab=activity')
     await expect(page.getByRole('heading', { name: 'No recent job errors.' })).toBeVisible()
+})
+
+// Ticket 01 primitives, checked where they render: a notice carries its tone and
+// role, and every button is type="button" unless a caller asks otherwise.
+test('the partial notice is a warning status notice', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/library/recent' && url.searchParams.get('types') === 'album') return route.fulfill({ status: 500, json: { error: { code: 'failed', message: 'boom', requestId: 'r9' } } })
+        if (path === '/library/recent') return route.fulfill({ json: { items: [] } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/')
+    const notice = page.getByRole('status').filter({ hasText: 'Some of the recent shelves could not be loaded.' })
+    await expect(notice).toHaveClass(/notice tone-warning/)
 })

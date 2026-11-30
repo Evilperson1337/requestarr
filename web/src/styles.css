@@ -27,6 +27,7 @@
     --positive: #a4c8ae;
     --negative: #efa5a3;
     --warning: #e6bd88;
+    --info: #a1c4ed;
     --pill-positive-bg: #1f2a22; --pill-positive-ink: #a4c8ae;
     --pill-negative-bg: #2e1f20; --pill-negative-ink: #efa5a3;
     --pill-warning-bg: #2f2a20; --pill-warning-ink: #e6bd88;
@@ -2970,21 +2971,21 @@ textarea {
 .warning { color: var(--warning); }
 
 /* Shared states (ticket 03): one view shape for failures, empty results and waits. */
-.stateView { display: grid; gap: 8px; max-width: 560px; margin: 32px auto; padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--panel); }
+.stateView { display: grid; gap: 8px; max-width: 560px; margin: 32px auto; padding: 24px; border: 1px solid var(--border); border-radius: var(--ra-radius-control); background: var(--surface); }
 .stateTitle { margin: 0; font-size: 20px; }
 .stateView.compact { margin: 0; padding: 0; border: 0; background: none; max-width: none; gap: 4px; }
 .stateBody p { margin: 0; color: var(--muted); }
 .stateActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-.stateNotice { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--warning); background: var(--panel); border-radius: 8px; color: var(--muted); }
-.skeleton { display: grid; gap: 10px; padding: 16px; border-radius: var(--radius-panel); background: var(--panel); }
+.stateNotice { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--warning); background: var(--surface); border-radius: 8px; color: var(--muted); }
+.skeleton { display: grid; gap: 10px; padding: 16px; border-radius: var(--ra-radius-control); background: var(--surface); }
 .skeletonBar { display: block; height: 14px; width: 100%; border-radius: 6px; background: var(--surface); }
 .skeletonBar.short { width: 60%; }
 @media (prefers-reduced-motion: no-preference) { .skeletonBar { animation: skeletonPulse 1.4s ease-in-out infinite; } }
 @keyframes skeletonPulse { 50% { opacity: .5; } }
 
 /* Account menu (ticket 02): the signed-in name opens a menu holding Sign out. */
-.accountToggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--radius-control); background: none; color: var(--text); text-align: left; }
-.accountToggle:hover { background: var(--hover); }
+.accountToggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--ra-radius-control); background: none; color: var(--text); text-align: left; }
+.accountToggle:hover { background: var(--ra-surface-hover); }
 .accountName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .accountChevron { color: var(--muted); }
 .accountMenu { display: grid; gap: 8px; padding-top: 8px; }
@@ -2996,7 +2997,7 @@ textarea {
     .settingsPage > h1 { grid-column: 1 / -1; }
     .settingsPage > .settingsTabs { grid-column: 1; grid-row: 2 / span 200; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
     .settingsPage > :not(h1):not(.settingsTabs) { grid-column: 2; min-width: 0; }
-    .settingsTab { width: 100%; text-align: left; border-radius: var(--radius-control); }
+    .settingsTab { width: 100%; text-align: left; border-radius: var(--ra-radius-control); }
 }
 
 /* Dialog sizes (ticket 01, D045): 640px compact, 940px media; full screen under 600px. */
@@ -3006,3 +3007,17 @@ textarea {
     .overlay.dialogOverlay { padding: 0; }
     .dialog.compact, .dialog.media { width: 100%; max-width: none; max-height: none; height: 100dvh; border-radius: 0; }
 }
+
+/* Primitives (ticket 01): badge tones and the shared notice. */
+.badge.tone-neutral { background: var(--pill-neutral-bg); color: var(--pill-neutral-ink); }
+.badge.tone-positive { background: var(--pill-positive-bg); color: var(--pill-positive-ink); }
+.badge.tone-warning { background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
+.badge.tone-negative { background: var(--pill-negative-bg); color: var(--pill-negative-ink); }
+.badge.tone-info { background: var(--pill-neutral-bg); color: var(--info); }
+.notice { display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--ra-radius-control); border-left: 3px solid var(--border); background: var(--surface); color: var(--muted); }
+.notice.tone-info { border-left-color: var(--info); }
+.notice.tone-success { border-left-color: var(--positive); }
+.notice.tone-warning { border-left-color: var(--warning); }
+.notice.tone-error { border-left-color: var(--negative); color: var(--text); }
+.noticeTitle { margin: 0; font-weight: 600; color: var(--text); }
+.noticeBody p { margin: 0; }

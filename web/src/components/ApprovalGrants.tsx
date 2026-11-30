@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { api, ApiError, type AdminUser, type ApprovalGrantSettings, type ApprovalGrantSubject } from '../api'
 import { SettingsSection } from './SettingsSection'
 import { UncertainMutation } from './states/StateViews'
+import { Field } from './ui/Field'
 
 const mediaTypes = [['movie', 'Movie'], ['tv', 'TV'], ['album', 'Album'], ['song', 'Song'], ['game', 'Game'], ['audiobook', 'Audiobook']] as const
 const mediaLabel = Object.fromEntries(mediaTypes) as Record<string, string>
@@ -23,7 +24,6 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
     const [busy, setBusy] = useState(false)
     // The save's outcome is unknown when the response never arrived (ticket 03).
     const [uncertain, setUncertain] = useState(false)
-    const reasonId = useId()
     const personId = useId()
 
     // An answer without a field (a partial or an older response) reads as empty, never as a crash.
@@ -121,10 +121,7 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
                 <button type="button" className="button secondary" onClick={addPerson} disabled={!person}>Add person</button>
             </div>
             {requesterGranted && <p role="note" className="warning">Every requester’s new requests for the chosen types will be approved without review.</p>}
-            <div className="field">
-                <label htmlFor={reasonId}>Reason for this change (recorded in the audit log)</label>
-                <textarea id={reasonId} value={reason} maxLength={500} rows={2} onChange={event => setReason(event.target.value)} />
-            </div>
+            <Field label="Reason for this change (recorded in the audit log)">{control => <textarea {...control} value={reason} maxLength={500} rows={2} onChange={event => setReason(event.target.value)} />}</Field>
             <div className="row"><button type="button" className="button" onClick={() => void save()} disabled={busy || !dirty || reason.trim() === ''}>{busy ? 'Saving…' : 'Save approval grants'}</button></div>
         </> : <ul>{saved.grants.length === 0 && <li>No approval grants.</li>}{saved.grants.map(g => <li key={key(g)}>{subjectLabel(g)}: {g.mediaTypes.map(m => mediaLabel[m] ?? m).join(', ') || 'none'}</li>)}</ul>}
         {message && <p role="status">{message}</p>}
