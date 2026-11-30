@@ -3062,3 +3062,9 @@ textarea {
 
 /* Users tab filters are touch targets too (ticket 11, users-v3 search and role filter). */
 .settingPanel .row input, .settingPanel .row select { min-height: 44px; }
+
+/* Account page (ticket 14): identity and capabilities, read-only. */
+.accountSection { display: grid; gap: 10px; margin: 0 0 16px; }
+.accountSection dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.accountSection dt { color: var(--muted); }
+.accountSection dd { margin: 0; overflow-wrap: anywhere; }

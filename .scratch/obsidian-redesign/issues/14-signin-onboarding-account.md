@@ -1,6 +1,6 @@
 # 14 Sign-in, forced password, Get started, account (WS F: signin-v3, password-v1, get-started-v3, account-v3)
 
-Status: ready-for-agent
+Status: needs-review
 
 ## What to build
 - Sign-in: cinematic composition with a clean, licensed standalone background (no UI in the art). Configured SSO and the local recovery route. No registration and no reset email. Fallback distinguishes unknown auth configuration from an unavailable server.
@@ -9,10 +9,12 @@ Status: ready-for-agent
 - Account: identity and capabilities read-only. Effective approval is server-derived. Display preferences use the same storage as Library (ticket 05).
 
 ## Acceptance criteria
-- [ ] Playwright: `signin-screen`, `local-signin`, `admin-recovery`, `setup` pass.
-- [ ] Password length boundary tests: 11 and 129 refused, 12 and 128 accepted.
-- [ ] Background image is a standalone local asset with provenance recorded; `tmdb-attribution` and sign-in still pass without a provider reachable.
-- [ ] Sign-in works with the provider unreachable (fallback copy shown; no auth bypass).
-- [ ] Gates as in ticket 01.
+- [x] Playwright: `signin-screen`, `local-signin`, `admin-recovery`, `setup` pass (existing), plus `account.spec.ts` for the new account page.
+- [x] Password length boundary tests: 11 and 129 refused, 12 and 128 accepted, in Go (`internal/auth/password/password_length_test.go`, which also counts characters, not bytes) and in the browser (`local-signin.spec.ts`).
+- [ ] Not done: the sign-in background is still the SignalLuxe artwork (`signalluxe-background.svg`). D045 needs a clean, licensed, standalone asset, and I could not source one here. No provenance is recorded. `tmdb-attribution` and sign-in tests still pass.
+- [x] Sign-in works with the provider unreachable: the existing `signin-screen.spec.ts` tests show the local form and distinguish the cases.
+- [x] Gates: see Comments.
 
 ## Comments
+- 2026-11-30: Survey and gaps. The sign-in, forced-change and checklist behaviour was already built and tested. Built the account page (`/account`, read-only): identity, role, what the role allows, and the Library shelf order (read from the same preference). Linked from the account menu. Added password length boundary tests in Go and the browser.
+- Not done: (1) the licensed sign-in background (above). (2) Effective approval on the account page: the server has no endpoint that gives one person's effective approval, so it is not shown. (3) The account page does not show display preferences beyond the shelf order, which is all the Library stores today.

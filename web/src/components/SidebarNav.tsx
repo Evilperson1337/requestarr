@@ -3,10 +3,11 @@ import { followLink } from '../navigation'
 import { BrandMark } from './BrandMark'
 import type { Session } from '../api'
 
-export type Page = 'home' | 'library' | 'requests' | 'issues' | 'notifications' | 'get-started' | 'settings' | 'logs'
+export type Page = 'home' | 'library' | 'requests' | 'issues' | 'notifications' | 'get-started' | 'settings' | 'logs' | 'account'
 
 // Navigation icons: decorative, the label always sits beside them.
 const icons: Record<Page, ReactNode> = {
+    account: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" />,
     home: <path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10" />,
     library: <path d="M4 5h4v14H4zM10 5h4v14h-4zM16.5 5.5l3.7 1-3.4 13-3.7-1z" />,
     requests: <path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4" />,
@@ -63,6 +64,7 @@ function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void 
             <span className="accountName">{name}</span><span className="accountChevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
         </button>
         <div id={id} className="accountMenu" hidden={!open}>
+            <a className="navlink" href="/account" onClick={followLink}>Account</a>
             <button type="button" className="button secondary" onClick={onSignOut}>Sign out</button>
         </div>
     </div>

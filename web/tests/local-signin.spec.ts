@@ -139,3 +139,24 @@ test('the OIDC button stays on the signed-out screen, with the local form one cl
     await page.getByRole('button', { name: 'Username / Password' }).click()
     await expect(page.getByLabel('Password')).toBeVisible()
 })
+
+// Ticket 14: the forced change accepts exactly 12 to 128 characters and refuses 11 and 129 before asking the server.
+for (const [length, accepted] of [[11, false], [12, true], [128, true], [129, false]] as const) {
+    test(`the forced change ${accepted ? 'accepts' : 'refuses'} a ${length}-character password`, async ({ page }) => {
+        await mockSession(page, { session: 'must-change' })
+        let called = false
+        await page.route('**/api/v1/auth/local/password', route => { called = true; return route.fulfill({ status: 204 }) })
+        await page.goto('/')
+        const password = 'a'.repeat(length)
+        await page.getByLabel('Current password').fill('the one time password')
+        await page.getByLabel('New password', { exact: true }).fill(password)
+        await page.getByLabel('Confirm new password').fill(password)
+        await page.getByRole('button', { name: 'Change password' }).click()
+        if (accepted) {
+            await expect.poll(() => called).toBe(true)
+        } else {
+            await expect(page.getByRole('alert')).toContainText('12 to 128 characters')
+            expect(called).toBe(false)
+        }
+    })
+}
