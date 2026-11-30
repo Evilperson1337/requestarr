@@ -56,3 +56,31 @@ func TestMatchEvidenceAndConflictGateOnAccept(t *testing.T) {
 		t.Fatalf("acknowledgement audit rows = %d, %v; want 1", acknowledged, err)
 	}
 }
+
+// A reviewed suggestion is no longer current: its evidence answers not found, as the contract says.
+func TestEvidenceIsNotFoundOnceReviewed(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	s := openJobStore(t, ctx)
+	catalogID, _, userID := newMovieWithRequest(t, ctx, s, domain.RequestRequested)
+	title := "Reviewed Fixture " + catalogID
+	if _, err := s.pool.Exec(ctx, `UPDATE catalog_items SET title=$2,year=2016,provider='tmdb',provider_id='1' WHERE id=$1`, catalogID, title); err != nil {
+		t.Fatal(err)
+	}
+	d := inventory.Descriptor{ID: newUUID(), Kind: "plex", Name: "Reviewed library", MediaTypes: []domain.MediaType{domain.MediaMovie}, IdentifierKinds: []string{"tmdb"}}
+	t.Cleanup(func() { _, _ = s.pool.Exec(context.Background(), `DELETE FROM library_sources WHERE id=$1`, d.ID) })
+	snap := inventory.Snapshot{SourceID: d.ID, Complete: true, ObservedAt: time.Now().UTC().Truncate(time.Microsecond), Items: []inventory.Item{{
+		SourceID: d.ID, SourceItemID: "reviewed-item", MediaType: domain.MediaMovie, Title: title, Year: 2016, ExternalURL: "https://plex.example/web#!/r", LastSeenAt: time.Now().UTC(),
+	}}}
+	persistAs(t, ctx, s, d, snap)
+	id := suggestionFor(t, ctx, s, catalogID).ID
+	if _, err := s.MatchEvidence(ctx, id); err != nil {
+		t.Fatalf("a pending current suggestion has evidence: %v", err)
+	}
+	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "dismiss", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.MatchEvidence(ctx, id); !errors.Is(err, domain.ErrMatchNotFound) {
+		t.Fatalf("a dismissed suggestion's evidence err = %v, want ErrMatchNotFound", err)
+	}
+}

@@ -27,10 +27,10 @@ func loadMatchEvidence(ctx context.Context, q rowQuerier, id string) (domain.Mat
 	var externalIDs, mediaType string
 	err := q.QueryRow(ctx, `SELECT m.id::text,m.status,m.confidence,m.reason,
 		c.id::text,c.title,COALESCE(c.year,0),c.media_type,c.provider,c.provider_id,COALESCE(c.external_url,''),COALESCE(c.artwork_url,''),c.artwork_kind,
-		i.id::text,i.title,COALESCE(i.year,0),COALESCE(i.platform_key,''),src.name,src.kind,i.source_item_id,COALESCE(i.external_url,''),i.external_ids::text,i.artwork_ref<>'',i.first_seen_at,i.last_seen_at
+		i.id::text,i.title,COALESCE(i.year,0),COALESCE(i.platform_key,''),s.name,s.kind,i.source_item_id,COALESCE(i.external_url,''),i.external_ids::text,i.artwork_ref<>'',i.first_seen_at,i.last_seen_at
 		FROM match_suggestions m JOIN catalog_items c ON c.id=m.catalog_item_id
-		JOIN inventory_items i ON i.id=m.inventory_item_id JOIN library_sources src ON src.id=i.source_id
-		WHERE m.id=$1::uuid`, id).Scan(&r.ID, &r.Status, &r.Confidence, &r.Reason,
+		JOIN inventory_items i ON i.id=m.inventory_item_id JOIN library_sources s ON s.id=i.source_id
+		WHERE m.id=$1::uuid AND m.status='pending' AND (`+currentMatch+`)`, id).Scan(&r.ID, &r.Status, &r.Confidence, &r.Reason,
 		&r.CatalogID, &r.CatalogTitle, &r.CatalogYear, &mediaType, &r.CatalogProvider, &r.CatalogProviderID, &r.CatalogExternalURL, &r.CatalogArtworkURL, &r.CatalogArtworkKind,
 		&r.LibraryID, &r.LibraryTitle, &r.LibraryYear, &r.LibraryPlatform, &r.LibrarySource, &r.LibrarySourceKind, &r.LibrarySourceItemID, &r.LibraryExternalURL, &externalIDs, &r.LibraryHasArt, &r.LibraryFirstSeen, &r.LibraryLastSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -42,6 +42,26 @@ func loadMatchEvidence(ctx context.Context, q rowQuerier, id string) (domain.Mat
 	r.ObservedAt = r.LibraryLastSeen
 	r.CatalogMediaType = domain.MediaType(mediaType)
 	r.LibraryIDs = stringIDs(externalIDs)
+	// The catalog side is its provider's identifier plus every alias the matcher knows it by.
+	r.CatalogIDs = map[string]string{r.CatalogProvider: r.CatalogProviderID}
+	aliases, err := q.Query(ctx, `SELECT kind,value FROM catalog_item_aliases WHERE catalog_item_id=$1::uuid`, r.CatalogID)
+	if err != nil {
+		return domain.MatchEvidence{}, fmt.Errorf("load catalog aliases: %w", err)
+	}
+	for aliases.Next() {
+		var kind, value string
+		if err := aliases.Scan(&kind, &value); err != nil {
+			aliases.Close()
+			return domain.MatchEvidence{}, fmt.Errorf("scan catalog alias: %w", err)
+		}
+		if _, taken := r.CatalogIDs[kind]; !taken {
+			r.CatalogIDs[kind] = value
+		}
+	}
+	aliases.Close()
+	if err := aliases.Err(); err != nil {
+		return domain.MatchEvidence{}, fmt.Errorf("read catalog aliases: %w", err)
+	}
 	rows, err := q.Query(ctx, `SELECT id::text,status,requested_at FROM requests WHERE catalog_item_id=$1::uuid ORDER BY requested_at DESC LIMIT 50`, r.CatalogID)
 	if err != nil {
 		return domain.MatchEvidence{}, fmt.Errorf("load affected requests: %w", err)

@@ -104,3 +104,32 @@ func TestApprovalGrantsSaveAdvancesTheRevisionAndRefusesAReplay(t *testing.T) {
 		t.Fatalf("replayed save changed the revision to %d", b.grants.Revision)
 	}
 }
+
+// The reason limit counts characters, so a long Cyrillic reason within 500 characters is accepted.
+func TestGrantReasonLimitCountsCharacters(t *testing.T) {
+	ok := approvalCall(t, &approvalBackend{}, "superuser", http.MethodPut, "/admin/settings/approval-grants",
+		`{"expectedRevision":0,"reason":"`+strings.Repeat("ж", 500)+`","grants":[]}`)
+	if ok.Code != http.StatusOK {
+		t.Fatalf("500 Cyrillic characters (1000 bytes) must be accepted: %d %s", ok.Code, ok.Body.String())
+	}
+	tooLong := approvalCall(t, &approvalBackend{}, "superuser", http.MethodPut, "/admin/settings/approval-grants",
+		`{"expectedRevision":0,"reason":"`+strings.Repeat("ж", 501)+`","grants":[]}`)
+	if tooLong.Code != http.StatusBadRequest {
+		t.Fatalf("501 characters must be refused: %d", tooLong.Code)
+	}
+}
+
+// A grant set naming many people is larger than the general 4 KiB settings limit and must still save.
+func TestLargeGrantSetSaves(t *testing.T) {
+	var grants []string
+	for i := 0; i < 60; i++ {
+		grants = append(grants, `{"subjectKind":"user","subject":"person-`+strings.Repeat("0", 3)+`-`+string(rune('a'+i%26))+strings.Repeat("x", i)+`","mediaTypes":["movie","tv","album","song","game","audiobook"]}`)
+	}
+	body := `{"expectedRevision":0,"reason":"many people","grants":[` + strings.Join(grants, ",") + `]}`
+	if len(body) <= 4<<10 {
+		t.Fatalf("fixture must exceed the general limit, is %d bytes", len(body))
+	}
+	if w := approvalCall(t, &approvalBackend{}, "superuser", http.MethodPut, "/admin/settings/approval-grants", body); w.Code != http.StatusOK {
+		t.Fatalf("a large grant set must save: %d %s", w.Code, w.Body.String())
+	}
+}

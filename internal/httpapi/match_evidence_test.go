@@ -21,7 +21,7 @@ func evidenceFixture(libraryTMDB string) *domain.MatchEvidence {
 		ID: evidenceID, Status: "pending", Confidence: "title_year", Reason: "Normalized title and year match.",
 		ObservedAt: time.Date(2026, 11, 1, 10, 0, 0, 0, time.UTC),
 		CatalogID:  "22222222-2222-4222-8222-222222222222", CatalogMediaType: domain.MediaMovie, CatalogTitle: "Arrival", CatalogYear: 2016,
-		CatalogProvider: "tmdb", CatalogProviderID: "329865", CatalogExternalURL: "http://insecure.example/x", CatalogArtworkURL: "", CatalogArtworkKind: "poster",
+		CatalogProvider: "tmdb", CatalogProviderID: "329865", CatalogIDs: map[string]string{"tmdb": "329865"}, CatalogExternalURL: "http://insecure.example/x", CatalogArtworkURL: "", CatalogArtworkKind: "poster",
 		LibraryID: "33333333-3333-4333-8333-333333333333", LibraryTitle: "Arrival", LibraryYear: 2016, LibraryPlatform: "pc",
 		LibrarySource: "Plex", LibrarySourceKind: "plex", LibrarySourceItemID: "rating-1", LibraryExternalURL: "https://plex.example/web#!/1",
 		LibraryIDs: map[string]string{"tmdb": libraryTMDB}, LibraryHasArt: true,

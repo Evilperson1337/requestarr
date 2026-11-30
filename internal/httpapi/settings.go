@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/evilperson1337/requestarr/internal/apierror"
 	"github.com/evilperson1337/requestarr/internal/auth"
@@ -111,7 +112,9 @@ type igdbSettingsBody struct {
 // Request body limits for the admin settings handlers. Authentication carries
 // a client secret and a provider URL, so it is allowed a little more.
 const (
-	settingsBodyLimit       = 4 << 10
+	settingsBodyLimit = 4 << 10
+	// grantsBodyLimit fits a grant set naming dozens of people with a long reason.
+	grantsBodyLimit         = 64 << 10
 	authenticationBodyLimit = 8 << 10
 )
 
@@ -223,11 +226,11 @@ func registerSettingsRoutes(rt *routeTable, people PeoplePolicy, approvals Appro
 			Reason           string       `json:"reason"`
 			Grants           []grantInput `json:"grants"`
 		}
-		if !decodeSettingsBody(w, r, &input, settingsBodyLimit) {
+		if !decodeSettingsBody(w, r, &input, grantsBodyLimit) {
 			return
 		}
 		reason := strings.TrimSpace(input.Reason)
-		if input.ExpectedRevision == nil || input.Grants == nil || reason == "" || len(reason) > 500 {
+		if input.ExpectedRevision == nil || input.Grants == nil || reason == "" || utf8.RuneCountInString(reason) > 500 {
 			apierror.Write(w, r, 400, "invalid_grant", "expectedRevision, a reason of at most 500 characters and grants are required")
 			return
 		}

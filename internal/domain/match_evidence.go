@@ -52,10 +52,30 @@ func NormalizeTitle(s string) string {
 	return b.String()
 }
 
-// CompareMatchEvidence compares the catalog and library records of one suggestion.
-// Only stored values are compared. Each external identifier key is compared only when
-// it is present on at least one side; the catalog side holds one identifier (its provider).
-func CompareMatchEvidence(catalogTitle string, catalogYear int, catalogProvider, catalogProviderID string,
+// canonicalIDKind names an identifier kind the way the catalog does. Plex stores a MusicBrainz ID
+// under "mbid"; the catalog calls the same identifier "musicbrainz".
+func canonicalIDKind(kind string) string {
+	if kind == "mbid" {
+		return "musicbrainz"
+	}
+	return kind
+}
+
+// canonicalIDs copies an identifier map with canonical kind names; blank values are dropped.
+func canonicalIDs(in map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, v := range in {
+		if v = strings.TrimSpace(v); v != "" {
+			out[canonicalIDKind(k)] = v
+		}
+	}
+	return out
+}
+
+// CompareMatchEvidence compares the catalog and library records of one suggestion. Only stored
+// values are compared. Each identifier kind is compared when either side holds it; the catalog side
+// holds its provider's identifier and its aliases, so a library item named by an alias matches.
+func CompareMatchEvidence(catalogTitle string, catalogYear int, catalogIDs map[string]string,
 	libraryTitle string, libraryYear int, libraryPlatform string, libraryIDs map[string]string) []EvidenceField {
 	var out []EvidenceField
 	if NormalizeTitle(catalogTitle) != "" || NormalizeTitle(libraryTitle) != "" {
@@ -71,11 +91,12 @@ func CompareMatchEvidence(catalogTitle string, catalogYear int, catalogProvider,
 	if libraryPlatform != "" {
 		out = append(out, EvidenceField{Field: "platform", LibraryValue: libraryPlatform, Status: EvidenceMissingCatalog})
 	}
+	cat, lib := canonicalIDs(catalogIDs), canonicalIDs(libraryIDs)
 	keys := map[string]bool{}
-	if catalogProvider != "" {
-		keys[catalogProvider] = true
+	for k := range cat {
+		keys[k] = true
 	}
-	for k := range libraryIDs {
+	for k := range lib {
 		keys[k] = true
 	}
 	var ids []string
@@ -84,15 +105,7 @@ func CompareMatchEvidence(catalogTitle string, catalogYear int, catalogProvider,
 	}
 	sort.Strings(ids)
 	for _, k := range ids {
-		cv := ""
-		if k == catalogProvider {
-			cv = strings.TrimSpace(catalogProviderID)
-		}
-		lv := strings.TrimSpace(libraryIDs[k])
-		if cv == "" && lv == "" {
-			continue
-		}
-		out = append(out, EvidenceField{Field: "externalId:" + k, CatalogValue: cv, LibraryValue: lv, Status: compareStatus(cv, lv)})
+		out = append(out, EvidenceField{Field: "externalId:" + k, CatalogValue: cat[k], LibraryValue: lib[k], Status: compareStatus(cat[k], lib[k])})
 	}
 	return out
 }
@@ -142,22 +155,24 @@ type MatchEvidence struct {
 	ID, Status, Confidence, Reason           string
 	ObservedAt                               time.Time
 	CatalogID, CatalogTitle, CatalogProvider string
-	CatalogMediaType                         MediaType
-	CatalogProviderID, CatalogExternalURL    string
-	CatalogArtworkURL, CatalogArtworkKind    string
-	CatalogYear                              int
-	LibraryID, LibraryTitle, LibrarySource   string
-	LibrarySourceKind, LibrarySourceItemID   string
-	LibraryExternalURL, LibraryPlatform      string
-	LibraryYear                              int
-	LibraryHasArt                            bool
-	LibraryIDs                               map[string]string
-	LibraryFirstSeen, LibraryLastSeen        time.Time
-	Requests                                 []AffectedRequest
+	// CatalogIDs are the catalog item's identifiers: its provider's and each alias, by kind.
+	CatalogIDs                             map[string]string
+	CatalogMediaType                       MediaType
+	CatalogProviderID, CatalogExternalURL  string
+	CatalogArtworkURL, CatalogArtworkKind  string
+	CatalogYear                            int
+	LibraryID, LibraryTitle, LibrarySource string
+	LibrarySourceKind, LibrarySourceItemID string
+	LibraryExternalURL, LibraryPlatform    string
+	LibraryYear                            int
+	LibraryHasArt                          bool
+	LibraryIDs                             map[string]string
+	LibraryFirstSeen, LibraryLastSeen      time.Time
+	Requests                               []AffectedRequest
 }
 
 // Fields compares the record's stored values (the same rules the review enforces).
 func (r MatchEvidence) Fields() []EvidenceField {
-	return CompareMatchEvidence(r.CatalogTitle, r.CatalogYear, r.CatalogProvider, r.CatalogProviderID,
+	return CompareMatchEvidence(r.CatalogTitle, r.CatalogYear, r.CatalogIDs,
 		r.LibraryTitle, r.LibraryYear, r.LibraryPlatform, r.LibraryIDs)
 }

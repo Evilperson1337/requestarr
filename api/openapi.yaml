@@ -370,13 +370,17 @@ paths:
       responses:
         '400': { description: "filter is not all or unread (code invalid_query)" }
         '200':
-          description: Up to 100 newest user-scoped inbox entries
+          description: The caller's inbox entries, newest first, in an items object
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Notification'
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
         '401': { description: Authentication required }
   /notifications/summary:
     get:
