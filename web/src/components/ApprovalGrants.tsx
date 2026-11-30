@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { api, ApiError, type AdminUser, type ApprovalGrantSettings, type ApprovalGrantSubject } from '../api'
 import { SettingsSection } from './SettingsSection'
+import { UncertainMutation } from './states/StateViews'
 
 const mediaTypes = [['movie', 'Movie'], ['tv', 'TV'], ['album', 'Album'], ['song', 'Song'], ['game', 'Game'], ['audiobook', 'Audiobook']] as const
 const mediaLabel = Object.fromEntries(mediaTypes) as Record<string, string>
@@ -20,6 +21,8 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
+    // The save's outcome is unknown when the response never arrived (ticket 03).
+    const [uncertain, setUncertain] = useState(false)
     const reasonId = useId()
     const personId = useId()
 
@@ -71,7 +74,7 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
     }
 
     async function save() {
-        setBusy(true); setMessage(''); setError('')
+        setBusy(true); setMessage(''); setError(''); setUncertain(false)
         try {
             const grants = normalize(draft)
             const result = accept(await api<Partial<ApprovalGrantSettings>>('/admin/settings/approval-grants', { method: 'PUT', body: JSON.stringify({ expectedRevision: saved!.revision, reason: reason.trim(), grants }) }, csrfToken))
@@ -79,7 +82,10 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
             setMessage(result.grants.length ? `Approval grants saved. Requests from ${result.grants.map(subjectLabel).join(', ')} are approved for the types chosen, from now on.` : 'Approval grants cleared. Every request waits unless the approval policy above approves it.')
         } catch (e) {
             onRequestError(e)
-            if (e instanceof ApiError && e.code === 'revision_conflict') {
+            if (!(e instanceof ApiError)) {
+                // No response: the save may have been applied. Reconcile before resubmitting.
+                setUncertain(true)
+            } else if (e.code === 'revision_conflict') {
                 setError('Someone else changed the approval grants. Your choices were not saved; the current grants are shown below.')
                 await load()
             } else {
@@ -94,6 +100,7 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
 
     return <SettingsSection title="Approval grants" description="Requests made by a role or one person start approved for the media types chosen. A grant adds to the approval policy above and applies to new requests only. Viewers cannot receive a grant.">
         {error && <p role="alert" className="error">{error}</p>}
+        {uncertain && <UncertainMutation onReconcile={() => { setUncertain(false); void load() }} />}
         {!canEdit && <p className="fieldHelp">Only a superuser can change approval grants.</p>}
         {canEdit ? <>
             <div className="table-wrap" role="region" aria-label="Approval grants by subject" tabIndex={0}>

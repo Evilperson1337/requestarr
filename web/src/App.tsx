@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, type Session } from './api'
+import { api, ApiError, type Session } from './api'
+import { ErrorState } from './components/states/StateViews'
 import { HomePage } from './pages/HomePage'
 import { RequestsPage } from './pages/RequestsPage'
 import { NotificationsPage } from './pages/NotificationsPage'
@@ -24,13 +25,22 @@ export function App() {
     // The Get started checklist is offered to the superuser until it is done or dismissed (D038).
     const [checklistVisible, setChecklistVisible] = useState(false)
     const [awaitingApproval, setAwaitingApproval] = useState(0)
+    // Only a 401 means "not signed in". Any other failure (no connection, a server
+    // error) is kept as the reason and shown with a retry, never as the sign-in page.
+    const [sessionFailure, setSessionFailure] = useState<unknown>(null)
     const refresh = async () => {
         setChecking(true)
         try {
-            const current = await api<Session>('/auth/me', { cache: 'no-store' }).catch(() => null)
+            const current = await api<Session>('/auth/me', { cache: 'no-store' })
+            setSessionFailure(null)
             setSession(current)
-        } catch {
-            setError('Could not check your session. Refresh the page to try again.')
+        } catch (failure) {
+            if (failure instanceof ApiError && failure.status === 401) {
+                setSessionFailure(null)
+                setSession(null)
+            } else {
+                setSessionFailure(failure)
+            }
         } finally { setChecking(false) }
     }
     useEffect(() => { void refresh() }, [])
@@ -52,6 +62,7 @@ export function App() {
         catch (e) { setError(e instanceof Error ? e.message : 'Could not sign out') }
     }
     if (checking) return <main className="shell narrowShell" aria-busy="true"><p role="status">{error || 'Checking your session…'}</p></main>
+    if (sessionFailure) return <main className="shell narrowShell"><ErrorState error={sessionFailure} onRetry={() => void refresh()} onSignIn={() => void refresh()} level={1} /></main>
     // The local administrator must choose their own password first; the server refuses everything else.
     if (session?.mustChangePassword) return <ChangePasswordPage session={session} onChanged={() => void refresh()} onSignOut={() => void logout()} />
     // The local sign-in has its own address and is always served, whatever the identity-provider state.

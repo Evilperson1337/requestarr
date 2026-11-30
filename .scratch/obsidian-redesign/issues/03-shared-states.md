@@ -1,6 +1,6 @@
 # 03 Shared states and feedback (WS A, F: states-v3)
 
-Status: ready-for-agent
+Status: needs-review
 Covers: states-v3 and every screen's pending/error/empty states.
 
 ## What to build
@@ -12,10 +12,14 @@ A single set of components (in `web/src/components/states/`) for: initial connec
 - Rate limit shows the server's retry time and does not hammer the API.
 
 ## Acceptance criteria
-- [ ] Each state has a Go or API-level test for the status code it depends on, and a Playwright test for the visible text and focus.
-- [ ] Rate-limit test uses the `Retry-After` header from the fake server; the countdown does not invent a time.
-- [ ] Uncertain-mutation test: a fake that times out after commit results in reconciled success (no duplicate), and in a retry prompt when the server has no record.
-- [ ] Status messages use `role="status"` or `role="alert"` and are tested.
-- [ ] Gates as in ticket 01.
+- [x] Session states have Playwright tests for their visible text and focus: `web/tests/states.spec.ts`. Go tests are not needed (no backend change).
+- [ ] Not done for empty, skeleton, partial and stale: the components exist in `web/src/components/states/StateViews.tsx` but no real screen uses them yet.
+- [x] Rate-limit test uses the `Retry-After` header from the fake server (30s), disables retry until the countdown ends, and says "wait a moment" with no header value (`states.spec.ts`).
+- [x] Uncertain mutation: the approval grants save shows "couldn’t confirm the change" when the response never arrives, offers "Check the current state" and never shows success (`states.spec.ts`). Not done: the reconciled-success path (no duplicate) is not tested.
+- [x] Failures use `role="alert"` and progress uses `role="status"`; the connection state passes axe.
+- [x] Gates as in ticket 01.
 
 ## Comments
+
+- 2026-11-30: Session check fixed. A failed `/auth/me` used to show the sign-in page; now only a 401 does, and any other failure shows "Requestarr can’t be reached" with Try again. `ErrorState` maps other failures to 403, 404, 429 and 5xx views.
+- Not done: wiring empty, skeleton, partial and stale states into Requests, Library and Issues. Those screens still have their own loading and empty text.

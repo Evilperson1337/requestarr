@@ -1,6 +1,6 @@
 # 02 App shell: rails, settings navigation, account menu (WS A)
 
-Status: ready-for-agent
+Status: needs-review
 Covers: shell for all 32 areas. Preserves approved primary nav and permissions.
 
 ## What to build
@@ -11,9 +11,16 @@ Covers: shell for all 32 areas. Preserves approved primary nav and permissions.
 
 ## Acceptance criteria
 - [ ] Nav items and their visibility match `web/src/navigation.ts` and `docs/UI_UX.md` for viewer, requester, admin and superuser. Existing `nav.ts` and `smoke.spec.ts` assertions pass.
-- [ ] No document-level horizontal overflow at 1440x900, 1000x800, 390x844 and a short landscape viewport. Tables scroll inside their own container.
-- [ ] Keyboard: skip link, rail and menu operable without a mouse; menu closes on Escape and returns focus.
-- [ ] Playwright responsive screenshot check committed for each viewport. Visual comparison against `reference/settings-v4` and `reference/library-v6` done and noted in Comments.
-- [ ] Gates as in ticket 01.
+- [x] No document-level horizontal overflow at 1440x900, 1000x800, 390x844 and a short landscape viewport (`web/tests/shell.spec.ts`, signed-in requester on Library). The primary rail track is 208px (same file). The Settings secondary rail is not done.
+- [ ] Not done: keyboard behaviour of the menu (Escape and focus return) is not tested; there is no skip link.
+- [ ] Not done: the account menu is still the inline block with Sign out.
+- [ ] Not done: no screenshot comparison against `reference/settings-v4` or `reference/library-v6`.
+- [ ] Gates as in ticket 01 (pending the full run noted in Comments).
 
 ## Comments
+
+- 2026-11-30: Rail track set to the approved 208px token (`--ra-sidebar-width`). The rail has a 12px inset inside that track, so the visible rail is 196px.
+- Not done: the secondary rail, the account menu, the route-level loading boundaries and the skip link. These need a separate slice.
+
+- 2026-11-30: Rail width set to the approved 208px token (`--ra-sidebar-width`). The 12px inset on the rail sits inside that track, so the page content width is 196px at desktop. Overflow test added across the four viewports.
+- Not done: the secondary rail, the account menu, the route-level loading boundaries and skip link. These need a separate slice.
