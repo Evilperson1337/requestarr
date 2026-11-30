@@ -41,6 +41,7 @@ async function height(target: Locator) {
 test('the Users tab controls (search, role filter and Change role) are at least 44px high', async ({ page }) => {
     await openSettings(page, '/settings?tab=users')
     const controls = page.getByRole('button', { name: /^Change role for/ })
+    await expect(controls.first()).toBeVisible()
     expect(await controls.count()).toBeGreaterThan(0)
     for (let i = 0; i < await controls.count(); i++) expect(await height(controls.nth(i))).toBeGreaterThanOrEqual(44)
     for (const field of [page.getByLabel('Search name or email'), page.getByLabel('Role', { exact: true })]) expect(await height(field)).toBeGreaterThanOrEqual(44)
