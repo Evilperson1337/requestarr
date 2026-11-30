@@ -65,8 +65,11 @@ export function Skeleton({ label }: { label: string }) {
     </div>
 }
 
-export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
-    return <StateView title={title}>{children}</StateView>
+// An empty list is not an announcement, so it carries no live-region role; the
+// screen's own status message (search results, counts) keeps that job.
+// compact is for an empty list inside a page section: no card, no outer margin.
+export function EmptyState({ title, children, compact = false }: { title: string; children?: ReactNode; compact?: boolean }) {
+    return <section className={compact ? 'stateView compact' : 'stateView'}><h2 className="stateTitle">{title}</h2>{children && <div className="stateBody">{children}</div>}</section>
 }
 
 // Shown above data the server authorised earlier but cannot confirm now.

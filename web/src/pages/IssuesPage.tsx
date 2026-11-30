@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Issue, type IssueDetail, type IssueStatus, type Selection, type Session } from '../api'
+import { EmptyState, Skeleton } from '../components/states/StateViews'
 import { followBackLink, followLink, navigate, useLocation } from '../navigation'
 import { describeSelection } from '../selection'
 
@@ -45,7 +46,7 @@ function IssueList({ session }: { session: Session }) {
         <p className="libFacts">{admin ? 'Problems people have reported with items in your libraries.' : 'Problems you have reported with items in the libraries.'}</p>
         <div className="settingsTabs" role="group" aria-label="Issue status">{statuses.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={status === key} onClick={() => setStatus(key)}>{label}</button>)}</div>
         {error && <p role="alert" className="error">{error}</p>}
-        {!loading && !error && items.length === 0 && <p>{status === 'open' ? 'No open issues.' : 'No issues here.'}{!admin && ' Report one from an item in the Library.'}</p>}
+        {!loading && !error && items.length === 0 && <EmptyState title={status === 'open' ? 'No open issues.' : 'No issues here.'}>{!admin && <p>Report one from an item in the Library.</p>}</EmptyState>}
         <ul className="issueList" aria-label="Issues" aria-busy={loading}>{items.map(issue => <li key={issue.id}>
             <a className="issueRow" href={`/issues?issueId=${issue.id}`} onClick={followLink}>
                 <span className="issueThumb" aria-hidden="true">{issue.artworkUrl ? <img src={issue.artworkUrl} alt="" loading="lazy" /> : null}</span>
@@ -53,7 +54,7 @@ function IssueList({ session }: { session: Session }) {
                 <span className="issueMeta">{issue.goneFromLibrary && <span className="tag">No longer in the library</span>}<span>{issue.reporters} {issue.reporters === 1 ? 'reporter' : 'reporters'}</span><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleDateString()}</time><StatusBadge status={issue.status} /></span>
             </a>
         </li>)}</ul>
-        {loading && <p role="status">Loading…</p>}
+        {loading && items.length === 0 && <Skeleton label="Loading issues" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
         {next && !loading && <div className="draftActions"><button className="button secondary" type="button" onClick={() => void load(next)}>Show more</button></div>}
     </main>
 }

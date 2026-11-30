@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, type LibraryItem, type MoviePreviewState, type SearchPage, type SearchResult, type RecentLibraryItem, type RequestItem, type RequestPage, type ResolvedItem, type Session } from '../api'
+import { EmptyState, PartialNotice, Skeleton } from '../components/states/StateViews'
 import { LibraryRail, RequestRail } from '../components/RequestRail'
 import { RequestModal } from '../components/RequestModal'
 import { LibraryItemDialog } from '../components/LibraryItemDialog'
@@ -46,11 +47,14 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
     const [addedMusic, setAddedMusic] = useState<RecentLibraryItem[]>([])
     const [addedGames, setAddedGames] = useState<RecentLibraryItem[]>([])
     const [addedBooks, setAddedBooks] = useState<RecentLibraryItem[]>([])
+    // Shelves are optional, but a failed one is disclosed rather than silently left out.
+    const [failedShelves, setFailedShelves] = useState<string[]>([])
+    const shelfFailed = (name: string) => setFailedShelves(current => current.includes(name) ? current : [...current, name])
     useEffect(() => {
         const controller = new AbortController()
         api<RequestPage>('/requests?status=available&limit=12', { cache: 'no-store', signal: controller.signal })
             .then(page => { if (!controller.signal.aborted) setAvailable(Array.isArray(page?.items) ? page.items : []) })
-            .catch(() => undefined)
+            .catch(() => { if (!controller.signal.aborted) shelfFailed('recently available requests') })
         return () => controller.abort()
     }, [session.user.id])
     useEffect(() => {
@@ -58,7 +62,7 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
         // One shelf per cover shape, so every cover in a row has the same proportions.
         const shelf = (types: string, set: (items: RecentLibraryItem[]) => void) => api<{ items: RecentLibraryItem[] }>(`/library/recent?types=${types}&limit=48`, { signal: controller.signal })
             .then(result => { if (!controller.signal.aborted) set(Array.isArray(result?.items) ? result.items : []) })
-            .catch(() => undefined)
+            .catch(() => { if (!controller.signal.aborted) shelfFailed(`recently added ${types}`) })
         void shelf('movie,tv', setAddedVideo); void shelf('album', setAddedMusic); void shelf('game', setAddedGames); void shelf('audiobook', setAddedBooks)
         return () => controller.abort()
     }, [session.user.id])
@@ -208,7 +212,7 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
         </section>
         <section className="recent" aria-labelledby="recent-heading">
             <div className="recentHeader"><h2 id="recent-heading">Your recent requests</h2><a href="/requests?mine=true" onClick={followLink}>Open the full queue</a></div>
-            {recent === null ? <p>{recentFailed ? 'Your recent requests could not be loaded.' : 'Loading…'}</p> : recent.length === 0 ? <p>Nothing yet. Paste a link above to make your first request.</p> : <RequestRail items={recent} />}
+            {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RequestRail items={recent} />}
         </section>
         {available.length > 0 && <section className="recent" aria-labelledby="available-heading">
             <div className="recentHeader"><h2 id="available-heading">Recently available</h2><a href="/requests?status=available" onClick={followLink}>All available</a></div>
@@ -230,6 +234,8 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
             <div className="recentHeader"><h2 id="added-books-heading">New audiobooks in your libraries</h2></div>
             <LibraryRail items={addedBooks} label="audiobooks" onOpen={item => void openLibraryItem(item)} />
         </section>}
+        {/* Below the shelves, so a notice never moves a rail under someone's finger. */}
+        {failedShelves.length > 0 && <PartialNotice what="the recent shelves" />}
         {libraryError && <p role="alert" className="error">{libraryError}</p>}
         {libraryItem && <LibraryItemDialog item={libraryItem} session={session} onClose={() => setLibraryItem(null)} onReported={() => undefined} />}
         {item && <RequestModal resolved={item} session={session} onCreated={onCreated} onClose={() => { setItem(null); void loadRecent(); requestAnimationFrame(() => returnFocus.current?.focus({ preventScroll: true })) }} />}

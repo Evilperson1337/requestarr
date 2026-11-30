@@ -126,3 +126,47 @@ test('a saved first page is restored with a stale notice that says to refresh', 
     await expect(page.getByText('Restored the original first page')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Refresh view' })).toBeVisible()
 })
+
+// Ticket 03 wiring on Home, Issues and Settings: a failed shelf is disclosed as a
+// partial result, empty lists use the shared view, and loading shows a skeleton.
+
+test('Home discloses a failed shelf as a partial result and still shows the rest', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/library/recent' && url.searchParams.get('types') === 'album') return route.fulfill({ status: 500, json: { error: { code: 'failed', message: 'boom', requestId: 'r9' } } })
+        if (path === '/library/recent') return route.fulfill({ json: { items: [{ id: 'm1', title: 'Arrival', mediaType: 'movie', artworkUrl: '', year: 2016, libraryName: 'Movies' }] } })
+        if (path === '/requests') return route.fulfill({ json: { items: [], nextCursor: null } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/')
+    await expect(page.getByText('Some of the recent shelves could not be loaded.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Nothing yet.' })).toBeVisible()
+})
+
+test('Issues shows a skeleton while loading and the shared empty view when there are no open issues', async ({ page }) => {
+    await page.route('**/api/v1/**', async route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/issues') { await new Promise(resolve => setTimeout(resolve, 1000)); return route.fulfill({ json: { items: [], nextCursor: null } }) }
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/issues')
+    await expect(page.getByRole('status', { name: 'Loading issues' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No open issues.' })).toBeVisible()
+    await expect(page.getByText('Report one from an item in the Library.')).toBeVisible()
+})
+
+test('Settings Activity shows the shared empty view when there are no recent job errors', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
+        if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
+        if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/settings?tab=activity')
+    await expect(page.getByRole('heading', { name: 'No recent job errors.' })).toBeVisible()
+})

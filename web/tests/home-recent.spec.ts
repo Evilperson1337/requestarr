@@ -39,7 +39,8 @@ test('Home lists the newest requests the user follows, as many as fit one row, w
 
 test('Home says so when nothing has been requested yet', async ({ page }) => {
     await openHome(page, () => ({ json: { items: [], nextCursor: null } }))
-    await expect(page.getByText('Nothing yet. Paste a link above to make your first request.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Nothing yet.' })).toBeVisible()
+    await expect(page.getByText('Paste a link above to make your first request.')).toBeVisible()
 })
 
 test('a failing list never blocks requesting', async ({ page }) => {
@@ -59,7 +60,8 @@ test('Home adds a Recently available row from shared requests, and omits it when
 
 test('Home leaves the Recently available row out when there is nothing to show', async ({ page }) => {
     await openHome(page, () => ({ json: { items: [], nextCursor: null } }))
-    await expect(page.getByText('Nothing yet. Paste a link above to make your first request.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Nothing yet.' })).toBeVisible()
+    await expect(page.getByText('Paste a link above to make your first request.')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Recently available' })).toHaveCount(0)
 })
 
@@ -92,7 +94,8 @@ test('Home shows what the libraries recently gained as one shelf per cover shape
 
 test('Home leaves the library shelves out when libraries have nothing to show', async ({ page }) => {
     await openHome(page, () => ({ json: { items: [], nextCursor: null } }))
-    await expect(page.getByText('Nothing yet. Paste a link above to make your first request.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Nothing yet.' })).toBeVisible()
+    await expect(page.getByText('Paste a link above to make your first request.')).toBeVisible()
     await expect(page.getByRole('region', { name: /in your libraries/ })).toHaveCount(0)
 })
 
