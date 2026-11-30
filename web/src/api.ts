@@ -35,6 +35,16 @@ export type ApprovalSettings = { autoApproveTypes: string[] }
 // Additive approval grants (D046). A subject is a role name or a person's user ID.
 export type ApprovalGrantSubject = { subjectKind: 'role' | 'user'; subject: string; mediaTypes: string[] }
 export type ApprovalGrantSettings = { revision: number; grantableRoles: AdminUser['role'][]; grants: ApprovalGrantSubject[] }
+// Investigation evidence for one suggested match (ticket 13). Links and artwork are null when not stored safely.
+export type MatchArtwork = { url: string; kind?: 'poster' | 'square' } | null
+export type MatchEvidence = {
+    suggestion: { id: string; status: string; confidence: 'title_year' | 'title_only'; reason: string; observedAt: string }
+    catalog: { id: string; mediaType: string; title: string; year: number; provider: string; providerId: string; externalUrl: string | null; artwork: MatchArtwork }
+    library: { id: string; title: string; year: number; platformKey: string; sourceName: string; sourceKind: string; sourceItemId: string; externalUrl: string | null; externalIds: Record<string, string>; artwork: MatchArtwork; provenance: { firstSeenAt: string; lastSeenAt: string } }
+    comparisons: { field: string; catalogValue: string; libraryValue: string; status: 'match' | 'conflict' | 'missing_catalog' | 'missing_library' }[]
+    strongIdConflict: boolean
+    affectedRequests: { id: string; status: string; requestedAt: string }[]
+}
 export type MatchSuggestion = { id: string; catalogItemId: string; catalogTitle: string; catalogYear: number; inventoryTitle: string; inventoryYear: number; mediaType: string; platformKey: string; sourceName: string; sourceItemId: string; confidence: 'title_year' | 'title_only'; reason: string; observedAt: string }
 
 const base = '/api/v1'

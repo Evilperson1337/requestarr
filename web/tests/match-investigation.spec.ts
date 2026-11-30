@@ -1,0 +1,109 @@
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { capabilitiesFor } from './capabilities'
+
+// Ticket 13: the investigation shows both records and their comparison, keeps links truthful,
+// refuses an unacknowledged strong-ID conflict, and Review later changes nothing.
+
+const suggestion = { id: '11111111-1111-4111-8111-111111111111', catalogItemId: '22222222-2222-4222-8222-222222222222', catalogTitle: 'Arrival', catalogYear: 2016, inventoryTitle: 'Arrival', inventoryYear: 2016, mediaType: 'movie', platformKey: 'pc', sourceName: 'Plex', sourceItemId: 'rating-1', confidence: 'title_year', reason: 'Normalized title and year match.', observedAt: '2026-11-01T10:00:00Z' }
+
+function evidence(tmdbLibrary: string, conflict: boolean) {
+    return {
+        suggestion: { id: suggestion.id, status: 'pending', confidence: 'title_year', reason: suggestion.reason, observedAt: suggestion.observedAt },
+        catalog: { id: suggestion.catalogItemId, mediaType: 'movie', title: 'Arrival', year: 2016, provider: 'tmdb', providerId: '329865', externalUrl: null, artwork: null },
+        library: { id: '33333333-3333-4333-8333-333333333333', title: 'Arrival', year: 2016, platformKey: 'pc', sourceName: 'Plex', sourceKind: 'plex', sourceItemId: 'rating-1', externalUrl: 'https://plex.example/web#!/1', externalIds: { tmdb: tmdbLibrary }, artwork: null, provenance: { firstSeenAt: '2026-10-01T00:00:00Z', lastSeenAt: '2026-11-01T00:00:00Z' } },
+        comparisons: [
+            { field: 'title', catalogValue: 'Arrival', libraryValue: 'Arrival', status: 'match' },
+            { field: 'year', catalogValue: '2016', libraryValue: '2016', status: 'match' },
+            { field: 'platform', catalogValue: '', libraryValue: 'pc', status: 'missing_catalog' },
+            { field: 'externalId:tmdb', catalogValue: '329865', libraryValue: tmdbLibrary, status: conflict ? 'conflict' : 'match' },
+        ],
+        strongIdConflict: conflict,
+        affectedRequests: [{ id: '44444444-4444-4444-8444-444444444444', status: 'requested', requestedAt: '2026-10-20T00:00:00Z' }],
+    }
+}
+
+async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; evidenceStatus?: number }) {
+    const state = { posts: [] as { path: string; body: unknown }[] }
+    await page.route('**/api/v1/**', route => {
+        const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === `/admin/match-suggestions/${suggestion.id}` && request.method() === 'GET') {
+            if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone' } } })
+            return route.fulfill({ json: evidence(opts.tmdbLibrary, opts.conflict) })
+        }
+        if (path.startsWith('/admin/match-suggestions/') && request.method() === 'POST') {
+            state.posts.push({ path, body: request.postDataJSON() ?? null })
+            return route.fulfill({ status: 204, body: '' })
+        }
+        if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [suggestion] } })
+        if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
+        if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false } })
+    })
+    await page.goto('/settings?tab=matches')
+    return state
+}
+
+test('the investigation shows both records, their statuses and only safe links', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Investigate match: Arrival' })
+    await expect(dialog.getByRole('region', { name: 'Field comparison' })).toBeVisible()
+    await expect(dialog.getByRole('cell', { name: 'Missing from catalog' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
+    await expect(dialog.getByRole('link', { name: /Open Arrival at tmdb/ })).toHaveCount(0)
+    await expect(dialog.getByText('No safe provider link is stored.')).toBeVisible()
+    await expect(dialog.getByText('Request 44444444: requested')).toBeVisible()
+})
+
+test('Show differences only hides the fields that match', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    const table = page.getByRole('region', { name: 'Field comparison' })
+    await expect(table.getByRole('row')).toHaveCount(5)
+    await page.getByLabel('Show differences only').check()
+    await expect(table.getByRole('row')).toHaveCount(2)
+    await expect(table.getByRole('cell', { name: 'Matches' })).toHaveCount(0)
+})
+
+test('a strong identifier conflict keeps Accept disabled until acknowledged, then sends the acknowledgement', async ({ page }) => {
+    const state = await open(page, { tmdbLibrary: '999', conflict: true })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Investigate match: Arrival' })
+    await expect(dialog.getByRole('alert')).toContainText('The stable identifiers disagree')
+    const accept = dialog.getByRole('button', { name: 'Accept match' })
+    await expect(accept).toBeDisabled()
+    await dialog.getByLabel('I have checked the identifiers and this is the same title').check()
+    await expect(accept).toBeEnabled()
+    await accept.click()
+    await expect.poll(() => state.posts.length).toBe(1)
+    expect(state.posts[0]).toEqual({ path: `/admin/match-suggestions/${suggestion.id}/accept`, body: { acknowledgeConflict: true } })
+    await expect(page.getByRole('status').filter({ hasText: 'Accepted the library match for Arrival' })).toBeVisible()
+})
+
+test('Review later closes the investigation and sends nothing', async ({ page }) => {
+    const state = await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Review later' }).click()
+    await expect(page.getByRole('dialog', { name: 'Investigate match: Arrival' })).toHaveCount(0)
+    expect(state.posts).toEqual([])
+})
+
+test('a match that is no longer current says so and offers no review', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false, evidenceStatus: 404 })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    await expect(page.getByRole('heading', { name: 'This match is no longer current' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Accept match' })).toHaveCount(0)
+})
+
+test('the investigation has no accessibility violations', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Investigate match for Arrival from Plex' }).click()
+    await expect(page.getByRole('dialog', { name: 'Investigate match: Arrival' })).toBeVisible()
+    const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+    expect(results.violations).toEqual([])
+})

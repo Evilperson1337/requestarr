@@ -228,9 +228,13 @@ func (*matrixBackend) ListMatchSuggestions(context.Context) ([]domain.MatchSugge
 	return nil, nil
 }
 
-func (b *matrixBackend) ReviewMatchSuggestion(_ context.Context, id, actor, decision string) error {
+func (b *matrixBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision string, _ bool) error {
 	b.record("match."+decision, actor)
 	return nil
+}
+
+func (b *matrixBackend) MatchEvidence(_ context.Context, id string) (domain.MatchEvidence, error) {
+	return domain.MatchEvidence{}, domain.ErrMatchNotFound
 }
 
 type matrixAuthRepo struct {

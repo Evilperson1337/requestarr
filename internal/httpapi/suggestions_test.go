@@ -24,6 +24,10 @@ type suggestionBackend struct {
 	id       string
 	actor    string
 	decision string
+	// acknowledged records the conflict acknowledgement the handler passed on.
+	acknowledged bool
+	// evidence is what GET one suggestion returns; nil means not found.
+	evidence *domain.MatchEvidence
 }
 
 func (b *suggestionBackend) ListMatchSuggestions(context.Context) ([]domain.MatchSuggestion, error) {
@@ -31,10 +35,20 @@ func (b *suggestionBackend) ListMatchSuggestions(context.Context) ([]domain.Matc
 	return b.items, b.err
 }
 
-func (b *suggestionBackend) ReviewMatchSuggestion(_ context.Context, id, actor, decision string) error {
+func (b *suggestionBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision string, acknowledge bool) error {
 	b.calls++
 	b.id, b.actor, b.decision = id, actor, decision
+	b.acknowledged = acknowledge
 	return b.err
+}
+
+// MatchEvidence returns the evidence the fake holds, or match_not_found when it holds none.
+func (b *suggestionBackend) MatchEvidence(_ context.Context, id string) (domain.MatchEvidence, error) {
+	b.calls++
+	if b.evidence == nil {
+		return domain.MatchEvidence{}, domain.ErrMatchNotFound
+	}
+	return *b.evidence, nil
 }
 
 func suggestionRequest(backend ReadinessChecker, role, method, path string, csrf bool) *httptest.ResponseRecorder {

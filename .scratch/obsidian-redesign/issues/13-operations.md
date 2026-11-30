@@ -12,10 +12,12 @@ Needs contract extension: enriched match evidence and affected-request preview (
 
 ## Acceptance criteria
 - [x] Playwright: `server-logs`, `development-logs`, `diagnostics-tokens`, `status` pass. New: buffered entries while inspecting (`server-logs.spec.ts`, new record held until the open record is closed). Token shown once and the sixth active token refused are already covered by `diagnostics-tokens.spec.ts`.
-- [ ] Not done: the match investigation needs an enriched evidence endpoint and an affected-request preview. The API has neither, and this slice does not add them (see Comments).
+- [x] Match investigation built to the approved spec (`issues/13-match-evidence-spec.md`): evidence endpoint, `acknowledgeConflict` on Accept with a 409 `strong_id_conflict`, and the investigation panel (`match-investigation.spec.ts`).
 - [x] Source failure never generates removals: the invariant is existing, and the library browse query keeps prior availability (see ticket 06 Comments). No new test here.
-- [x] Gates: see Comments.
+- [x] Gates: `make fmt`, `make test`, `make vet`, `make web-check`, `make test-integration`, `make web-test`.
 
 ## Comments
 - 2026-11-30: Logs: a row can be inspected. Its record shows in a details panel, and records that arrive while it is open are held, with a control to show them. Closing the record shows them. Activity already shows the last success time and the running state without a percentage.
 - Not done: match investigation. The current suggestion carries title, year, platform and a non-numeric confidence, but no independent catalog or library record, artwork, provenance, or media-specific comparison fields. Those need an enriched evidence endpoint and an affected-request preview, which is a contract extension. It should be decided and specified before it is built, so it is not started here.
+- 2026-11-30: Built the approved match-evidence extension. Migration 000045 (conflict acknowledgement event). Store: `MatchEvidence` and `ReviewMatchSuggestionWith` (conflict check inside the locked review). Handlers: `GET /admin/match-suggestions/{id}`, optional body on accept. Web: Investigate panel per suggestion.
+- Not built from the spec: media-specific comparison fields. The spec allowed them only where both sides store them, and no such fields were verified in the stored metadata, so none are compared yet.

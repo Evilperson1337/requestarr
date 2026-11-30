@@ -96,6 +96,13 @@ func (s *Store) ListMatchSuggestions(ctx context.Context) ([]domain.MatchSuggest
 // same decision is a no-op; an opposing decision cannot reverse a final review.
 // HTTP authorization is enforced by the caller, which supplies the actor ID.
 func (s *Store) ReviewMatchSuggestion(ctx context.Context, id, actorID, decision string) error {
+	return s.ReviewMatchSuggestionWith(ctx, id, actorID, decision, false)
+}
+
+// ReviewMatchSuggestionWith is the review with the administrator's conflict acknowledgement.
+// Accepting a match whose stable identifiers disagree is refused unless acknowledged, and an
+// acknowledgement is audited before the acceptance (ticket 13).
+func (s *Store) ReviewMatchSuggestionWith(ctx context.Context, id, actorID, decision string, acknowledgeConflict bool) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin match review: %w", err)
@@ -126,6 +133,20 @@ func (s *Store) ReviewMatchSuggestion(ctx context.Context, id, actorID, decision
 		return nil
 	}
 	now := time.Now().UTC()
+	if decision == "accept" && current {
+		evidence, err := loadMatchEvidence(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if domain.StrongIDConflict(evidence.Fields()) {
+			if !acknowledgeConflict {
+				return domain.ErrStrongIDConflict
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO match_suggestion_events(id,suggestion_id,event_type,actor_user_id,created_at) VALUES($1,$2,'match.conflict_acknowledged',$3,$4)`, newUUID(), id, actorID, now); err != nil {
+				return fmt.Errorf("audit conflict acknowledgement: %w", err)
+			}
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE match_suggestions SET status=$2,reviewed_by=$3,reviewed_at=$4 WHERE id=$1`, id, status, actorID, now); err != nil {
 		return fmt.Errorf("record match review: %w", err)
 	}

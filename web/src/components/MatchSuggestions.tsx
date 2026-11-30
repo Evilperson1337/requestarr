@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type MatchSuggestion } from '../api'
+import { MatchInvestigation } from './MatchInvestigation'
 import { SettingsSection } from './SettingsSection'
 
 export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: string; onRequestError?: (error: unknown) => void }) {
@@ -8,6 +9,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
     const [reviewing, setReviewing] = useState('')
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
+    const [investigating, setInvestigating] = useState<MatchSuggestion | null>(null)
     const load = useCallback(async (signal?: AbortSignal) => {
         setLoading(true)
         try {
@@ -43,6 +45,9 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         <button className="button secondary" disabled={loading || !!reviewing} onClick={() => { setError(''); void load() }}>Refresh suggestions</button>
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
+        {investigating && <MatchInvestigation suggestionId={investigating.id} title={investigating.catalogTitle} csrfToken={csrfToken} onRequestError={onRequestError}
+            onClose={() => setInvestigating(null)}
+            onReviewed={message => { setInvestigating(null); setNotice(message); setItems(current => current.filter(candidate => candidate.id !== investigating.id)); void load() }} />}
         {loading && <p role="status">Loading suggested matches…</p>}
         {!loading && !error && items.length === 0 && <p>No pending suggested matches.</p>}
         <div aria-busy={loading || !!reviewing} className="table-wrap">
@@ -52,7 +57,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     <td>{item.catalogTitle}<br /><small>{item.mediaType} · {item.catalogYear || 'Year unknown'}</small></td>
                     <td>{item.inventoryTitle}<br /><small>{item.sourceName} · {item.inventoryYear || 'Year unknown'}<br />Library ID: {item.sourceItemId}{item.platformKey && <><br />Platform: {item.platformKey}</>}<br />Observed: {new Date(item.observedAt).toLocaleString()}</small></td>
                     <td><strong>{item.confidence === 'title_year' ? 'Title and year' : 'Title only · lower confidence'}</strong><br />{item.reason}</td>
-                    <td><button className="button" disabled={loading || !!reviewing} aria-label={`Accept match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'accept')}>Accept match</button>{' '}<button className="button secondary" disabled={loading || !!reviewing} aria-label={`Dismiss match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'dismiss')}>Dismiss</button>{reviewing === item.id && <p role="status">Saving review…</p>}</td>
+                    <td><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Investigate match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setInvestigating(item)}>Investigate</button>{' '}<button className="button" disabled={loading || !!reviewing} aria-label={`Accept match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'accept')}>Accept match</button>{' '}<button className="button secondary" disabled={loading || !!reviewing} aria-label={`Dismiss match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'dismiss')}>Dismiss</button>{reviewing === item.id && <p role="status">Saving review…</p>}</td>
                 </tr>)}</tbody>
             </table>}
         </div>

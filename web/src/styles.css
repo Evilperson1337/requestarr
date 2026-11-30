@@ -1749,7 +1749,7 @@ a {
 }
 
 .settingPanel td .button {
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 14px;
     white-space: nowrap;
 }
@@ -3045,3 +3045,20 @@ textarea {
 .logDetail dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
 .logDetail dt { color: var(--muted); }
 .logDetail dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Match investigation (ticket 13): two records side by side, cover art at its stored ratio. */
+.matchColumns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.matchColumns section { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.matchColumns h3 { margin: 0; }
+.matchArt { width: 100%; max-width: 200px; border-radius: 10px; object-fit: cover; background: var(--ground); }
+.matchArt.poster { aspect-ratio: 2 / 3; }
+.matchArt.square { aspect-ratio: 1; }
+.matchArtEmpty { display: grid; place-items: center; aspect-ratio: 2 / 3; color: var(--muted); border: 1px dashed var(--border); }
+.matchArtEmpty.square { aspect-ratio: 1; }
+.matchFilter { margin: 12px 0; }
+
+/* The investigation is taller than a laptop screen; it scrolls inside itself so Accept and Review later stay reachable. */
+.dialog.matchDialog { max-height: 90dvh; overflow: auto; }
+
+/* Users tab filters are touch targets too (ticket 11, users-v3 search and role filter). */
+.settingPanel .row input, .settingPanel .row select { min-height: 44px; }

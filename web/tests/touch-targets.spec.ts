@@ -38,11 +38,12 @@ async function height(target: Locator) {
     return box?.height ?? 0
 }
 
-test('the role selects on the Users tab are at least 44px high', async ({ page }) => {
+test('the Users tab controls (search, role filter and Change role) are at least 44px high', async ({ page }) => {
     await openSettings(page, '/settings?tab=users')
-    const selects = page.locator('main select:visible')
-    expect(await selects.count()).toBeGreaterThan(1)
-    for (let i = 0; i < await selects.count(); i++) expect(await height(selects.nth(i))).toBeGreaterThanOrEqual(44)
+    const controls = page.getByRole('region', { name: 'Users' }).locator('button:visible')
+    expect(await controls.count()).toBeGreaterThan(0)
+    for (let i = 0; i < await controls.count(); i++) expect(await height(controls.nth(i))).toBeGreaterThanOrEqual(44)
+    for (const field of [page.getByLabel('Search name or email'), page.getByLabel('Role', { exact: true })]) expect(await height(field)).toBeGreaterThanOrEqual(44)
 })
 
 test('the Enable switch, the group fields and the scopes field are at least 44px high', async ({ page }) => {

@@ -1699,6 +1699,30 @@ paths:
         '403': { description: Administrator role required }
         '500': { description: Could not load suggestions }
         '503': { description: Match review unavailable }
+  /admin/match-suggestions/{suggestionId}:
+    get:
+      operationId: getMatchEvidence
+      summary: The evidence for one suggested match, for the investigation panel (administrator only, ticket 13)
+      description: >-
+        Both records as stored, the comparison of their fields, the stable-identifier conflict
+        flag and the requests this catalog item has. Links and artwork appear only when stored
+        and safe (https for links; library artwork is served by the library artwork endpoint).
+        A missing value is null or absent, never invented. Read-only.
+      parameters:
+        - in: path
+          name: suggestionId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The evidence for the suggestion
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchEvidence' }
+        '400': { description: Invalid suggestion ID }
+        '401': { description: Authentication required }
+        '403': { description: Administrator role required }
+        '404': { description: match_not_found; the suggestion is gone or no longer current }
   /admin/match-suggestions/{suggestionId}/accept:
     post:
       operationId: acceptMatchSuggestion
@@ -1707,7 +1731,19 @@ paths:
         Records the review actor, adds ordinary source/platform evidence, and invokes
         the normal availability/event/notification path in one transaction. Repeating
         an accepted decision succeeds without duplicate effects. A dismissed decision
-        cannot be reversed. Stale candidates cannot be accepted. No request body.
+        cannot be reversed. Stale candidates cannot be accepted. When the stable
+        identifiers of the match disagree, the accept is refused with 409 strong_id_conflict
+        unless the body acknowledges the conflict; the acknowledgement is audited first.
+        The body is optional; an empty body means no acknowledgement.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                acknowledgeConflict: { type: boolean, default: false }
       parameters:
         - in: path
           name: suggestionId
@@ -1719,11 +1755,11 @@ paths:
           schema: { type: string }
       responses:
         '204': { description: Match accepted, or the same decision was already recorded }
-        '400': { description: Invalid suggestion ID }
+        '400': { description: Invalid suggestion ID, or a malformed body (invalid_json) }
         '401': { description: Authentication required }
         '403': { description: Administrator role required, or CSRF/origin validation failed }
         '404': { description: Suggestion not found }
-        '409': { description: Suggestion dismissed already, or no longer current; refresh after a successful sync }
+        '409': { description: "Suggestion dismissed already, or no longer current (refresh after a successful sync); or strong_id_conflict, acknowledge the conflict to accept" }
         '500': { description: Review failed; transaction rolled back }
         '503': { description: Match review unavailable }
   /admin/match-suggestions/{suggestionId}/dismiss:
@@ -2440,6 +2476,77 @@ components:
         grants:
           type: array
           items: { $ref: '#/components/schemas/ApprovalGrantSubject' }
+    MatchEvidence:
+      type: object
+      required: [suggestion, catalog, library, comparisons, strongIdConflict, affectedRequests]
+      properties:
+        suggestion:
+          type: object
+          required: [id, status, confidence, reason, observedAt]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [pending, accepted, dismissed] }
+            confidence: { type: string, enum: [title_year, title_only] }
+            reason: { type: string }
+            observedAt: { type: string, format: date-time }
+        catalog:
+          type: object
+          required: [id, mediaType, title, year, provider, providerId, externalUrl, artwork]
+          properties:
+            id: { type: string, format: uuid }
+            mediaType: { type: string }
+            title: { type: string }
+            year: { type: integer }
+            provider: { type: string }
+            providerId: { type: string }
+            externalUrl: { type: [string, 'null'], description: https only; null when not stored safely }
+            artwork: { $ref: '#/components/schemas/MatchArtwork' }
+        library:
+          type: object
+          required: [id, title, year, platformKey, sourceName, sourceKind, sourceItemId, externalUrl, externalIds, artwork, provenance]
+          properties:
+            id: { type: string, format: uuid }
+            title: { type: string }
+            year: { type: integer }
+            platformKey: { type: string }
+            sourceName: { type: string }
+            sourceKind: { type: string }
+            sourceItemId: { type: string }
+            externalUrl: { type: [string, 'null'] }
+            externalIds: { type: object, additionalProperties: { type: string } }
+            artwork: { $ref: '#/components/schemas/MatchArtwork' }
+            provenance:
+              type: object
+              required: [firstSeenAt, lastSeenAt]
+              properties:
+                firstSeenAt: { type: string, format: date-time }
+                lastSeenAt: { type: string, format: date-time }
+        comparisons:
+          type: array
+          items:
+            type: object
+            required: [field, catalogValue, libraryValue, status]
+            properties:
+              field: { type: string, description: "title, year, platform, or externalId:<provider>" }
+              catalogValue: { type: string }
+              libraryValue: { type: string }
+              status: { type: string, enum: [match, conflict, missing_catalog, missing_library] }
+        strongIdConflict: { type: boolean }
+        affectedRequests:
+          type: array
+          items:
+            type: object
+            required: [id, status, requestedAt]
+            properties:
+              id: { type: string, format: uuid }
+              status: { type: string }
+              requestedAt: { type: string, format: date-time }
+    MatchArtwork:
+      type: [object, 'null']
+      required: [url]
+      properties:
+        url: { type: string }
+        kind: { type: string, enum: [poster, square] }
     LibraryShelfPreferences:
       type: object
       additionalProperties: false

@@ -89,8 +89,11 @@ type absentMatchReview struct{}
 func (absentMatchReview) ListMatchSuggestions(context.Context) ([]domain.MatchSuggestion, error) {
 	return nil, errAbsent
 }
-func (absentMatchReview) ReviewMatchSuggestion(context.Context, string, string, string) error {
+func (absentMatchReview) ReviewMatchSuggestionWith(context.Context, string, string, string, bool) error {
 	return errAbsent
+}
+func (absentMatchReview) MatchEvidence(context.Context, string) (domain.MatchEvidence, error) {
+	return domain.MatchEvidence{}, errAbsent
 }
 
 type absentJobRuns struct{}
