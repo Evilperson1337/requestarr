@@ -175,9 +175,9 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                         </div>
                     </div>
                 </td>
-                <td><span className={`badge status-${req.Status}`}>{req.Status}</span></td>
+                <td className="requestStatusCell"><span className={`badge status-${req.Status}`}>{req.Status}</span></td>
                 <td className="requestAvailability">{req.availability === 'available' ? 'In library' : req.availability === 'missing' ? 'Not in library' : 'Availability unknown'}</td>
-                <td>
+                <td className="requestActionsCell">
                     <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
                         {canManage && (req.Status === 'requested' || req.Status === 'approved') && <>
                             {req.Status === 'requested' && (['approved', 'denied'] as const).map(toStatus => <button key={toStatus} className={toStatus === 'approved' ? 'button' : 'button quiet'} disabled={busy || loading} onClick={() => void transition(req, toStatus)}>{toStatus === 'approved' ? 'Approve' : 'Deny'}</button>)}

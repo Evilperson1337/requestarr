@@ -3094,3 +3094,23 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .shelfCount { color: var(--faint); font-size: 13px; }
 .requestContent { min-width: 260px; }
 .shelfTitle .button { min-height: 44px; }
+
+/* Library shelves are single horizontal rails: uniform card width, scrolled by the arrows or by touch.
+   A sparse shelf keeps the same card width instead of stretching to fill the row. */
+.shelf .libraryGrid { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; }
+.shelf .libraryGrid > li { flex: 0 0 168px; scroll-snap-align: start; }
+
+/* On phones each request is a card (requests-v4 mobile): content first, status and availability under it,
+   subscription and actions in a column on the right. The header stays for assistive technology only. */
+@media (max-width: 720px) {
+    .requestTable { min-width: 0; display: block; }
+    .requestTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .requestTable tbody, .requestTable tbody > tr { display: block; }
+    .requestTable tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; padding: 12px 0; border-top: 1px solid var(--rule); }
+    .requestTable > tbody > tr > td { border: 0; padding: 0; }
+    .requestContent { grid-column: 1; grid-row: 1; min-width: 0; }
+    .requestStatusCell { grid-column: 1; grid-row: 2; }
+    .requestAvailability { grid-column: 1; grid-row: 3; }
+    .requestActionsCell { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+    .requestTable .requestActions { flex-direction: column; align-items: flex-end; }
+}
