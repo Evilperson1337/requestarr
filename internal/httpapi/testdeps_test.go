@@ -46,6 +46,9 @@ func (absentRepo) AutoApproveTypes(context.Context) ([]domain.MediaType, error) 
 	return nil, errAbsent
 }
 func (absentRepo) AwaitingApprovalCount(context.Context) (int, error) { return 0, errAbsent }
+func (absentRepo) ApprovalGrantAllows(context.Context, domain.Role, string, domain.MediaType) (bool, error) {
+	return false, errAbsent
+}
 func (absentRepo) CatalogMediaType(context.Context, string) (domain.MediaType, error) {
 	return "", errAbsent
 }
@@ -375,6 +378,12 @@ func (absentApprovals) AutoApproveTypes(context.Context) ([]domain.MediaType, er
 }
 func (absentApprovals) SetAutoApproveTypes(context.Context, []domain.MediaType) error {
 	return errAbsent
+}
+func (absentApprovals) ApprovalGrants(context.Context) (domain.ApprovalGrantSet, error) {
+	return domain.ApprovalGrantSet{}, errAbsent
+}
+func (absentApprovals) SetApprovalGrants(context.Context, string, int64, string, []domain.ApprovalGrant) (domain.ApprovalGrantSet, error) {
+	return domain.ApprovalGrantSet{}, errAbsent
 }
 
 type absentPeople struct{}

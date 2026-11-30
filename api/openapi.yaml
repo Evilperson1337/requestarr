@@ -884,6 +884,43 @@ paths:
         '400': { description: "autoApproveTypes is missing or names an unknown media type (code invalid_media_type); a malformed body or an unknown field (code invalid_json)" }
         '401': { description: Authentication required }
         '403': { description: Administrator role required }
+  /admin/settings/approval-grants:
+    get:
+      operationId: getApprovalGrants
+      summary: The additive approval grants and the revision a save must quote (administrator, D046)
+      responses:
+        '200':
+          description: The grants, grouped by subject, with their revision
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalGrantSettings' }
+        '401': { description: Authentication required }
+        '403': { description: Administrator role required }
+    put:
+      operationId: setApprovalGrants
+      x-required-role: superuser
+      summary: Replace the approval grants (superuser only, D046)
+      description: >-
+        Replaces the whole set. A grant approves new Requests made by a role (admin, superuser
+        or requester) or by one person, for the listed media types. Viewers cannot be granted.
+        Applies to Requests created afterwards only and never changes an existing Request.
+        The save quotes the revision it read; a stale revision answers 409 and changes nothing.
+        Each change is audited with the actor and the reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalGrantChange' }
+      responses:
+        '200':
+          description: Saved; the revision has advanced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalGrantSettings' }
+        '400': { description: "expectedRevision, reason or grants is missing or invalid (code invalid_grant); a media type is unknown (invalid_media_type); a role cannot make requests, a person is unknown, or a viewer is named (invalid_grant_subject); a malformed body (invalid_json)" }
+        '401': { description: Authentication required }
+        '403': { description: Superuser role required }
+        '409': { description: The grants changed since they were read (code revision_conflict); reload and try again }
   /admin/users/{userId}/role:
     put:
       operationId: changeUserRole
@@ -2309,6 +2346,38 @@ components:
           type: array
           items: { type: string, enum: [movie, tv, album, song, game, audiobook] }
           description: Media types whose new Requests start approved; none by default
+    ApprovalGrantSettings:
+      type: object
+      required: [revision, grants, grantableRoles]
+      properties:
+        revision: { type: integer, format: int64, minimum: 0 }
+        grantableRoles:
+          type: array
+          description: The roles a grant may name, in display order; viewers are never listed
+          items: { type: string, enum: [requester, admin, superuser] }
+        grants:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalGrantSubject' }
+    ApprovalGrantSubject:
+      type: object
+      required: [subjectKind, subject, mediaTypes]
+      additionalProperties: false
+      properties:
+        subjectKind: { type: string, enum: [role, user] }
+        subject: { type: string, description: "A role name for kind role, or the person's user ID for kind user" }
+        mediaTypes:
+          type: array
+          items: { type: string, enum: [movie, tv, album, song, game, audiobook] }
+    ApprovalGrantChange:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, reason, grants]
+      properties:
+        expectedRevision: { type: integer, format: int64, minimum: 0 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        grants:
+          type: array
+          items: { $ref: '#/components/schemas/ApprovalGrantSubject' }
     PeopleSettings:
       type: object
       additionalProperties: false

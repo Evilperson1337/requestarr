@@ -73,6 +73,9 @@ type Repository interface {
 	// AutoApproveTypes is the approval policy (D036): media types whose new
 	// Requests start approved.
 	AutoApproveTypes(context.Context) ([]domain.MediaType, error)
+	// ApprovalGrantAllows reports whether an approval grant (D046) covers a new
+	// Request by this role and person for this media type.
+	ApprovalGrantAllows(ctx context.Context, role domain.Role, userID string, media domain.MediaType) (bool, error)
 	// AwaitingApprovalCount counts Requests whose status is requested.
 	AwaitingApprovalCount(context.Context) (int, error)
 	CatalogMediaType(context.Context, string) (domain.MediaType, error)
@@ -170,6 +173,14 @@ func (s *Service) autoApproves(ctx context.Context, media domain.MediaType) bool
 	return false
 }
 
+// grantApproves reports whether an approval grant (D046) approves a new Request
+// by this person. The recipient's role and ID decide, not the actor's. If the
+// grants cannot be read the Request waits for a person, as for D036.
+func (s *Service) grantApproves(ctx context.Context, role domain.Role, userID string, media domain.MediaType) bool {
+	ok, err := s.repo.ApprovalGrantAllows(ctx, role, userID, media)
+	return err == nil && ok
+}
+
 // AwaitingApprovalCount is how many Requests still have status requested; only
 // an administrator can act on them, so only an administrator may ask.
 func (s *Service) AwaitingApprovalCount(ctx context.Context, actor Actor) (int, error) {
@@ -193,6 +204,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 	// On behalf: the person becomes the requester and everything below
 	// (approval policy, subscription, notifications) treats them as the asker.
 	requester, madeBy := in.Actor.ID, ""
+	requesterRole := domain.Role(in.Actor.Role)
 	if in.OnBehalfOf != "" {
 		if !domain.Role(in.Actor.Role).CanManageRequests() {
 			return CreateResult{}, ErrOnBehalfForbidden
@@ -204,6 +216,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 		if !found || !domain.Role(role).CanRequest() {
 			return CreateResult{}, fmt.Errorf("%w: the chosen person cannot make requests", ErrInvalid)
 		}
+		requesterRole = domain.Role(role)
 		if in.OnBehalfOf != in.Actor.ID {
 			requester, madeBy = in.OnBehalfOf, in.Actor.ID
 		}
@@ -229,11 +242,14 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (CreateResult, err
 	if err := in.Selection.Validate(resolvedType); err != nil {
 		return CreateResult{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	status := domain.RequestRequested
-	if s.autoApproves(ctx, resolvedType) {
-		status = domain.RequestApproved
+	status, autoBy := domain.RequestRequested, ""
+	switch {
+	case s.autoApproves(ctx, resolvedType):
+		status, autoBy = domain.RequestApproved, "policy"
+	case s.grantApproves(ctx, requesterRole, requester, resolvedType):
+		status, autoBy = domain.RequestApproved, "grant"
 	}
-	req := domain.Request{CatalogItemID: in.CatalogID, Status: status, RequestedBy: requester, MadeOnBehalfBy: madeBy, Note: in.Note, Platforms: in.Platforms, Selection: in.Selection}
+	req := domain.Request{CatalogItemID: in.CatalogID, Status: status, AutoApprovedBy: autoBy, RequestedBy: requester, MadeOnBehalfBy: madeBy, Note: in.Note, Platforms: in.Platforms, Selection: in.Selection}
 	sub := domain.RequestSubscription{UserID: requester, Source: domain.SubscriptionRequester}
 	created, isNew, err := s.repo.CreateOrGet(ctx, req, sub)
 	if err != nil {

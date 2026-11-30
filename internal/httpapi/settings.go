@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/evilperson1337/requestarr/internal/apierror"
 	"github.com/evilperson1337/requestarr/internal/auth"
@@ -25,6 +27,10 @@ type PeoplePolicy interface {
 type ApprovalPolicy interface {
 	AutoApproveTypes(context.Context) ([]domain.MediaType, error)
 	SetAutoApproveTypes(ctx context.Context, types []domain.MediaType) error
+	// ApprovalGrants and SetApprovalGrants are the additive grants of D046. A
+	// save quotes the revision it read; a stale one returns ErrGrantRevisionConflict.
+	ApprovalGrants(context.Context) (domain.ApprovalGrantSet, error)
+	SetApprovalGrants(ctx context.Context, actorID string, expectedRevision int64, reason string, grants []domain.ApprovalGrant) (domain.ApprovalGrantSet, error)
 }
 
 // IGDBSettings is the non-secret IGDB client ID. An environment value wins and
@@ -39,12 +45,63 @@ type IGDBSettings interface {
 var (
 	ErrInvalidDefaultRole          = errors.New("default role must be viewer or requester")
 	ErrInvalidMediaType            = errors.New("unknown media type")
+	ErrInvalidGrantSubject         = errors.New("grant subject cannot receive an approval grant")
+	ErrGrantRevisionConflict       = errors.New("approval grants changed since they were read")
 	ErrInvalidIGDBClientID         = errors.New("invalid IGDB client ID")
 	ErrIGDBClientIDFromEnvironment = errors.New("IGDB client ID is set by the environment")
 	// ErrNotApplied means a credential was saved but the running providers could
 	// not be rebuilt from it; the previous configuration is still in use (D039).
 	ErrNotApplied = errors.New("saved but not applied")
 )
+
+// grantInput is one subject with the media types it is granted, as the API takes it.
+type grantInput struct {
+	SubjectKind string   `json:"subjectKind"`
+	Subject     string   `json:"subject"`
+	MediaTypes  []string `json:"mediaTypes"`
+}
+
+// grantsFromInput flattens subjects into one grant per media type. It reports
+// false when a media type is not one of the six Requestarr has.
+func grantsFromInput(in []grantInput) ([]domain.ApprovalGrant, bool) {
+	var out []domain.ApprovalGrant
+	for _, g := range in {
+		for _, m := range g.MediaTypes {
+			media := domain.MediaType(m)
+			if !slices.Contains(domain.AllMediaTypes, media) {
+				return nil, false
+			}
+			out = append(out, domain.ApprovalGrant{SubjectKind: domain.GrantSubjectKind(g.SubjectKind), Subject: g.Subject, Media: media})
+		}
+	}
+	return out, true
+}
+
+// grantSetBody groups stored grants by subject, in the order the store lists them.
+func grantSetBody(set domain.ApprovalGrantSet) map[string]any {
+	type subjectOut struct {
+		SubjectKind string   `json:"subjectKind"`
+		Subject     string   `json:"subject"`
+		MediaTypes  []string `json:"mediaTypes"`
+	}
+	subjects := []subjectOut{}
+	index := map[string]int{}
+	for _, g := range set.Grants {
+		key := string(g.SubjectKind) + "|" + g.Subject
+		i, ok := index[key]
+		if !ok {
+			i = len(subjects)
+			index[key] = i
+			subjects = append(subjects, subjectOut{SubjectKind: string(g.SubjectKind), Subject: g.Subject, MediaTypes: []string{}})
+		}
+		subjects[i].MediaTypes = append(subjects[i].MediaTypes, string(g.Media))
+	}
+	roles := make([]string, 0, len(domain.GrantableRoles))
+	for _, r := range domain.GrantableRoles {
+		roles = append(roles, string(r))
+	}
+	return map[string]any{"revision": set.Revision, "grants": subjects, "grantableRoles": roles}
+}
 
 type igdbSettingsBody struct {
 	ClientID        string `json:"clientId"`
@@ -149,6 +206,48 @@ func registerSettingsRoutes(rt *routeTable, people PeoplePolicy, approvals Appro
 				return
 			}
 			writeJSON(w, 200, map[string][]domain.MediaType{"autoApproveTypes": nonNilTypes(saved)})
+		}
+	})
+	rt.handle("GET /admin/settings/approval-grants", accessAdmin, func(w http.ResponseWriter, r *http.Request, _ auth.User) {
+		w.Header().Set("Cache-Control", "no-store")
+		set, err := approvals.ApprovalGrants(r.Context())
+		if err != nil {
+			apierror.Write(w, r, 500, "approval_grants_failed", "could not load the approval grants")
+			return
+		}
+		writeJSON(w, 200, grantSetBody(set))
+	})
+	rt.handle("PUT /admin/settings/approval-grants", accessSuperuser, func(w http.ResponseWriter, r *http.Request, user auth.User) {
+		var input struct {
+			ExpectedRevision *int64       `json:"expectedRevision"`
+			Reason           string       `json:"reason"`
+			Grants           []grantInput `json:"grants"`
+		}
+		if !decodeSettingsBody(w, r, &input, settingsBodyLimit) {
+			return
+		}
+		reason := strings.TrimSpace(input.Reason)
+		if input.ExpectedRevision == nil || input.Grants == nil || reason == "" || len(reason) > 500 {
+			apierror.Write(w, r, 400, "invalid_grant", "expectedRevision, a reason of at most 500 characters and grants are required")
+			return
+		}
+		grants, ok := grantsFromInput(input.Grants)
+		if !ok {
+			apierror.Write(w, r, 400, "invalid_media_type", "each grant needs a media type from movie, tv, album, song, game or audiobook")
+			return
+		}
+		saved, err := approvals.SetApprovalGrants(r.Context(), user.ID, *input.ExpectedRevision, reason, grants)
+		switch {
+		case errors.Is(err, ErrGrantRevisionConflict):
+			apierror.Write(w, r, 409, "revision_conflict", "the approval grants changed since you read them; reload and try again")
+		case errors.Is(err, ErrInvalidGrantSubject):
+			apierror.Write(w, r, 400, "invalid_grant_subject", "a grant names a role that cannot make requests, an unknown person, or a viewer")
+		case errors.Is(err, ErrInvalidMediaType):
+			apierror.Write(w, r, 400, "invalid_media_type", "each grant needs a media type from movie, tv, album, song, game or audiobook")
+		case err != nil:
+			apierror.Write(w, r, 500, "approval_grants_failed", "could not save the approval grants")
+		default:
+			writeJSON(w, 200, grantSetBody(saved))
 		}
 	})
 	rt.handle("GET /admin/settings/igdb", accessSuperuser, func(w http.ResponseWriter, r *http.Request, _ auth.User) {

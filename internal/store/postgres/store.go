@@ -177,7 +177,11 @@ func (s *Store) CreateOrGet(ctx context.Context, request domain.Request, sub dom
 		if request.Status == domain.RequestApproved {
 			// Approval by policy (D036): audited like an approval, but marked as
 			// automatic, and announced to the creator subscription just made.
-			data := mustJSON(map[string]any{"from": domain.RequestRequested, "to": domain.RequestApproved, "auto": true, "reason": "policy"})
+			reason := request.AutoApprovedBy
+			if reason == "" {
+				reason = "policy"
+			}
+			data := mustJSON(map[string]any{"from": domain.RequestRequested, "to": domain.RequestApproved, "auto": true, "reason": reason})
 			if err = appendRequestEvent(ctx, tx, out.ID, request.RequestedBy, "request.approved", data); err != nil {
 				return domain.Request{}, false, err
 			}

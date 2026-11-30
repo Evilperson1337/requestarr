@@ -24,6 +24,12 @@ func (f failingPolicyStore) AutoApproveTypes(context.Context) ([]domain.MediaTyp
 func (f failingPolicyStore) SetAutoApproveTypes(context.Context, []domain.MediaType) error {
 	return f.err
 }
+func (f failingPolicyStore) ApprovalGrants(context.Context) (domain.ApprovalGrantSet, error) {
+	return domain.ApprovalGrantSet{}, nil
+}
+func (f failingPolicyStore) SetApprovalGrants(context.Context, string, int64, string, []domain.ApprovalGrant) (domain.ApprovalGrantSet, error) {
+	return domain.ApprovalGrantSet{}, f.err
+}
 
 func TestStoreValidationErrorsBecomeTransportSentinels(t *testing.T) {
 	ctx := context.Background()

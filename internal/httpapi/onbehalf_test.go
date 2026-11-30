@@ -47,6 +47,11 @@ func (b *behalfBackend) Subscribe(_ context.Context, requestID, userID string) (
 	return true, nil
 }
 
+// ApprovalGrantAllows: these tests make no grants, so no Request is approved by one.
+func (b *behalfBackend) ApprovalGrantAllows(context.Context, domain.Role, string, domain.MediaType) (bool, error) {
+	return false, nil
+}
+
 func behalfCall(t *testing.T, b *behalfBackend, role, person string) (code int, body string) {
 	t.Helper()
 	payload := `{"catalogId":"` + behalfCatalog + `","onBehalfOf":"` + person + `","platforms":{"any":true}}`

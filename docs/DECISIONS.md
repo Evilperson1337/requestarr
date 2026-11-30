@@ -443,3 +443,18 @@ Accepted (2026-11-30). Plan and traceability: `.scratch/obsidian-redesign/`; han
 - **Extensions:** the handoff asks for contract additions (approval grants, account display preferences, enriched match evidence and affected-request preview, structured notification filters and read-all, grouped library records, richer coverage). Each one is a separate ticket in `.scratch/obsidian-redesign/` and gets an OpenAPI change, an append-only migration where it stores state, and authorization tests before it ships.
 
 Why: the handoff is the approved design for the 32 reviewed areas, and SignalLuxe was a direction for a smaller set of screens. Keeping both would leave two visual languages in one product.
+
+## D046 — Approval grants: additive, by role or person, never for Viewers
+
+Accepted (2026-11-30). Plan: `.scratch/obsidian-redesign/issues/12-approval-grants.md`. Amends D036 (the global auto-approve switches stay as they are). Depends on D041 (roles) and D040 (on-behalf requests).
+
+- **What a grant is:** "Requests made by this subject are created `approved` for these media types." A subject is either a **role** (`admin`, `superuser` or `requester`) or one **person** (by immutable internal user ID). A grant covers all media types or a selected set.
+- **Additive only.** Grants add to the D036 global switches. There are no deny rules. A Request is auto-approved when either the global switch or a matching grant applies.
+- **Viewers cannot receive a grant.** Viewers cannot create Requests (D041), so a grant to them is refused with 400 `invalid_grant_subject`. Direct OIDC group policy is not added: the group-to-role mapping (D041) still decides roles, and grants then follow the role.
+- **Recipient decides, not the actor.** For a Request made on behalf of someone (D040), the grants of the recipient apply, as if the recipient had asked.
+- **Requester grants are a deliberate relaxation.** A grant to the `requester` role means every requester's Requests for those types skip approval. The UI shows a warning naming that effect before it is saved.
+- **Role choices come from the server.** The role options are the server's `roleChoices`, not a hard-coded list in the UI. The role ranks stay as D041 fixes them.
+- **Forward only.** A grant or revocation applies to Requests created afterwards. Existing Requests are never approved, denied or changed by a grant change.
+- **Migration.** Creates no grants and keeps the D036 switches unchanged. Existing approval behaviour is identical after the upgrade.
+- **Audit and concurrency.** Each change needs a reason and writes an audit event with the actor, the subject and the reason. The grant set carries a version; a save against a stale version returns 409 `conflict` and changes nothing.
+- **Authorization.** Managing grants requires the `manageAccess` capability (superuser). Admins may read the grant list; they may not change it. [Decision made here because grants change who skips review; the handoff left the managing role open.]

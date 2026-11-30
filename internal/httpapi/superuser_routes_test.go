@@ -32,6 +32,7 @@ func TestSuperuserOnlyRoutesAreExactlyThese(t *testing.T) {
 		"POST /admin/settings/authentication/test",
 		"PUT /admin/library-connections/{slug}",
 		"PUT /admin/secrets/{name}",
+		"PUT /admin/settings/approval-grants",
 		"PUT /admin/settings/authentication",
 		"PUT /admin/settings/authentication/enabled",
 		"PUT /admin/settings/authentication/local-administrator/disabled",

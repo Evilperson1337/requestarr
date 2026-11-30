@@ -43,7 +43,11 @@ type Request struct {
 	ArtworkURL    string
 	ArtworkKind   ArtworkKind
 	Status        RequestStatus
-	RequestedBy   string
+	// AutoApprovedBy is set only when a Request is created approved without a
+	// person: "policy" for the global switches (D036), "grant" for an approval
+	// grant (D046). It is not stored on the Request row; the audit event carries it.
+	AutoApprovedBy string `json:"-"`
+	RequestedBy    string
 	// MadeOnBehalfBy is the administrator who made the request for RequestedBy;
 	// empty when the requester made it themselves. MadeOnBehalfByName is the
 	// display name, filled when a request is read.

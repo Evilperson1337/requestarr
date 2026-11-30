@@ -19,6 +19,27 @@ type approvalBackend struct {
 	types    []domain.MediaType
 	awaiting int
 	sets     [][]domain.MediaType
+	grants   domain.ApprovalGrantSet
+}
+
+// ApprovalGrants and SetApprovalGrants model the store's contract: a save must
+// quote the current revision, a Viewer or unknown person is refused, and each
+// accepted save advances the revision (D046).
+func (b *approvalBackend) ApprovalGrants(context.Context) (domain.ApprovalGrantSet, error) {
+	return b.grants, nil
+}
+
+func (b *approvalBackend) SetApprovalGrants(_ context.Context, _ string, expected int64, _ string, grants []domain.ApprovalGrant) (domain.ApprovalGrantSet, error) {
+	if expected != b.grants.Revision {
+		return b.grants, ErrGrantRevisionConflict
+	}
+	for _, g := range grants {
+		if g.SubjectKind == domain.GrantByRole && g.Subject == "viewer" || g.Subject == "missing-person" {
+			return b.grants, ErrInvalidGrantSubject
+		}
+	}
+	b.grants = domain.ApprovalGrantSet{Revision: b.grants.Revision + 1, Grants: grants}
+	return b.grants, nil
 }
 
 func (b *approvalBackend) AutoApproveTypes(context.Context) ([]domain.MediaType, error) {

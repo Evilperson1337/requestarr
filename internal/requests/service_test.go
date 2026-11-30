@@ -23,6 +23,9 @@ type fakeRepository struct {
 	leaveConfirm bool
 	autoTypes    []domain.MediaType
 	autoErr      error
+	grantAllow   bool
+	grantErr     error
+	grantQueries []string
 	awaiting     int
 
 	userRoles         map[string]string
@@ -34,6 +37,11 @@ func (f *fakeRepository) AutoApproveTypes(context.Context) ([]domain.MediaType, 
 	return f.autoTypes, f.autoErr
 }
 func (f *fakeRepository) AwaitingApprovalCount(context.Context) (int, error) { return f.awaiting, nil }
+
+func (f *fakeRepository) ApprovalGrantAllows(_ context.Context, role domain.Role, userID string, media domain.MediaType) (bool, error) {
+	f.grantQueries = append(f.grantQueries, string(role)+"|"+userID+"|"+string(media))
+	return f.grantAllow, f.grantErr
+}
 
 func (f *fakeRepository) CatalogMediaType(context.Context, string) (domain.MediaType, error) {
 	return f.mediaType, f.mediaErr

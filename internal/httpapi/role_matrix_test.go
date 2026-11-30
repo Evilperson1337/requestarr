@@ -54,6 +54,7 @@ func mutationCases() []mutationCase {
 		{"promote a person to admin", "PUT /admin/users/{userID}/role", "/admin/users/" + matrixItemID + "/role", `{"role":"admin"}`, "admin", 204, "user.role"},
 		{"set default first sign-in role", "PUT /admin/settings/people", "/admin/settings/people", `{"defaultRole":"requester"}`, "admin", 200, "people.default_role"},
 		{"set auto-approve types", "PUT /admin/settings/approvals", "/admin/settings/approvals", `{"autoApproveTypes":["movie"]}`, "admin", 200, "approvals.auto_types"},
+		{"set approval grants", "PUT /admin/settings/approval-grants", "/admin/settings/approval-grants", `{"expectedRevision":0,"reason":"trusted requesters","grants":[{"subjectKind":"role","subject":"requester","mediaTypes":["movie"]}]}`, "superuser", 200, "approvals.grants"},
 		{"accept match", "POST /admin/match-suggestions/{suggestionID}/accept", "/admin/match-suggestions/" + matrixItemID + "/accept", "", "admin", 204, "match.accept"},
 		{"dismiss match", "POST /admin/match-suggestions/{suggestionID}/dismiss", "/admin/match-suggestions/" + matrixItemID + "/dismiss", "", "admin", 204, "match.dismiss"},
 		{"logout", "POST /auth/logout", "/auth/logout", "", "authenticated", 204, "session.revoke"},
@@ -168,6 +169,19 @@ func (b *matrixBackend) ChangeUserRole(_ context.Context, actor, target, role st
 
 func (*matrixBackend) AutoApproveTypes(context.Context) ([]domain.MediaType, error) {
 	return nil, nil
+}
+
+func (*matrixBackend) ApprovalGrantAllows(context.Context, domain.Role, string, domain.MediaType) (bool, error) {
+	return false, nil
+}
+
+func (*matrixBackend) ApprovalGrants(context.Context) (domain.ApprovalGrantSet, error) {
+	return domain.ApprovalGrantSet{Grants: []domain.ApprovalGrant{}}, nil
+}
+
+func (b *matrixBackend) SetApprovalGrants(_ context.Context, actorID string, _ int64, _ string, _ []domain.ApprovalGrant) (domain.ApprovalGrantSet, error) {
+	b.record("approvals.grants", actorID)
+	return domain.ApprovalGrantSet{Revision: 1, Grants: []domain.ApprovalGrant{}}, nil
 }
 
 func (b *matrixBackend) SetAutoApproveTypes(_ context.Context, types []domain.MediaType) error {
