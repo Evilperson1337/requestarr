@@ -33,7 +33,17 @@ func (a accountPreferences) SetLibraryShelves(ctx context.Context, userID string
 	if !domain.ValidShelfOrder(order) {
 		return nil, httpapi.ErrInvalidShelf
 	}
-	if err := a.store.SetShelfChoice(ctx, userID, order); err != nil {
+	// The order applies to the shelves shown now; the disabled ones keep their saved places.
+	stored, err := a.store.ShelfChoice(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	held, err := a.store.HeldMediaTypes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	merged := domain.MergeShelfOrder(stored, domain.EnabledShelves(held), order)
+	if err := a.store.SetShelfChoice(ctx, userID, merged); err != nil {
 		return nil, err
 	}
 	return a.LibraryShelves(ctx, userID)

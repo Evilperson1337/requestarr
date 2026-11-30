@@ -59,3 +59,37 @@ func ValidShelfOrder(order []MediaType) bool {
 	}
 	return true
 }
+
+// MergeShelfOrder applies a new order for the enabled shelves to a saved order, keeping every
+// shelf that is not enabled at its saved place (ticket 05; openapi: a disabled shelf keeps its place).
+// The enabled shelves take the new order, in the slots they already occupy. A shelf in order that is
+// not enabled is ignored. An enabled shelf the new order leaves out drops from the choice. A new shelf
+// is appended at the end.
+func MergeShelfOrder(stored, enabled, order []MediaType) []MediaType {
+	var wanted []MediaType
+	for _, shelf := range order {
+		if slices.Contains(enabled, shelf) && !slices.Contains(wanted, shelf) {
+			wanted = append(wanted, shelf)
+		}
+	}
+	out := []MediaType{}
+	next := 0
+	for _, shelf := range stored {
+		if !slices.Contains(enabled, shelf) {
+			if !slices.Contains(out, shelf) {
+				out = append(out, shelf)
+			}
+			continue
+		}
+		if next < len(wanted) {
+			out = append(out, wanted[next])
+			next++
+		}
+	}
+	for ; next < len(wanted); next++ {
+		if !slices.Contains(out, wanted[next]) {
+			out = append(out, wanted[next])
+		}
+	}
+	return out
+}

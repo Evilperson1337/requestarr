@@ -49,3 +49,30 @@ func TestValidShelfOrderRejectsUnknownAndRepeatedShelves(t *testing.T) {
 		t.Fatal("an empty order is valid: it means the default")
 	}
 }
+
+// A save made while a shelf is disabled keeps that shelf's saved place (the review's example).
+func TestMergeShelfOrderKeepsDisabledShelvesInPlace(t *testing.T) {
+	stored := []MediaType{MediaGame, MediaMovie, MediaTV}
+	enabled := []MediaType{MediaMovie, MediaTV}
+	got := MergeShelfOrder(stored, enabled, []MediaType{MediaTV, MediaMovie})
+	want := []MediaType{MediaGame, MediaTV, MediaMovie}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("merged %v, want %v: the game shelf keeps its first place", got, want)
+	}
+}
+
+func TestMergeShelfOrderWithNoSavedChoiceTakesTheNewOrder(t *testing.T) {
+	got := MergeShelfOrder(nil, []MediaType{MediaMovie, MediaTV}, []MediaType{MediaTV, MediaMovie})
+	if !reflect.DeepEqual(got, []MediaType{MediaTV, MediaMovie}) {
+		t.Fatalf("got %v", got)
+	}
+}
+
+func TestMergeShelfOrderAppendsNewShelvesAndIgnoresDisabledOnes(t *testing.T) {
+	stored := []MediaType{MediaMovie}
+	enabled := []MediaType{MediaMovie, MediaAlbum}
+	got := MergeShelfOrder(stored, enabled, []MediaType{MediaAlbum, MediaGame, MediaMovie})
+	if !reflect.DeepEqual(got, []MediaType{MediaAlbum, MediaMovie}) {
+		t.Fatalf("got %v: a disabled game is ignored and the new album shelf takes the first slot", got)
+	}
+}

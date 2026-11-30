@@ -244,6 +244,14 @@ func (s *Store) changeRole(ctx context.Context, targetID string, role domain.Rol
 	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=$2 WHERE user_id=$1 AND revoked_at IS NULL`, targetID, now); err != nil {
 		return fmt.Errorf("revoke target sessions: %w", err)
 	}
+	// A person who can no longer make requests cannot keep an approval grant (D046). The
+	// grant is removed in this transaction, so the grant set never holds a stale entry, and the
+	// removal bumps the revision and is audited like any other change to the set.
+	if !domain.GrantableRole(role) {
+		if err = removeGrantsOfPerson(ctx, tx, targetID, actorID, now); err != nil {
+			return err
+		}
+	}
 	if _, err = tx.Exec(ctx, `INSERT INTO admin_user_audit_events(actor_user_id,target_user_id,previous_role,new_role,source,created_at) VALUES($1,$2,$3,$4,$5,$6)`, actorID, targetID, previous, string(role), source, now); err != nil {
 		return fmt.Errorf("audit role change: %w", err)
 	}
@@ -303,4 +311,25 @@ func (s *Store) ApplyGroupRole(ctx context.Context, userID string, role domain.R
 	return s.changeRole(ctx, userID, role, userID, auditSourceGroupMapping, now, func(_ pgx.Tx, previous string, builtin bool) (bool, error) {
 		return !builtin && previous != string(role), nil
 	})
+}
+
+// removeGrantsOfPerson deletes one person's approval grants inside a role change. It does
+// nothing when the person holds none, so the revision moves only when the set does.
+func removeGrantsOfPerson(ctx context.Context, tx pgx.Tx, userID, actorID string, now time.Time) error {
+	tag, err := tx.Exec(ctx, `DELETE FROM approval_grants WHERE grant_user_id=$1::uuid`, userID)
+	if err != nil {
+		return fmt.Errorf("remove grants of a viewer: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	var revision int64
+	if err := tx.QueryRow(ctx, `UPDATE approval_grant_state SET revision=revision+1 WHERE singleton RETURNING revision`).Scan(&revision); err != nil {
+		return fmt.Errorf("advance approval grant revision: %w", err)
+	}
+	removed := mustJSON(map[string]any{"removed": []map[string]string{{"subjectKind": string(domain.GrantByPerson), "subject": userID}}})
+	if _, err := tx.Exec(ctx, `INSERT INTO approval_grant_audit_events(id,actor_user_id,revision,reason,grants,created_at) VALUES($1,NULLIF($2,'')::uuid,$3,$4,$5,$6)`, newUUID(), actorID, revision, "grants removed: the person can no longer make requests", removed, now); err != nil {
+		return fmt.Errorf("audit grant removal: %w", err)
+	}
+	return nil
 }
