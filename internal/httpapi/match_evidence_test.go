@@ -96,6 +96,9 @@ func TestMatchEvidenceFlagsAStrongIDConflict(t *testing.T) {
 	if !strings.Contains(w.Body.String(), `"strongIdConflict":true`) {
 		t.Fatalf("a disagreeing tmdb id must be flagged: %s", w.Body.String())
 	}
+	if strings.Contains(w.Body.String(), `"conflictFingerprint":null`) || !strings.Contains(w.Body.String(), `"conflictFingerprint":"`) {
+		t.Fatalf("a conflict must carry the fingerprint an acknowledgement echoes: %s", w.Body.String())
+	}
 }
 
 func TestMatchEvidenceIsAdministratorOnlyAndUnknownIsNotFound(t *testing.T) {
@@ -118,7 +121,7 @@ func TestAcceptRefusesAStrongConflictUnlessAcknowledged(t *testing.T) {
 		t.Fatalf("unacknowledged conflict: %d %s", w.Code, w.Body.String())
 	}
 	ok := &suggestionBackend{}
-	if w := evidenceCall(t, ok, "admin", http.MethodPost, "/"+evidenceID+"/accept", `{"acknowledgeConflict":true}`); w.Code != http.StatusNoContent || !ok.acknowledged {
+	if w := evidenceCall(t, ok, "admin", http.MethodPost, "/"+evidenceID+"/accept", `{"acknowledgeConflict":true,"conflictFingerprint":"abc"}`); w.Code != http.StatusNoContent || !ok.acknowledged {
 		t.Fatalf("acknowledged accept: %d acknowledged=%v", w.Code, ok.acknowledged)
 	}
 	if w := evidenceCall(t, ok, "admin", http.MethodPost, "/"+evidenceID+"/accept", ""); w.Code != http.StatusNoContent || ok.acknowledged {
@@ -126,5 +129,8 @@ func TestAcceptRefusesAStrongConflictUnlessAcknowledged(t *testing.T) {
 	}
 	if w := evidenceCall(t, ok, "admin", http.MethodPost, "/"+evidenceID+"/accept", `{"acknowledgeConflict":true,"extra":1}`); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "invalid_json") {
 		t.Fatalf("unknown body fields are refused: %d %s", w.Code, w.Body.String())
+	}
+	if w := evidenceCall(t, ok, "admin", http.MethodPost, "/"+evidenceID+"/accept", `{"acknowledgeConflict":true}{}`); w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "invalid_json") {
+		t.Fatalf("trailing data after the body is refused: %d %s", w.Code, w.Body.String())
 	}
 }

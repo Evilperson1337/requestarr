@@ -155,7 +155,7 @@ func (b *matrixBackend) ListUnreadInbox(context.Context, string) ([]notification
 	return nil, nil
 }
 
-func (b *matrixBackend) MarkAllInboxRead(_ context.Context, userID string) (int64, error) {
+func (b *matrixBackend) MarkAllInboxRead(_ context.Context, userID string, _ time.Time) (int64, error) {
 	b.record("notification.read_all", userID)
 	return 0, nil
 }
@@ -228,7 +228,7 @@ func (*matrixBackend) ListMatchSuggestions(context.Context) ([]domain.MatchSugge
 	return nil, nil
 }
 
-func (b *matrixBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision string, _ bool) error {
+func (b *matrixBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision string, _ string) error {
 	b.record("match."+decision, actor)
 	return nil
 }

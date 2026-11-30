@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/evilperson1337/requestarr/internal/auth"
 	"github.com/evilperson1337/requestarr/internal/buildinfo"
@@ -31,7 +32,7 @@ func (b *unreadBackend) ListUnreadInbox(_ context.Context, userID string) ([]not
 	b.unreadListed = append(b.unreadListed, userID)
 	return nil, nil
 }
-func (b *unreadBackend) MarkAllInboxRead(_ context.Context, userID string) (int64, error) {
+func (b *unreadBackend) MarkAllInboxRead(_ context.Context, userID string, _ time.Time) (int64, error) {
 	n := b.unread[userID]
 	b.unread[userID] = 0
 	return int64(n), nil

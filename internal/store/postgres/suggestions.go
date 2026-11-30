@@ -96,13 +96,14 @@ func (s *Store) ListMatchSuggestions(ctx context.Context) ([]domain.MatchSuggest
 // same decision is a no-op; an opposing decision cannot reverse a final review.
 // HTTP authorization is enforced by the caller, which supplies the actor ID.
 func (s *Store) ReviewMatchSuggestion(ctx context.Context, id, actorID, decision string) error {
-	return s.ReviewMatchSuggestionWith(ctx, id, actorID, decision, false)
+	return s.ReviewMatchSuggestionWith(ctx, id, actorID, decision, "")
 }
 
 // ReviewMatchSuggestionWith is the review with the administrator's conflict acknowledgement.
+// acknowledgedFingerprint is the domain.ConflictFingerprint the administrator reviewed; empty means none.
 // Accepting a match whose stable identifiers disagree is refused unless acknowledged, and an
 // acknowledgement is audited before the acceptance (ticket 13).
-func (s *Store) ReviewMatchSuggestionWith(ctx context.Context, id, actorID, decision string, acknowledgeConflict bool) error {
+func (s *Store) ReviewMatchSuggestionWith(ctx context.Context, id, actorID, decision, acknowledgedFingerprint string) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin match review: %w", err)
@@ -138,8 +139,10 @@ func (s *Store) ReviewMatchSuggestionWith(ctx context.Context, id, actorID, deci
 		if err != nil {
 			return err
 		}
-		if domain.StrongIDConflict(evidence.Fields()) {
-			if !acknowledgeConflict {
+		fields := evidence.Fields()
+		if domain.StrongIDConflict(fields) {
+			// The acknowledgement must match the identifiers as they are now; a changed conflict is refused.
+			if acknowledgedFingerprint == "" || acknowledgedFingerprint != domain.ConflictFingerprint(fields) {
 				return domain.ErrStrongIDConflict
 			}
 			if _, err := tx.Exec(ctx, `INSERT INTO match_suggestion_events(id,suggestion_id,event_type,actor_user_id,created_at) VALUES($1,$2,'match.conflict_acknowledged',$3,$4)`, newUUID(), id, actorID, now); err != nil {

@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/url"
 	"sort"
@@ -119,6 +121,24 @@ func StrongIDConflict(fields []EvidenceField) bool {
 		}
 	}
 	return false
+}
+
+// ConflictFingerprint identifies the stable-identifier conflicts the administrator saw. An
+// acknowledgement carries it, so an acknowledgement given for one set of values cannot accept
+// different values later. It is empty when there is no strong conflict.
+func ConflictFingerprint(fields []EvidenceField) string {
+	var parts []string
+	for _, f := range fields {
+		if strings.HasPrefix(f.Field, "externalId:") && f.Status == EvidenceConflict {
+			parts = append(parts, f.Field+"\x1f"+f.CatalogValue+"\x1f"+f.LibraryValue)
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	sort.Strings(parts)
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x1e")))
+	return hex.EncodeToString(sum[:])
 }
 
 func compareStatus(catalog, library string) string {

@@ -35,10 +35,10 @@ func (b *suggestionBackend) ListMatchSuggestions(context.Context) ([]domain.Matc
 	return b.items, b.err
 }
 
-func (b *suggestionBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision string, acknowledge bool) error {
+func (b *suggestionBackend) ReviewMatchSuggestionWith(_ context.Context, id, actor, decision, fingerprint string) error {
 	b.calls++
 	b.id, b.actor, b.decision = id, actor, decision
-	b.acknowledged = acknowledge
+	b.acknowledged = fingerprint != ""
 	return b.err
 }
 

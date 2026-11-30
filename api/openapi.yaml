@@ -375,12 +375,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, asOf]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Notification'
+                  asOf:
+                    type: string
+                    format: date-time
+                    description: The server time of this listing; send it as asOf to read-all
         '401': { description: Authentication required }
   /notifications/summary:
     get:
@@ -412,6 +416,18 @@ paths:
       summary: Mark every unread notification of the caller read (ticket 09)
       description: >-
         Changes only the caller's own unread in-app entries. Idempotent: a second call answers marked 0.
+        With an asOf (the asOf of the listing the person saw), only entries created at or before it are
+        marked, so an entry that arrived after that listing stays unread. Without a body every unread
+        entry is marked.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                asOf: { type: string, format: date-time }
       parameters:
         - in: header
           name: X-CSRF-Token
@@ -1133,7 +1149,7 @@ paths:
       - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
     post:
       operationId: setIssueStatus
-      summary: Set an Issue's status: open, in progress, resolved or closed (administrator only)
+      summary: "Set an Issue's status: open, in progress, resolved or closed (administrator only)"
       description: >-
         Any status other than the current one. Making an Issue active again (open or in progress) is refused (409) when another
         active Issue already holds the same item, kind and part. Reporters are notified in-app and the global Apprise route
@@ -1737,8 +1753,10 @@ paths:
         an accepted decision succeeds without duplicate effects. A dismissed decision
         cannot be reversed. Stale candidates cannot be accepted. When the stable
         identifiers of the match disagree, the accept is refused with 409 strong_id_conflict
-        unless the body acknowledges the conflict; the acknowledgement is audited first.
-        The body is optional; an empty body means no acknowledgement.
+        unless the body acknowledges the conflict with the conflictFingerprint that the match
+        evidence reported; a changed or missing fingerprint is refused the same way. The
+        acknowledgement is audited first. The body is optional; an empty body means no
+        acknowledgement. Trailing data after the JSON object is refused (invalid_json).
       requestBody:
         required: false
         content:
@@ -1748,6 +1766,9 @@ paths:
               additionalProperties: false
               properties:
                 acknowledgeConflict: { type: boolean, default: false }
+                conflictFingerprint:
+                  type: string
+                  description: The conflictFingerprint of the match evidence the administrator reviewed; required with acknowledgeConflict when the identifiers conflict
       parameters:
         - in: path
           name: suggestionId
@@ -1763,7 +1784,7 @@ paths:
         '401': { description: Authentication required }
         '403': { description: Administrator role required, or CSRF/origin validation failed }
         '404': { description: Suggestion not found }
-        '409': { description: "Suggestion dismissed already, or no longer current (refresh after a successful sync); or strong_id_conflict, acknowledge the conflict to accept" }
+        '409': { description: "Suggestion dismissed already, or no longer current (refresh after a successful sync); or strong_id_conflict, acknowledge the conflict with the current conflictFingerprint to accept" }
         '500': { description: Review failed; transaction rolled back }
         '503': { description: Match review unavailable }
   /admin/match-suggestions/{suggestionId}/dismiss:
@@ -2214,7 +2235,7 @@ components:
             additionalProperties: false
             required: [secret, label, configured, source, unreadable]
             properties:
-              secret: { type: string, description: The stored-secret name, for PUT /admin/secrets/{name} }
+              secret: { type: string, description: "The stored-secret name, for PUT /admin/secrets/{name}" }
               label: { type: string }
               configured: { type: boolean }
               source: { type: string, description: "none, stored, environment, shadowed or unreadable" }
@@ -2536,6 +2557,9 @@ components:
               libraryValue: { type: string }
               status: { type: string, enum: [match, conflict, missing_catalog, missing_library] }
         strongIdConflict: { type: boolean }
+        conflictFingerprint:
+          type: [string, 'null']
+          description: Names the conflicting identifiers; null when there is no conflict. Echo it in an accept acknowledgement.
         affectedRequests:
           type: array
           items:
@@ -2574,6 +2598,6 @@ components:
         id: { type: string, format: uuid }
         title: { type: string }
         body: { type: string }
-        link: { type: [string, 'null'], description: An application path to open for this notice, such as /settings?tab=users }
+        link: { type: [string, 'null'], description: "An application path to open for this notice, such as /settings?tab=users" }
         createdAt: { type: string, format: date-time }
         readAt: { type: [string, 'null'], format: date-time }

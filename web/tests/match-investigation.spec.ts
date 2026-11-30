@@ -19,6 +19,7 @@ function evidence(tmdbLibrary: string, conflict: boolean) {
             { field: 'externalId:tmdb', catalogValue: '329865', libraryValue: tmdbLibrary, status: conflict ? 'conflict' : 'match' },
         ],
         strongIdConflict: conflict,
+        conflictFingerprint: conflict ? 'fp-999' : null,
         affectedRequests: [{ id: '44444444-4444-4444-8444-444444444444', status: 'requested', requestedAt: '2026-10-20T00:00:00Z' }],
     }
 }
@@ -80,7 +81,7 @@ test('a strong identifier conflict keeps Accept disabled until acknowledged, the
     await expect(accept).toBeEnabled()
     await accept.click()
     await expect.poll(() => state.posts.length).toBe(1)
-    expect(state.posts[0]).toEqual({ path: `/admin/match-suggestions/${suggestion.id}/accept`, body: { acknowledgeConflict: true } })
+    expect(state.posts[0]).toEqual({ path: `/admin/match-suggestions/${suggestion.id}/accept`, body: { acknowledgeConflict: true, conflictFingerprint: 'fp-999' } })
     await expect(page.getByRole('status').filter({ hasText: 'Accepted the library match for Arrival' })).toBeVisible()
 })
 

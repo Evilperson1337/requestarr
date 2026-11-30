@@ -218,9 +218,17 @@ func (s *Store) ListUnreadInbox(ctx context.Context, userID string) ([]notificat
 	return items, rows.Err()
 }
 
-// MarkAllInboxRead marks only the caller's own unread in-app entries read.
-func (s *Store) MarkAllInboxRead(ctx context.Context, userID string) (int64, error) {
-	result, err := s.pool.Exec(ctx, `UPDATE notification_deliveries SET read_at=now(),updated_at=now() WHERE user_id=$1 AND channel='in_app' AND read_at IS NULL`, userID)
+// MarkAllInboxRead marks only the caller's own unread in-app entries read. With a non-zero asOf,
+// only entries created at or before it are marked, so an entry that arrived after the caller's
+// listing is not marked unseen.
+func (s *Store) MarkAllInboxRead(ctx context.Context, userID string, asOf time.Time) (int64, error) {
+	query := `UPDATE notification_deliveries SET read_at=now(),updated_at=now() WHERE user_id=$1 AND channel='in_app' AND read_at IS NULL`
+	args := []any{userID}
+	if !asOf.IsZero() {
+		query += ` AND created_at<=$2`
+		args = append(args, asOf)
+	}
+	result, err := s.pool.Exec(ctx, query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("mark all notifications read: %w", err)
 	}

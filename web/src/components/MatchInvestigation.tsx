@@ -43,7 +43,7 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onClose, on
     async function review(decision: 'accept' | 'dismiss') {
         setBusy(true); setReviewError('')
         try {
-            await api<void>(`/admin/match-suggestions/${suggestionId}/${decision}`, { method: 'POST', body: JSON.stringify(decision === 'accept' ? { acknowledgeConflict: acknowledged } : {}) }, csrfToken)
+            await api<void>(`/admin/match-suggestions/${suggestionId}/${decision}`, { method: 'POST', body: JSON.stringify(decision === 'accept' ? { acknowledgeConflict: acknowledged, conflictFingerprint: acknowledged ? evidence?.conflictFingerprint ?? undefined : undefined } : {}) }, csrfToken)
             onReviewed(decision === 'accept' ? `Accepted the library match for ${title}. Availability has been reconciled.` : `Dismissed the library match for ${title}. Availability is unchanged.`)
         } catch (e) {
             onRequestError?.(e)

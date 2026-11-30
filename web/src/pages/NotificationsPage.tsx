@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type Session } from '../api'
 import { EmptyState, Skeleton } from '../components/states/StateViews'
 import { Button } from '../components/ui/Button'
@@ -14,10 +14,13 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
     const [busy, setBusy] = useState(false)
+    // The server time of the latest listing. Mark all read is bounded by it, so an entry that arrives
+    // after the list was shown stays unread.
+    const listedAt = useRef<string | null>(null)
     const load = useCallback((which: Filter) => {
         setItems(null); setError('')
-        return api<{ items: InboxItem[] }>(`/notifications?filter=${which}`, { cache: 'no-store' })
-            .then(result => setItems(result.items))
+        return api<{ items: InboxItem[]; asOf: string }>(`/notifications?filter=${which}`, { cache: 'no-store' })
+            .then(result => { listedAt.current = result.asOf; setItems(result.items) })
             .catch(() => { setItems([]); setError('Could not load notifications') })
     }, [])
     useEffect(() => { void load(filter) }, [filter, load])
@@ -33,7 +36,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     async function markAll() {
         setBusy(true); setError(''); setNotice('')
         try {
-            const result = await api<{ marked: number }>('/notifications/read-all', { method: 'POST' }, session.csrfToken)
+            const result = await api<{ marked: number }>('/notifications/read-all', { method: 'POST', body: JSON.stringify(listedAt.current ? { asOf: listedAt.current } : {}) }, session.csrfToken)
             setNotice(result.marked === 0 ? 'Nothing was unread.' : `${result.marked} marked read.`)
             setItems(current => current && (filter === 'unread' ? [] : current.map(item => ({ ...item, readAt: item.readAt ?? new Date().toISOString() }))))
             onChanged?.()

@@ -82,14 +82,16 @@ func (absentInbox) CountUnreadInbox(context.Context, string) (int, error) { retu
 func (absentInbox) ListUnreadInbox(context.Context, string) ([]notifications.InboxItem, error) {
 	return nil, errAbsent
 }
-func (absentInbox) MarkAllInboxRead(context.Context, string) (int64, error) { return 0, errAbsent }
+func (absentInbox) MarkAllInboxRead(context.Context, string, time.Time) (int64, error) {
+	return 0, errAbsent
+}
 
 type absentMatchReview struct{}
 
 func (absentMatchReview) ListMatchSuggestions(context.Context) ([]domain.MatchSuggestion, error) {
 	return nil, errAbsent
 }
-func (absentMatchReview) ReviewMatchSuggestionWith(context.Context, string, string, string, bool) error {
+func (absentMatchReview) ReviewMatchSuggestionWith(context.Context, string, string, string, string) error {
 	return errAbsent
 }
 func (absentMatchReview) MatchEvidence(context.Context, string) (domain.MatchEvidence, error) {

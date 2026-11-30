@@ -208,10 +208,16 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 			if items == nil {
 				items = []notifications.InboxItem{}
 			}
-			writeJSON(w, 200, map[string]any{"items": items})
+			// asOf is the server time of this listing; read-all sent with it marks only what was listed.
+			writeJSON(w, 200, map[string]any{"items": items, "asOf": time.Now().UTC()})
 		})
 		rt.handle("POST /notifications/read-all", accessSession, func(w http.ResponseWriter, r *http.Request, user auth.User) {
-			marked, err := inbox.MarkAllInboxRead(r.Context(), user.ID)
+			asOf, err := readAllCutoff(r)
+			if err != nil {
+				apierror.Write(w, r, 400, "invalid_json", "invalid JSON body")
+				return
+			}
+			marked, err := inbox.MarkAllInboxRead(r.Context(), user.ID, asOf)
 			if err != nil {
 				apierror.Write(w, r, 500, "notification_update_failed", "could not mark notifications read")
 				return

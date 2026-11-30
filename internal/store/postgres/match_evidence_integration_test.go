@@ -40,7 +40,7 @@ func TestMatchEvidenceAndConflictGateOnAccept(t *testing.T) {
 		t.Fatalf("evidence = %+v, fields = %+v", evidence, evidence.Fields())
 	}
 
-	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", false); !errors.Is(err, domain.ErrStrongIDConflict) {
+	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", ""); !errors.Is(err, domain.ErrStrongIDConflict) {
 		t.Fatalf("unacknowledged accept err = %v, want ErrStrongIDConflict", err)
 	}
 	var pending string
@@ -48,7 +48,18 @@ func TestMatchEvidenceAndConflictGateOnAccept(t *testing.T) {
 		t.Fatalf("a refused accept left status %q, %v; want pending", pending, err)
 	}
 
-	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", true); err != nil {
+	evidence, err = s.MatchEvidence(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fingerprint := domain.ConflictFingerprint(evidence.Fields())
+	if fingerprint == "" {
+		t.Fatal("a strong conflict must have a fingerprint")
+	}
+	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", "stale-fingerprint"); !errors.Is(err, domain.ErrStrongIDConflict) {
+		t.Fatalf("an acknowledgement for other values err = %v, want ErrStrongIDConflict", err)
+	}
+	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", fingerprint); err != nil {
 		t.Fatalf("acknowledged accept: %v", err)
 	}
 	var acknowledged int
@@ -77,7 +88,7 @@ func TestEvidenceIsNotFoundOnceReviewed(t *testing.T) {
 	if _, err := s.MatchEvidence(ctx, id); err != nil {
 		t.Fatalf("a pending current suggestion has evidence: %v", err)
 	}
-	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "dismiss", false); err != nil {
+	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "dismiss", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.MatchEvidence(ctx, id); !errors.Is(err, domain.ErrMatchNotFound) {

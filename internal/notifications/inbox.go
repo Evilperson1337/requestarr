@@ -26,6 +26,7 @@ type InboxRepository interface {
 	CountUnreadInbox(context.Context, string) (int, error)
 	// ListUnreadInbox is the unread entries of one person, newest first, up to the same limit as ListInbox.
 	ListUnreadInbox(context.Context, string) ([]InboxItem, error)
-	// MarkAllInboxRead marks every unread entry of one person read and reports how many changed. A second call changes nothing.
-	MarkAllInboxRead(context.Context, string) (int64, error)
+	// MarkAllInboxRead marks the unread entries of one person read that were created at or before
+	// asOf (every unread entry when asOf is zero), and reports how many changed. A second call changes nothing.
+	MarkAllInboxRead(context.Context, string, time.Time) (int64, error)
 }
