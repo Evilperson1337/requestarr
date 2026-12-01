@@ -14,8 +14,9 @@ const kinds: { name: string; glyph: ReactNode }[] = [
     { name: 'Audiobooks', glyph: <><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6zM12 6v13" /></> },
 ]
 
-export function AuthScreen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function AuthScreen({ children }: { children: ReactNode }) {
     return <div className="authScreen">
+        <div className="authBase" aria-hidden="true" />
         <div className="authArt" aria-hidden="true" />
         <div className="authAmbient" aria-hidden="true" />
         <header className="authBar">
@@ -23,7 +24,7 @@ export function AuthScreen({ children, wide = false }: { children: ReactNode; wi
             <p>A shared media request &amp; availability portal</p>
         </header>
         <main className="authStage">
-            <section className={wide ? 'authGlass wide' : 'authGlass'}>
+            <section className="authGlass">
                 {children}
             </section>
         </main>

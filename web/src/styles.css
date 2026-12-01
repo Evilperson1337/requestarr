@@ -2759,8 +2759,11 @@ textarea {
     display: grid;
     grid-template-rows: auto 1fr;
     background-color: #0c1018;
-    background-image: radial-gradient(ellipse at 6% 80%, #402036 0%, transparent 43%), radial-gradient(ellipse at 94% 22%, #14383f 0%, transparent 43%), radial-gradient(ellipse at 50% 75%, #151b2b 0%, #0d1018 66%);
 }
+
+/* The base tint is fixed to the viewport, like the artwork above it, so it stays still while a short
+   screen scrolls. background-attachment: fixed would not hold on iOS, so this is its own layer. */
+.authBase { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: radial-gradient(ellipse at 6% 80%, #402036 0%, transparent 43%), radial-gradient(ellipse at 94% 22%, #14383f 0%, transparent 43%), radial-gradient(ellipse at 50% 75%, #151b2b 0%, #0d1018 66%); }
 
 /* The approved sign-in backdrop (V3 prototype): two bundled artworks at the edges, faded into the dark centre,
    over an ambient plum and teal light. Decorative only, behind every control. */
@@ -2823,7 +2826,6 @@ textarea {
     box-shadow: 0 28px 90px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .03);
 }
 
-.authGlass.wide { width: min(100%, 480px); }
 
 .authGlass h1 {
     margin: 0;

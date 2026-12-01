@@ -6,7 +6,7 @@ import { followLink } from '../navigation'
 // The local administrator's sign-in (D040). It has its own address, /login, so a broken or
 // missing identity-provider setting can never hide it.
 export function LocalSignInPage({ onSignedIn, heading = 'Administrator sign-in', intro, notice, backToOptions = false, sso }: { onSignedIn: () => void; heading?: string; intro?: string; notice?: ReactNode; backToOptions?: boolean; sso?: string }) {
-    return <AuthScreen wide>
+    return <AuthScreen>
         <h1>{heading}</h1>
         {intro && <p className="authLead">{intro}</p>}
         {notice}
