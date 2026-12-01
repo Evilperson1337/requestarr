@@ -2800,10 +2800,10 @@ textarea {
     position: relative;
     width: min(100%, 480px);
     display: grid;
-    justify-items: stretch;
+    justify-items: center;
     gap: 18px;
     padding: 36px;
-    text-align: left;
+    text-align: center;
     border: 1px solid #45454b;
     border-radius: 16px;
     background: linear-gradient(145deg, #24272e 0%, #191d24 55%, #1b1e24 100%);
@@ -2891,16 +2891,21 @@ textarea {
 
 .authSso { min-width: min(100%, 320px); min-height: 52px; font-size: 1rem; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(213 180 131 / .55); }
 
-.authOr { display: flex; align-items: center; gap: 14px; margin: 0; color: var(--muted); font-size: .8rem; }
-.authOr::before, .authOr::after { content: ''; flex: 1; height: 1px; background: #393d45; }
+.authOr { margin: 0; color: var(--muted); font-size: 1rem; }
 
 .authDisclosure {
     width: 100%;
-    border: 1px solid #393d45;
-    border-radius: 7px;
-    background: none;
+    border-radius: 8px;
+    background: var(--ra-surface-raised);
     text-align: left;
 }
+
+/* The single sign-on card (signin-v3): left-aligned, with rules either side of "or" and an outlined disclosure. */
+.authGlass.authGlassStart { justify-items: stretch; text-align: left; }
+.authGlassStart .authKinds { justify-content: flex-start; }
+.authGlassStart .authOr { display: flex; align-items: center; gap: 14px; font-size: .8rem; }
+.authGlassStart .authOr::before, .authGlassStart .authOr::after { content: ''; flex: 1; height: 1px; background: #393d45; }
+.authGlassStart .authDisclosure { border: 1px solid #393d45; border-radius: 7px; background: none; }
 
 .authDisclosureHead {
     display: flex;

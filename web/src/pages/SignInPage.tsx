@@ -26,7 +26,7 @@ export function SignInPage({ path, onSignedIn, error }: { path: string; onSigned
     // The local form has its own address and never waits for the options.
     if (path === '/login') return <LocalSignInPage onSignedIn={onSignedIn} backToOptions={oidc} sso={oidc ? provider : undefined} />
     if (options === undefined) return <main className="shell narrowShell" aria-busy="true"><p role="status">Loading sign-in options…</p></main>
-    if (oidc) return <AuthScreen>
+    if (oidc) return <AuthScreen start>
         <p className="authEyebrow">Your shared media library</p>
         <h1>Sign in to Requestarr</h1>
         <p className="authLead">{about}</p>

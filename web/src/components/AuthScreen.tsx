@@ -13,7 +13,8 @@ const kinds: { name: string; glyph: ReactNode }[] = [
     { name: 'Audiobooks', glyph: <><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6zM12 6v13" /></> },
 ]
 
-export function AuthScreen({ children }: { children: ReactNode }) {
+// start: the single sign-on card, which is left-aligned as in signin-v3. The other signed-out cards stay centred.
+export function AuthScreen({ children, start = false }: { children: ReactNode; start?: boolean }) {
     return <div className="authScreen">
         <div className="authBase" aria-hidden="true" />
         <div className="authArt" aria-hidden="true" />
@@ -22,7 +23,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
             <span className="authWordmark"><span className="authMark" aria-hidden="true">R</span><span>Request<span>arr</span></span></span>
         </header>
         <main className="authStage">
-            <section className="authGlass">
+            <section className={start ? 'authGlass authGlassStart' : 'authGlass'}>
                 {children}
             </section>
         </main>
