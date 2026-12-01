@@ -1,15 +1,24 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api, ApiError, type MatchSuggestion } from '../api'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { api, type MatchSuggestion } from '../api'
+import { EmptyState } from './states/StateViews'
 import { MatchInvestigation } from './MatchInvestigation'
 import { SettingsSection } from './SettingsSection'
 
+const mediaLabels: Record<string, string> = { movie: 'Movie', tv: 'TV show', album: 'Album', song: 'Song', game: 'Game', audiobook: 'Audiobook' }
+const mediaName = (type: string) => mediaLabels[type] ?? type
+
+// The suggested-matches queue (ticket 13, matches-v4): a searchable list on the left and the selected
+// match's review on the right. Phones stack the review under the list. Nothing is reviewed from the list itself.
 export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: string; onRequestError?: (error: unknown) => void }) {
     const [items, setItems] = useState<MatchSuggestion[]>([])
     const [loading, setLoading] = useState(true)
-    const [reviewing, setReviewing] = useState('')
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
-    const [investigating, setInvestigating] = useState<MatchSuggestion | null>(null)
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    const [query, setQuery] = useState('')
+    const [mediaFilter, setMediaFilter] = useState('')
+    const searchId = useId()
+    const mediaId = useId()
     const load = useCallback(async (signal?: AbortSignal) => {
         setLoading(true)
         try {
@@ -27,39 +36,55 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         return () => controller.abort()
     }, [load])
 
-    async function review(item: MatchSuggestion, decision: 'accept' | 'dismiss') {
-        setReviewing(item.id); setError(''); setNotice('')
-        try {
-            await api<void>(`/admin/match-suggestions/${item.id}/${decision}`, { method: 'POST' }, csrfToken)
-            setItems(current => current.filter(candidate => candidate.id !== item.id))
-            setNotice(decision === 'accept' ? `Accepted the library match for ${item.catalogTitle}. Availability has been reconciled.` : `Dismissed the library match for ${item.catalogTitle}. Availability is unchanged.`)
-            await load()
-        } catch (e) {
-            onRequestError?.(e)
-            setError(e instanceof Error ? e.message : 'Could not review suggested match')
-            if (e instanceof ApiError && (e.code === 'suggestion_stale' || e.code === 'suggestion_already_reviewed' || e.code === 'suggestion_not_found')) await load()
-        } finally { setReviewing('') }
+    const mediaTypes = useMemo(() => [...new Set(items.map(item => item.mediaType).filter(Boolean))], [items])
+    const visible = useMemo(() => {
+        const q = query.trim().toLowerCase()
+        return items.filter(item => (!mediaFilter || item.mediaType === mediaFilter) && (!q || `${item.catalogTitle} ${item.inventoryTitle}`.toLowerCase().includes(q)))
+    }, [items, query, mediaFilter])
+    // The selection is the chosen item when it is still shown, otherwise the first shown item.
+    const selected = visible.find(item => item.id === selectedId) ?? visible[0] ?? null
+
+    // Moves to the next shown suggestion after the given one (or the previous, at the end), so a queue is worked top to bottom.
+    function selectAfter(id: string, nextItems: MatchSuggestion[]) {
+        const shown = nextItems.filter(item => (!mediaFilter || item.mediaType === mediaFilter) && (!query.trim() || `${item.catalogTitle} ${item.inventoryTitle}`.toLowerCase().includes(query.trim().toLowerCase())))
+        const at = shown.findIndex(item => item.id === id)
+        setSelectedId(shown[at + 1]?.id ?? shown[at - 1]?.id ?? null)
     }
 
-    return <SettingsSection headingId="match-review-heading" title="Suggested matches" description="These title/year candidates are not availability evidence. Accept only when the catalog item and library item are the same. Accepting records library evidence and may notify subscribers; dismissing leaves availability unchanged and will not reopen this candidate.">
-        <button className="button secondary" disabled={loading || !!reviewing} onClick={() => { setError(''); void load() }}>Refresh suggestions</button>
+    return <SettingsSection wide headingId="match-review-heading" title="Suggested matches" description="These title/year candidates are not availability evidence. Accept only when the catalog item and library item are the same. Accepting records library evidence and may notify subscribers; dismissing leaves availability unchanged and will not reopen this candidate.">
+        <button className="button secondary" disabled={loading} onClick={() => { setError(''); void load() }}>Refresh suggestions</button>
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
-        {investigating && <MatchInvestigation suggestionId={investigating.id} title={investigating.catalogTitle} csrfToken={csrfToken} onRequestError={onRequestError}
-            onClose={() => setInvestigating(null)}
-            onReviewed={message => { setInvestigating(null); setNotice(message); setItems(current => current.filter(candidate => candidate.id !== investigating.id)); void load() }} />}
-        {loading && <p role="status">Loading suggested matches…</p>}
+        {loading && items.length === 0 && <p role="status">Loading suggested matches…</p>}
         {!loading && !error && items.length === 0 && <p>No pending suggested matches.</p>}
-        <div aria-busy={loading || !!reviewing} className="table-wrap">
-            {items.length > 0 && <table className="matchTable"><caption>Up to 100 current candidates, oldest first. Refresh after reviewing to see more.</caption>
-                <thead><tr><th scope="col">Catalog item</th><th scope="col">Library item</th><th scope="col">Why suggested</th><th scope="col">Review</th></tr></thead>
-                <tbody>{items.map(item => <tr key={item.id}>
-                    <td className="matchCatalogCell">{item.catalogTitle}<br /><small>{item.mediaType} · {item.catalogYear || 'Year unknown'}</small></td>
-                    <td className="matchLibraryCell">{item.inventoryTitle}<br /><small>{item.sourceName} · {item.inventoryYear || 'Year unknown'}<br />Library ID: {item.sourceItemId}{item.platformKey && <><br />Platform: {item.platformKey}</>}<br />Observed: {new Date(item.observedAt).toLocaleString()}</small></td>
-                    <td className="matchReasonCell"><strong>{item.confidence === 'title_year' ? 'Title and year' : 'Title only · lower confidence'}</strong><br />{item.reason}</td>
-                    <td className="matchReviewCell"><div className="matchActions"><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Investigate match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setInvestigating(item)}>Investigate</button><button className="button" disabled={loading || !!reviewing} aria-label={`Accept match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'accept')}>Accept match</button><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Dismiss match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'dismiss')}>Dismiss</button></div>{reviewing === item.id && <p role="status">Saving review…</p>}</td>
-                </tr>)}</tbody>
-            </table>}
-        </div>
+        {items.length > 0 && <div className="matchSplit">
+            <div className="matchQueue">
+                <div className="matchQueueTools">
+                    <label htmlFor={searchId}>Search suggestions</label>
+                    <input id={searchId} type="search" placeholder="Search titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
+                    <label htmlFor={mediaId}>Media type</label>
+                    <select id={mediaId} value={mediaFilter} onChange={event => setMediaFilter(event.target.value)}>
+                        <option value="">All media types</option>
+                        {mediaTypes.map(type => <option key={type} value={type}>{mediaName(type)}</option>)}
+                    </select>
+                </div>
+                <p role="status" className="fieldHelp">{visible.length} pending {visible.length === 1 ? 'match' : 'matches'}</p>
+                {visible.length === 0 && <EmptyState title="No suggestions match that search." compact />}
+                <ul className="matchQueueList" aria-label="Pending matches">{visible.map(item => <li key={item.id}>
+                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>
+                        <strong>{item.catalogTitle}</strong>
+                        <span>{mediaName(item.mediaType)} · {item.sourceName}</span>
+                        {item.confidence === 'title_only' && <span className="matchFlag">Title only</span>}
+                    </button>
+                </li>)}</ul>
+            </div>
+            <div className="matchDetail" aria-busy={loading}>
+                {selected
+                    ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={onRequestError}
+                        onReviewLater={() => selectAfter(selected.id, items)}
+                        onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
+                    : <EmptyState title="Choose a match to review." compact />}
+            </div>
+        </div>}
     </SettingsSection>
 }

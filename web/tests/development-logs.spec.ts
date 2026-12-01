@@ -60,6 +60,7 @@ for (const status of [401, 403]) {
                 if (path === 'users') return route.fulfill({ json: { users: [{ id: 'other', displayName: 'Other user', role: 'viewer', roleChoices: ['viewer', 'requester'] }] } })
                 if (path === 'match-suggestions' && fail) return denied()
                 if (path === 'match-suggestions') return route.fulfill({ json: { items: [{ id: 'candidate', catalogTitle: 'Test movie', sourceName: 'Test library', confidence: 'title_year' }] } })
+                if (path === 'match-suggestions/candidate' && route.request().method() === 'GET') return route.fulfill({ json: { suggestion: { id: 'candidate', status: 'pending', confidence: 'title_year', reason: 'Title and year match', observedAt: '2026-11-01T00:00:00Z' }, catalog: { id: 'c', mediaType: 'movie', title: 'Test movie', year: 2001, provider: 'tmdb', providerId: '1', externalUrl: null, artwork: null }, library: { id: 'l', title: 'Test movie', year: 2001, platformKey: '', sourceName: 'Test library', sourceKind: 'plex', sourceItemId: 'x', externalUrl: null, externalIds: {}, artwork: null, provenance: { firstSeenAt: '2026-11-01T00:00:00Z', lastSeenAt: '2026-11-01T00:00:00Z' } }, comparisons: [], strongIdConflict: false, conflictFingerprint: null, affectedRequests: [] } })
                 if (path === 'match-suggestions/candidate/accept') return denied()
                 if (path === 'secrets/tmdb_read_token') return denied()
                 if (path === 'secrets') {
@@ -82,7 +83,7 @@ for (const status of [401, 403]) {
                 await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
             }
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh suggestions' }).click() }
-            if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Accept match for Test movie from Test library' }).click() }
+            if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
             if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Integrations'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }
             if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear stored value', exact: true }).click() }
             if (action === 'secret') {

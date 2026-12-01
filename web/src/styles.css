@@ -3062,12 +3062,10 @@ textarea {
 .matchArt { width: 100%; max-width: 200px; border-radius: 10px; object-fit: cover; background: var(--ground); }
 .matchArt.poster { aspect-ratio: 2 / 3; }
 .matchArt.square { aspect-ratio: 1; }
-.matchArtEmpty { display: grid; place-items: center; aspect-ratio: 2 / 3; color: var(--muted); border: 1px dashed var(--border); }
+.matchArtEmpty { display: grid; place-items: center; width: 100%; max-width: 200px; aspect-ratio: 2 / 3; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; }
 .matchArtEmpty.square { aspect-ratio: 1; }
 .matchFilter { margin: 12px 0; }
 
-/* The investigation is taller than a laptop screen; it scrolls inside itself so Accept and Review later stay reachable. */
-.dialog.matchDialog { max-height: 90dvh; overflow: auto; }
 
 /* Users tab filters are touch targets too (ticket 11, users-v3 search and role filter). */
 .settingPanel .row input, .settingPanel .row select { min-height: 44px; }
@@ -3150,24 +3148,26 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 }
 .issueGone { margin-left: 8px; }
 
-/* Matches queue: review actions sit in one wrapping row; on phones each suggestion is a card (catalog, library, reason, then actions). */
-/* Desktop: the three review actions are one aligned column of equal width. */
-.matchActions { display: flex; flex-direction: column; gap: 6px; }
-.matchActions .button { width: 100%; justify-content: center; }
-@media (max-width: 720px) {
-    .matchTable { min-width: 0; width: 100%; display: block; }
-    .matchTable > caption { display: block; text-align: left; }
-    .matchActions { flex-direction: row; flex-wrap: wrap; }
-    .matchActions .button { width: auto; }
-    .matchTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    .matchTable tbody, .matchTable tbody > tr { display: block; }
-    .matchTable tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-    .matchTable > tbody > tr > td { padding: 0; border: 0; }
-    .matchTable > tbody > tr > td:nth-child(1) { grid-row: 1; }
-    .matchTable > tbody > tr > td:nth-child(2) { grid-row: 2; }
-    .matchTable > tbody > tr > td:nth-child(3) { grid-row: 3; }
-    .matchTable > tbody > tr > td:nth-child(4) { grid-row: 4; }
+/* Suggested matches (ticket 13, matches-v4): a searchable queue beside the review of the selected match.
+   Below 900px the review stacks under the queue. The review footer keeps Review later, Not a match and Confirm match. */
+.matchSplit { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
+.matchQueue { display: grid; gap: 8px; min-width: 0; }
+.matchQueueTools { display: grid; gap: 6px; }
+.matchQueueList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 70vh; overflow-y: auto; }
+.matchQueueItem { width: 100%; min-height: 44px; display: grid; gap: 2px; text-align: left; padding: 10px 12px; font: inherit; color: var(--text); background: none; border: 1px solid var(--rule); border-radius: var(--ra-radius-control); cursor: pointer; }
+.matchQueueItem span { color: var(--faint); font-size: 13px; }
+.matchQueueItem[aria-pressed="true"] { border-color: var(--accent); background: rgb(213 180 131 / .12); }
+.matchFlag { color: var(--accent); font-weight: 600; }
+.matchDetail { min-width: 0; }
+.matchPane { display: grid; gap: 16px; min-width: 0; }
+.matchPane h2 { margin: 0; }
+.matchFooter { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.matchFooter .button { min-height: 44px; }
+@media (max-width: 900px) {
+    .matchSplit { grid-template-columns: minmax(0, 1fr); }
+    .matchQueueList { max-height: none; }
 }
-.matchTable > tbody > tr > td { vertical-align: top; }
-.matchCatalogCell, .matchLibraryCell, .matchReasonCell, .matchReviewCell { min-width: 0; }
-.matchLibraryCell small, .matchCatalogCell small { overflow-wrap: anywhere; }
+
+/* A wide settings section: the name sits above a panel that spans the content column. */
+.setting.settingWide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.settingWide .settingLabel { max-width: 70ch; }

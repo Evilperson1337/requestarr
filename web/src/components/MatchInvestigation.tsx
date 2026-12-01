@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react'
 import { api, ApiError, type MatchArtwork, type MatchEvidence } from '../api'
 import { EmptyState, Skeleton } from './states/StateViews'
 import { Button } from './ui/Button'
-import { Dialog } from './ui/Dialog'
 import { Notice } from './ui/Notice'
 
 const statusText: Record<MatchEvidence['comparisons'][number]['status'], string> = {
@@ -18,10 +17,11 @@ function Artwork({ art, title }: { art: MatchArtwork; title: string }) {
     return <img className={`matchArt ${art.kind === 'square' ? 'square' : 'poster'}`} src={art.url} alt={`Artwork for ${title}`} />
 }
 
-// The investigation of one suggested match (ticket 13). Accept needs a conflict acknowledgement when
-// the stable identifiers disagree; Review later closes the panel and changes nothing.
-export function MatchInvestigation({ suggestionId, title, csrfToken, onClose, onReviewed, onRequestError }: {
-    suggestionId: string; title: string; csrfToken: string; onClose: () => void; onReviewed: (message: string) => void; onRequestError?: (error: unknown) => void
+// The review of one suggested match (ticket 13, matches-v4), shown beside the queue. Confirm needs a
+// conflict acknowledgement when the stable identifiers disagree. Review later moves on and changes nothing.
+export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestError, onReviewed, onReviewLater }: {
+    suggestionId: string; title: string; csrfToken: string; onRequestError?: (error: unknown) => void
+    onReviewed: (message: string) => void; onReviewLater: () => void
 }) {
     const [evidence, setEvidence] = useState<MatchEvidence | null>(null)
     const [error, setError] = useState<unknown>(null)
@@ -53,25 +53,27 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onClose, on
 
     if (error) {
         const gone = error instanceof ApiError && error.status === 404
-        return <Dialog labelledBy={headingId} size="compact" onClose={onClose}>
+        return <section className="matchPane" aria-labelledby={headingId}>
             <h2 id={headingId}>{gone ? 'This match is no longer current' : 'The match could not be loaded'}</h2>
             <EmptyState title={gone ? 'Refresh the list to see the current matches.' : 'Try again in a moment.'} />
-            <div className="draftActions"><Button variant="secondary" onClick={onClose}>Close</Button></div>
-        </Dialog>
+            <div className="matchFooter"><Button variant="quiet" onClick={onReviewLater}>Review later</Button></div>
+        </section>
     }
-    if (!evidence) return <Dialog labelledBy={headingId} size="media" onClose={onClose}>
-        <h2 id={headingId}>Investigate match</h2>
+    if (!evidence) return <section className="matchPane" aria-labelledby={headingId}>
+        <h2 id={headingId}>Review match</h2>
         <Skeleton label="Loading the match evidence" />
-    </Dialog>
+    </section>
 
     const shown = evidence.comparisons.filter(c => !differencesOnly || c.status !== 'match')
     const conflict = evidence.strongIdConflict
-    const canAccept = !busy && (!conflict || acknowledged)
-    return <Dialog labelledBy={headingId} size="media" className="matchDialog" onClose={onClose}>
-        <h2 id={headingId}>Investigate match: {evidence.catalog.title}</h2>
-        <p className="fieldHelp">{evidence.suggestion.confidence === 'title_year' ? 'Title and year match' : 'Title matches; year is missing on one side'}. {evidence.suggestion.reason}</p>
+    const canConfirm = !busy && (!conflict || acknowledged)
+    return <section className="matchPane" aria-labelledby={headingId}>
+        <h2 id={headingId}>Review match: {evidence.catalog.title}</h2>
+        {evidence.suggestion.confidence === 'title_only'
+            ? <Notice tone="warning" title="Title only suggestion"><p>This suggestion is not verified availability evidence.</p></Notice>
+            : <p className="fieldHelp">{evidence.suggestion.reason}</p>}
         {conflict && <Notice tone="error" role="alert" title="The stable identifiers disagree">
-            <p>Accepting would link two different titles unless you have checked that they are the same.</p>
+            <p>Confirming would link two different titles unless you have checked that they are the same.</p>
             <label className="check" htmlFor={ackId}><input id={ackId} type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /> I have checked the identifiers and this is the same title</label>
         </Notice>}
         <div className="matchColumns">
@@ -108,10 +110,10 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onClose, on
             {evidence.affectedRequests.length === 0 ? <p className="fieldHelp">No request is made for this catalog item.</p> : <ul>{evidence.affectedRequests.map(r => <li key={r.id}>Request {r.id.slice(0, 8)}: {r.status}</li>)}</ul>}
         </section>
         {reviewError && <p role="alert" className="error">{reviewError}</p>}
-        <div className="draftActions">
-            <Button onClick={() => void review('accept')} disabled={!canAccept}>Accept match</Button>
-            <Button variant="secondary" onClick={() => void review('dismiss')} disabled={busy}>Dismiss match</Button>
-            <Button variant="quiet" onClick={onClose} disabled={busy}>Review later</Button>
+        <div className="matchFooter">
+            <Button variant="quiet" onClick={onReviewLater} disabled={busy}>Review later</Button>
+            <Button variant="secondary" onClick={() => void review('dismiss')} disabled={busy}>Not a match</Button>
+            <Button onClick={() => void review('accept')} disabled={!canConfirm}>Confirm match</Button>
         </div>
-    </Dialog>
+    </section>
 }
