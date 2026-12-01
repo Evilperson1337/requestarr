@@ -69,3 +69,27 @@ test('Library preferences from the account menu opens the Library', async ({ pag
     await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Library preferences' })).toHaveCount(0)
 })
+
+// A dialog is never covered by the app header, and its close button sits inside the dialog, at phone and desktop width.
+for (const [name, size] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1440, height: 900 }]] as const) {
+    test(`the account dialog's title and close button are reachable at ${name} width`, async ({ page }) => {
+        await page.setViewportSize(size)
+        await open(page, 'requester')
+        await page.getByRole('button', { name: 'Alex Morgan' }).first().click()
+        const dialog = await openDialog(page)
+        const close = dialog.getByRole('button', { name: 'Close', exact: true })
+        const box = await close.boundingBox()
+        const dialogBox = await dialog.boundingBox()
+        expect(box && dialogBox).toBeTruthy()
+        // The close button sits inside the dialog's top right corner.
+        expect(box!.x + box!.width).toBeLessThanOrEqual(dialogBox!.x + dialogBox!.width + 1)
+        expect(box!.y).toBeGreaterThanOrEqual(dialogBox!.y - 1)
+        // Whatever is at the close button's centre is the close button, not the app header or the page.
+        const hit = await page.evaluate(({ x, y }) => {
+            const el = document.elementFromPoint(x, y)
+            return el?.closest('button')?.getAttribute('aria-label') ?? el?.tagName ?? ''
+        }, { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 })
+        expect(hit).toBe('Close')
+        await expect(dialog.getByRole('heading', { name: 'My account' })).toBeVisible()
+    })
+}

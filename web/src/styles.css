@@ -1118,7 +1118,8 @@ p {
 .overlay {
     position: fixed;
     inset: 0;
-    z-index: 5;
+    /* Above the phone and tablet top bar (z-index 20) and the account popover (30), so a dialog is never covered. */
+    z-index: 50;
     display: grid;
     place-items: center;
     padding: 20px;
@@ -2965,7 +2966,7 @@ textarea {
 }
 
 /* The shared dialog has a surface of its own. Dialogs with a legacy modal class keep theirs. */
-.dialog { color-scheme: dark; background: var(--surface); color: var(--text); }
+.dialog { position: relative; color-scheme: dark; background: var(--surface); color: var(--text); }
 .dialog:not(.libModal):not(.movieModal):not(.modal) { padding: 24px; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
 
 /* Dialog sizes (ticket 01, D045): 640px compact, 940px media; full screen under 600px. */
