@@ -3,29 +3,75 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/evilperson1337/requestarr/internal/domain"
 	"github.com/evilperson1337/requestarr/internal/notifications"
 	"github.com/jackc/pgx/v5"
 )
 
-func (s *Store) ListInbox(ctx context.Context, userID string) ([]notifications.InboxItem, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id::text,title,body,link,created_at,read_at FROM notification_deliveries WHERE user_id=$1 AND channel='in_app' ORDER BY created_at DESC,id LIMIT 100`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("query notification inbox: %w", err)
+// inboxColumns and inboxFrom read a notice with the category its event key names and the cover of the
+// item it is about: a request becoming available has its catalog cover, and a report or its comment has
+// the library item's cover. A notice with no such item has no artwork.
+const inboxColumns = `d.id::text,d.title,d.body,d.link,COALESCE(d.event_key,''),d.created_at,d.read_at,
+	CASE WHEN d.event_key LIKE 'request.available:%' THEN COALESCE(cc.artwork_url,'')
+	     WHEN d.event_key LIKE 'issue.%' AND ii.artwork_ref<>'' THEN '/api/v1/library/items/'||ii.id::text||'/artwork'
+	     ELSE '' END,
+	CASE WHEN d.event_key LIKE 'request.available:%' THEN COALESCE(cc.artwork_kind,'poster')
+	     WHEN d.event_key LIKE 'issue.%' AND ii.id IS NOT NULL THEN (CASE WHEN ii.media_type IN ('album','audiobook') THEN 'square' ELSE 'poster' END)
+	     ELSE '' END`
+
+const inboxFrom = ` FROM notification_deliveries d
+	LEFT JOIN requests rq ON d.event_key LIKE 'request.available:%' AND rq.id::text = substr(d.event_key, 19)
+	LEFT JOIN catalog_items cc ON cc.id = rq.catalog_item_id
+	LEFT JOIN issue_events ie ON d.event_key LIKE 'issue.%' AND ie.id::text = substr(d.event_key, strpos(d.event_key, ':') + 1)
+	LEFT JOIN issues iss ON iss.id = ie.issue_id
+	LEFT JOIN inventory_items ii ON ii.id = iss.inventory_item_id`
+
+// inboxArtwork passes a stored cover through only when it is an application path or a safe https address.
+func inboxArtwork(raw, kind string) *notifications.InboxArtwork {
+	if raw == "" {
+		return nil
 	}
+	url := raw
+	if !strings.HasPrefix(raw, "/api/v1/") {
+		url = domain.SafeWebURL(raw)
+	}
+	if url == "" {
+		return nil
+	}
+	if kind != "square" {
+		kind = "poster"
+	}
+	return &notifications.InboxArtwork{URL: url, Kind: kind}
+}
+
+// scanInbox reads the rows of inboxColumns, closing them.
+func scanInbox(rows pgx.Rows) ([]notifications.InboxItem, error) {
 	defer rows.Close()
 	items := make([]notifications.InboxItem, 0)
 	for rows.Next() {
 		var item notifications.InboxItem
 		var readAt *time.Time
-		if err := rows.Scan(&item.ID, &item.Title, &item.Body, &item.Link, &item.CreatedAt, &readAt); err != nil {
-			return nil, fmt.Errorf("scan notification inbox: %w", err)
+		var eventKey, artURL, artKind string
+		if err := rows.Scan(&item.ID, &item.Title, &item.Body, &item.Link, &eventKey, &item.CreatedAt, &readAt, &artURL, &artKind); err != nil {
+			return nil, fmt.Errorf("scan notification: %w", err)
 		}
 		item.ReadAt = readAt
+		item.Category = notifications.CategoryFor(eventKey)
+		item.Artwork = inboxArtwork(artURL, artKind)
 		items = append(items, item)
 	}
 	return items, rows.Err()
+}
+
+func (s *Store) ListInbox(ctx context.Context, userID string) ([]notifications.InboxItem, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+inboxColumns+inboxFrom+` WHERE d.user_id=$1 AND d.channel='in_app' ORDER BY d.created_at DESC,d.id LIMIT 100`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("query notification inbox: %w", err)
+	}
+	return scanInbox(rows)
 }
 
 func (s *Store) CountUnreadInbox(ctx context.Context, userID string) (int, error) {
@@ -200,22 +246,11 @@ func (s *Store) CompleteAppriseDelivery(ctx context.Context, id string, success 
 
 // ListUnreadInbox lists one person's unread in-app entries, newest first, up to 100.
 func (s *Store) ListUnreadInbox(ctx context.Context, userID string) ([]notifications.InboxItem, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id::text,title,body,link,created_at,read_at FROM notification_deliveries WHERE user_id=$1 AND channel='in_app' AND read_at IS NULL ORDER BY created_at DESC,id LIMIT 100`, userID)
+	rows, err := s.pool.Query(ctx, `SELECT `+inboxColumns+inboxFrom+` WHERE d.user_id=$1 AND d.channel='in_app' AND d.read_at IS NULL ORDER BY d.created_at DESC,d.id LIMIT 100`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("query unread notification inbox: %w", err)
 	}
-	defer rows.Close()
-	items := make([]notifications.InboxItem, 0)
-	for rows.Next() {
-		var item notifications.InboxItem
-		var readAt *time.Time
-		if err := rows.Scan(&item.ID, &item.Title, &item.Body, &item.Link, &item.CreatedAt, &readAt); err != nil {
-			return nil, fmt.Errorf("scan unread notification: %w", err)
-		}
-		item.ReadAt = readAt
-		items = append(items, item)
-	}
-	return items, rows.Err()
+	return scanInbox(rows)
 }
 
 // MarkAllInboxRead marks only the caller's own unread in-app entries read. With a non-zero asOf,

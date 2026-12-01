@@ -2595,11 +2595,23 @@ components:
     Notification:
       type: object
       additionalProperties: false
-      required: [id, title, body, link, createdAt, readAt]
+      required: [id, title, body, link, category, artwork, createdAt, readAt]
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
         body: { type: string }
         link: { type: [string, 'null'], description: "An application path to open for this notice, such as /settings?tab=users" }
+        category:
+          type: string
+          enum: [availability, requests, issues, other]
+          description: "What the notice is about, from the event that made it: a request becoming available is availability, other request events are requests, reports and their comments are issues, everything else is other"
+        artwork:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [url, kind]
+          description: "Cover art of the item the notice is about, when one is stored and safe to show; null otherwise"
+          properties:
+            url: { type: string, description: "An application path for library artwork, or an https address for catalog artwork" }
+            kind: { type: string, enum: [poster, square] }
         createdAt: { type: string, format: date-time }
         readAt: { type: [string, 'null'], format: date-time }
