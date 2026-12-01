@@ -2532,6 +2532,7 @@ components:
             providerId: { type: string }
             externalUrl: { type: [string, 'null'], description: https only; null when not stored safely }
             artwork: { $ref: '#/components/schemas/MatchArtwork' }
+            synopsis: { type: [string, 'null'], description: The description the metadata provider stored; null when none is stored }
         library:
           type: object
           required: [id, title, year, platformKey, sourceName, sourceKind, sourceItemId, externalUrl, externalIds, artwork, provenance]
@@ -2546,6 +2547,7 @@ components:
             externalUrl: { type: [string, 'null'] }
             externalIds: { type: object, additionalProperties: { type: string } }
             artwork: { $ref: '#/components/schemas/MatchArtwork' }
+            synopsis: { type: [string, 'null'], description: The description the library reported; null when none is stored }
             provenance:
               type: object
               required: [firstSeenAt, lastSeenAt]

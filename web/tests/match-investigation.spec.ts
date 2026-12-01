@@ -7,11 +7,11 @@ import { capabilitiesFor } from './capabilities'
 
 const suggestion = { id: '11111111-1111-4111-8111-111111111111', catalogItemId: '22222222-2222-4222-8222-222222222222', catalogTitle: 'Arrival', catalogYear: 2016, inventoryTitle: 'Arrival', inventoryYear: 2016, mediaType: 'movie', platformKey: 'pc', sourceName: 'Plex', sourceItemId: 'rating-1', confidence: 'title_year', reason: 'Normalized title and year match.', observedAt: '2026-11-01T10:00:00Z' }
 
-function evidence(tmdbLibrary: string, conflict: boolean) {
+function evidence(tmdbLibrary: string, conflict: boolean, synopses: { catalog: string | null; library: string | null } = { catalog: null, library: null }) {
     return {
         suggestion: { id: suggestion.id, status: 'pending', confidence: 'title_year', reason: suggestion.reason, observedAt: suggestion.observedAt },
-        catalog: { id: suggestion.catalogItemId, mediaType: 'movie', title: 'Arrival', year: 2016, provider: 'tmdb', providerId: '329865', externalUrl: null, artwork: null },
-        library: { id: '33333333-3333-4333-8333-333333333333', title: 'Arrival', year: 2016, platformKey: 'pc', sourceName: 'Plex', sourceKind: 'plex', sourceItemId: 'rating-1', externalUrl: 'https://plex.example/web#!/1', externalIds: { tmdb: tmdbLibrary }, artwork: null, provenance: { firstSeenAt: '2026-10-01T00:00:00Z', lastSeenAt: '2026-11-01T00:00:00Z' } },
+        catalog: { id: suggestion.catalogItemId, mediaType: 'movie', title: 'Arrival', year: 2016, provider: 'tmdb', providerId: '329865', externalUrl: null, artwork: null, synopsis: synopses.catalog },
+        library: { id: '33333333-3333-4333-8333-333333333333', title: 'Arrival', year: 2016, platformKey: 'pc', sourceName: 'Plex', sourceKind: 'plex', sourceItemId: 'rating-1', externalUrl: 'https://plex.example/web#!/1', externalIds: { tmdb: tmdbLibrary }, artwork: null, synopsis: synopses.library, provenance: { firstSeenAt: '2026-10-01T00:00:00Z', lastSeenAt: '2026-11-01T00:00:00Z' } },
         comparisons: [
             { field: 'title', catalogValue: 'Arrival', libraryValue: 'Arrival', status: 'match' },
             { field: 'year', catalogValue: '2016', libraryValue: '2016', status: 'match' },
@@ -24,14 +24,14 @@ function evidence(tmdbLibrary: string, conflict: boolean) {
     }
 }
 
-async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; evidenceStatus?: number }) {
+async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; evidenceStatus?: number; synopses?: { catalog: string | null; library: string | null } }) {
     const state = { posts: [] as { path: string; body: unknown }[] }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
         if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
         if (path === `/admin/match-suggestions/${suggestion.id}` && request.method() === 'GET') {
             if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone' } } })
-            return route.fulfill({ json: evidence(opts.tmdbLibrary, opts.conflict) })
+            return route.fulfill({ json: evidence(opts.tmdbLibrary, opts.conflict, opts.synopses) })
         }
         if (path.startsWith('/admin/match-suggestions/') && request.method() === 'POST') {
             state.posts.push({ path, body: request.postDataJSON() ?? null })
@@ -144,4 +144,12 @@ test('the records have open, details and copy controls that match what is stored
     await expect(review.locator('dl.recordDetails').first()).toContainText('329865')
     await review.getByRole('button', { name: 'Copy ID' }).click()
     await expect(review.getByRole('status').filter({ hasText: 'Copied.' })).toBeVisible()
+})
+
+test('the synopsis comparison shows each stored description, or Not stored', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false, synopses: { catalog: 'A linguist is recruited by the military.', library: null } })
+    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    const section = page.getByRole('region', { name: 'Synopsis comparison' })
+    await expect(section.getByText('A linguist is recruited by the military.')).toBeVisible()
+    await expect(section.getByText('Not stored')).toBeVisible()
 })

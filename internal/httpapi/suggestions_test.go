@@ -134,3 +134,26 @@ func TestSuggestionRoutesReturnSafeActionableErrors(t *testing.T) {
 		})
 	}
 }
+
+// The synopses are the stored descriptions, and null when none is stored (never an invented text).
+func TestEvidenceBodyCarriesStoredSynopses(t *testing.T) {
+	stored := toEvidenceBody(domain.MatchEvidence{CatalogSynopsis: "A linguist is recruited.", LibrarySynopsis: "Aliens land."})
+	if stored.Catalog.Synopsis == nil || *stored.Catalog.Synopsis != "A linguist is recruited." {
+		t.Fatalf("catalog synopsis = %v", stored.Catalog.Synopsis)
+	}
+	if stored.Library.Synopsis == nil || *stored.Library.Synopsis != "Aliens land." {
+		t.Fatalf("library synopsis = %v", stored.Library.Synopsis)
+	}
+
+	none := toEvidenceBody(domain.MatchEvidence{})
+	if none.Catalog.Synopsis != nil || none.Library.Synopsis != nil {
+		t.Fatalf("missing synopses must be null: %+v / %+v", none.Catalog.Synopsis, none.Library.Synopsis)
+	}
+	raw, err := json.Marshal(none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"synopsis":null`) {
+		t.Fatalf("wire form must carry synopsis as null: %s", raw)
+	}
+}

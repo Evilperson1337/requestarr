@@ -41,8 +41,8 @@ export type MatchEvidence = {
     suggestion: { id: string; status: string; confidence: 'title_year' | 'title_only'; reason: string; observedAt: string }
     // Null when the identifiers agree. An accept acknowledgement must echo this value.
     conflictFingerprint: string | null
-    catalog: { id: string; mediaType: string; title: string; year: number; provider: string; providerId: string; externalUrl: string | null; artwork: MatchArtwork }
-    library: { id: string; title: string; year: number; platformKey: string; sourceName: string; sourceKind: string; sourceItemId: string; externalUrl: string | null; externalIds: Record<string, string>; artwork: MatchArtwork; provenance: { firstSeenAt: string; lastSeenAt: string } }
+    catalog: { id: string; mediaType: string; title: string; year: number; provider: string; providerId: string; externalUrl: string | null; artwork: MatchArtwork; synopsis: string | null }
+    library: { id: string; title: string; year: number; platformKey: string; sourceName: string; sourceKind: string; sourceItemId: string; externalUrl: string | null; externalIds: Record<string, string>; artwork: MatchArtwork; synopsis: string | null; provenance: { firstSeenAt: string; lastSeenAt: string } }
     comparisons: { field: string; catalogValue: string; libraryValue: string; status: 'match' | 'conflict' | 'missing_catalog' | 'missing_library' }[]
     strongIdConflict: boolean
     affectedRequests: { id: string; status: string; requestedAt: string }[]

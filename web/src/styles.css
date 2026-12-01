@@ -3027,6 +3027,10 @@ textarea {
 .matchColumns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .matchColumns section { display: grid; gap: 6px; align-content: start; min-width: 0; }
 .matchColumns h3 { margin: 0; }
+.matchColumns h4 { margin: 0; font-size: 0.9rem; }
+.matchSynopsis { display: grid; gap: 8px; }
+.matchSynopsis h3 { margin: 0; }
+.matchSynopsis p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .matchArt { width: 100%; max-width: 200px; border-radius: 10px; object-fit: cover; background: var(--ground); }
 .matchArt.poster { aspect-ratio: 2 / 3; }
 .matchArt.square { aspect-ratio: 1; }

@@ -176,10 +176,12 @@ type MatchEvidence struct {
 	ObservedAt                               time.Time
 	CatalogID, CatalogTitle, CatalogProvider string
 	// CatalogIDs are the catalog item's identifiers: its provider's and each alias, by kind.
-	CatalogIDs                             map[string]string
-	CatalogMediaType                       MediaType
-	CatalogProviderID, CatalogExternalURL  string
-	CatalogArtworkURL, CatalogArtworkKind  string
+	CatalogIDs                            map[string]string
+	CatalogMediaType                      MediaType
+	CatalogProviderID, CatalogExternalURL string
+	CatalogArtworkURL, CatalogArtworkKind string
+	// CatalogSynopsis and LibrarySynopsis are the stored descriptions; empty when none is stored.
+	CatalogSynopsis, LibrarySynopsis       string
 	CatalogYear                            int
 	LibraryID, LibraryTitle, LibrarySource string
 	LibrarySourceKind, LibrarySourceItemID string

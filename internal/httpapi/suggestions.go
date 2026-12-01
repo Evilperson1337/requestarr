@@ -178,6 +178,7 @@ type evidenceBody struct {
 		ProviderID  string       `json:"providerId"`
 		ExternalURL *string      `json:"externalUrl"`
 		Artwork     *artworkBody `json:"artwork"`
+		Synopsis    *string      `json:"synopsis"`
 	} `json:"catalog"`
 	Library struct {
 		ID           string            `json:"id"`
@@ -190,6 +191,7 @@ type evidenceBody struct {
 		ExternalURL  *string           `json:"externalUrl"`
 		ExternalIDs  map[string]string `json:"externalIds"`
 		Artwork      *artworkBody      `json:"artwork"`
+		Synopsis     *string           `json:"synopsis"`
 		Provenance   struct {
 			FirstSeenAt time.Time `json:"firstSeenAt"`
 			LastSeenAt  time.Time `json:"lastSeenAt"`
@@ -223,6 +225,7 @@ func toEvidenceBody(e domain.MatchEvidence) evidenceBody {
 	if url := domain.SafeWebURL(e.CatalogArtworkURL); url != "" {
 		b.Catalog.Artwork = &artworkBody{URL: url, Kind: e.CatalogArtworkKind}
 	}
+	b.Catalog.Synopsis = optionalText(e.CatalogSynopsis)
 	b.Library.ID, b.Library.Title, b.Library.Year, b.Library.PlatformKey = e.LibraryID, e.LibraryTitle, e.LibraryYear, e.LibraryPlatform
 	b.Library.SourceName, b.Library.SourceKind, b.Library.SourceItemID = e.LibrarySource, e.LibrarySourceKind, e.LibrarySourceItemID
 	b.Library.ExternalURL = optionalURL(e.LibraryExternalURL)
@@ -230,6 +233,7 @@ func toEvidenceBody(e domain.MatchEvidence) evidenceBody {
 	if e.LibraryHasArt {
 		b.Library.Artwork = &artworkBody{URL: "/api/v1/library/items/" + e.LibraryID + "/artwork"}
 	}
+	b.Library.Synopsis = optionalText(e.LibrarySynopsis)
 	b.Library.Provenance.FirstSeenAt, b.Library.Provenance.LastSeenAt = e.LibraryFirstSeen, e.LibraryLastSeen
 	fields := e.Fields()
 	b.Comparisons = make([]comparisonBody, 0, len(fields))
@@ -242,6 +246,14 @@ func toEvidenceBody(e domain.MatchEvidence) evidenceBody {
 	}
 	b.AffectedRequests = e.Requests
 	return b
+}
+
+// optionalText is the stored text, or null when none is stored.
+func optionalText(raw string) *string {
+	if raw == "" {
+		return nil
+	}
+	return &raw
 }
 
 // optionalURL is the stored link when it is safe, and null otherwise (never a generic homepage).

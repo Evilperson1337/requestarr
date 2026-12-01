@@ -27,12 +27,13 @@ func loadMatchEvidence(ctx context.Context, q rowQuerier, id string) (domain.Mat
 	var externalIDs, mediaType string
 	err := q.QueryRow(ctx, `SELECT m.id::text,m.status,m.confidence,m.reason,
 		c.id::text,c.title,COALESCE(c.year,0),c.media_type,c.provider,c.provider_id,COALESCE(c.external_url,''),COALESCE(c.artwork_url,''),c.artwork_kind,
-		i.id::text,i.title,COALESCE(i.year,0),COALESCE(i.platform_key,''),s.name,s.kind,i.source_item_id,COALESCE(i.external_url,''),i.external_ids::text,i.artwork_ref<>'',i.first_seen_at,i.last_seen_at
+		COALESCE(c.metadata->'movie'->>'overview',c.metadata->'tv'->>'overview',c.metadata->>'summary',c.metadata->>'overview',''),
+		i.id::text,i.title,COALESCE(i.year,0),COALESCE(i.platform_key,''),s.name,s.kind,i.source_item_id,COALESCE(i.external_url,''),i.external_ids::text,i.artwork_ref<>'',i.first_seen_at,i.last_seen_at,COALESCE(i.details->>'synopsis','')
 		FROM match_suggestions m JOIN catalog_items c ON c.id=m.catalog_item_id
 		JOIN inventory_items i ON i.id=m.inventory_item_id JOIN library_sources s ON s.id=i.source_id
 		WHERE m.id=$1::uuid AND m.status='pending' AND (`+currentMatch+`)`, id).Scan(&r.ID, &r.Status, &r.Confidence, &r.Reason,
-		&r.CatalogID, &r.CatalogTitle, &r.CatalogYear, &mediaType, &r.CatalogProvider, &r.CatalogProviderID, &r.CatalogExternalURL, &r.CatalogArtworkURL, &r.CatalogArtworkKind,
-		&r.LibraryID, &r.LibraryTitle, &r.LibraryYear, &r.LibraryPlatform, &r.LibrarySource, &r.LibrarySourceKind, &r.LibrarySourceItemID, &r.LibraryExternalURL, &externalIDs, &r.LibraryHasArt, &r.LibraryFirstSeen, &r.LibraryLastSeen)
+		&r.CatalogID, &r.CatalogTitle, &r.CatalogYear, &mediaType, &r.CatalogProvider, &r.CatalogProviderID, &r.CatalogExternalURL, &r.CatalogArtworkURL, &r.CatalogArtworkKind, &r.CatalogSynopsis,
+		&r.LibraryID, &r.LibraryTitle, &r.LibraryYear, &r.LibraryPlatform, &r.LibrarySource, &r.LibrarySourceKind, &r.LibrarySourceItemID, &r.LibraryExternalURL, &externalIDs, &r.LibraryHasArt, &r.LibraryFirstSeen, &r.LibraryLastSeen, &r.LibrarySynopsis)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.MatchEvidence{}, domain.ErrMatchNotFound
 	}

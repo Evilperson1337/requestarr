@@ -62,6 +62,7 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
     const [reviewError, setReviewError] = useState('')
     const headingId = useId()
     const ackId = useId()
+    const synopsisId = useId()
 
     useEffect(() => {
         const controller = new AbortController()
@@ -137,6 +138,13 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
                 {Object.keys(evidence.library.externalIds).length > 0 && <ul className="tags" aria-label="Library identifiers">{Object.entries(evidence.library.externalIds).map(([k, v]) => <li className="tag" key={k}>{k}: {v}</li>)}</ul>}
             </section>
         </div>
+        <section aria-labelledby={synopsisId} className="matchSynopsis">
+            <h3 id={synopsisId}>Synopsis comparison</h3>
+            <div className="matchColumns">
+                <div><h4>Catalog</h4><p className={evidence.catalog.synopsis ? undefined : 'fieldHelp'}>{evidence.catalog.synopsis || 'Not stored'}</p></div>
+                <div><h4>Library</h4><p className={evidence.library.synopsis ? undefined : 'fieldHelp'}>{evidence.library.synopsis || 'Not stored'}</p></div>
+            </div>
+        </section>
         <div className="matchFilter"><label className="check"><input type="checkbox" checked={differencesOnly} onChange={event => setDifferencesOnly(event.target.checked)} /> Show differences only</label></div>
         <div className="table-wrap" role="region" aria-label="Field comparison" tabIndex={0}><table>
             <caption>{shown.length} of {evidence.comparisons.length} fields shown</caption>

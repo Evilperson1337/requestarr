@@ -26,7 +26,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 7. **Requests partial-season progress.** The API has no per-season availability.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
    (the policy plus their role and personal grants), and the dialog lists them.
-9. **Matches synopsis comparison.** No synopsis is stored.
+9. **Matches synopsis comparison:** done. The catalog synopsis is read from the stored metadata (TMDB overview, IGDB summary) and the library synopsis from the source's details. Titles stored before this change show Not stored until they are next resolved.
 10. **Settings page status summary:** done, and the breadcrumb is in. Each integration page says how many of its
     services are set up, and how many syncs are failing.
 
