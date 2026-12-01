@@ -3217,3 +3217,13 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .matchStatusMissing { color: var(--warning); }
 .matchRequests { margin: 0; padding-left: 18px; }
 .matchFooter { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 12px 0 4px; }
+
+/* Matches review records (matches-v4): the open link, the disclosures and the item ID. */
+.recordActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.recordDisclosure { display: grid; gap: 8px; }
+.recordDetails { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; }
+.recordDetails dt { color: var(--faint); }
+.recordDetails dd { margin: 0; overflow-wrap: anywhere; }
+.recordDetails[hidden] { display: none; }
+.itemId { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--muted); }
+.itemId code { color: var(--text); }

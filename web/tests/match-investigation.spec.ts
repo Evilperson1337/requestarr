@@ -127,3 +127,21 @@ test('a suggestion that went stale on review reloads the queue', async ({ page }
     await expect(page.getByRole('button', { name: 'Review match for Arrival from Plex' })).toHaveCount(0)
     expect(listed).toBeGreaterThan(0)
 })
+
+// The records carry their own actions: the provider button is disabled when no safe link is stored, the
+// disclosures show only the stored fields, and the item ID copies.
+test('the records have open, details and copy controls that match what is stored', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    const review = page.getByRole('region', { name: 'Review match: Arrival' })
+    await expect(review.getByRole('button', { name: 'Open on TMDB' })).toBeDisabled()
+    await expect(review.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toBeVisible()
+    const details = review.getByRole('button', { name: 'Full details' })
+    await expect(details).toHaveAttribute('aria-expanded', 'false')
+    await details.click()
+    await expect(details).toHaveAttribute('aria-expanded', 'true')
+    await expect(review.locator('dl.recordDetails').first()).toContainText('329865')
+    await review.getByRole('button', { name: 'Copy ID' }).click()
+    await expect(review.getByRole('status').filter({ hasText: 'Copied.' })).toBeVisible()
+})

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import { api, ApiError, type MatchArtwork, type MatchEvidence } from '../api'
 import { EmptyState, Skeleton } from './states/StateViews'
 import { Button } from './ui/Button'
@@ -14,6 +14,30 @@ const statusText: Record<MatchEvidence['comparisons'][number]['status'], string>
 // The field names a reader knows, in place of the stored keys (externalId:tmdb and the like).
 const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDb ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
 const fieldName = (field: string) => fieldNames[field] ?? field.replace(/^externalId:/, '').toUpperCase() + ' ID'
+// Names of the providers as people know them (the stored key is lower case).
+const providerNames: Record<string, string> = { tmdb: 'TMDB', igdb: 'IGDB', musicbrainz: 'MusicBrainz', audible: 'Audible' }
+const providerName = (key: string) => providerNames[key] ?? key
+const dateOf = (iso: string) => new Date(iso).toLocaleDateString()
+
+// A record's disclosure: the stored fields, and nothing fetched to fill a gap (a missing value reads "Not stored").
+function Details({ label, rows }: { label: string; rows: [string, string][] }) {
+    const [open, setOpen] = useState(false)
+    const id = useId()
+    return <div className="recordDisclosure">
+        <button type="button" className="button quiet" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>{label} <span aria-hidden="true">{open ? '↑' : '↓'}</span></button>
+        <dl id={id} className="recordDetails" hidden={!open}>{rows.map(([term, value]) => <Fragment key={term}><dt>{term}</dt><dd>{value}</dd></Fragment>)}</dl>
+    </div>
+}
+
+// The library's own identifier for the title, with a button that copies it to the clipboard.
+function ItemId({ id }: { id: string }) {
+    const [message, setMessage] = useState('')
+    async function copy() {
+        try { await navigator.clipboard.writeText(id); setMessage('Copied.') } catch { setMessage('Could not copy. Select the ID instead.') }
+    }
+    return <p className="itemId">Item ID: <code>{id}</code> <button type="button" className="button quiet" onClick={() => void copy()}>Copy ID</button> <span role="status">{message}</span></p>
+}
+
 // The colour of a comparison's status, and the words that say it too (colour is never the only cue).
 const statusClass: Record<MatchEvidence['comparisons'][number]['status'], string> = { match: 'matchStatusMatch', conflict: 'matchStatusConflict', missing_catalog: 'matchStatusMissing', missing_library: 'matchStatusMissing' }
 const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
@@ -89,16 +113,27 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
                 <h3>Catalog</h3>
                 <Artwork art={evidence.catalog.artwork} title={evidence.catalog.title} />
                 <p><strong>{evidence.catalog.title}</strong>{evidence.catalog.year ? ` (${evidence.catalog.year})` : ''}</p>
-                <p className="fieldHelp">{evidence.catalog.mediaType} · {evidence.catalog.provider} {evidence.catalog.providerId}</p>
-                {evidence.catalog.externalUrl ? <p><a href={evidence.catalog.externalUrl} target="_blank" rel="noreferrer" aria-label={`Open ${evidence.catalog.title} at ${evidence.catalog.provider} (opens in a new tab)`}>Open at {evidence.catalog.provider}</a></p> : <p className="fieldHelp">No safe provider link is stored.</p>}
+                <div className="recordActions">
+                    {evidence.catalog.externalUrl
+                        ? <a className="button secondary" href={evidence.catalog.externalUrl} target="_blank" rel="noreferrer">Open on {providerName(evidence.catalog.provider)}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+                        : <button type="button" className="button secondary" disabled title="No safe provider link is stored">Open on {providerName(evidence.catalog.provider)}</button>}
+                    <Details label="Full details" rows={[['Provider', providerName(evidence.catalog.provider)], ['Provider ID', evidence.catalog.providerId || 'Not stored'], ['Media type', evidence.catalog.mediaType || 'Not stored'], ['Release year', evidence.catalog.year ? String(evidence.catalog.year) : 'Not stored']]} />
+                </div>
+                {!evidence.catalog.externalUrl && <p className="fieldHelp">No safe provider link is stored.</p>}
             </section>
             <section aria-label="Library record">
                 <h3>Library</h3>
                 <Artwork art={evidence.library.artwork} title={evidence.library.title} />
                 <p><strong>{evidence.library.title}</strong>{evidence.library.year ? ` (${evidence.library.year})` : ''}</p>
-                <p className="fieldHelp">{evidence.library.sourceName}{evidence.library.platformKey ? ` · ${evidence.library.platformKey}` : ''} · Library ID {evidence.library.sourceItemId}</p>
-                <p className="fieldHelp">First seen {new Date(evidence.library.provenance.firstSeenAt).toLocaleDateString()} · last seen {new Date(evidence.library.provenance.lastSeenAt).toLocaleDateString()}</p>
-                {evidence.library.externalUrl ? <p><a href={evidence.library.externalUrl} target="_blank" rel="noreferrer" aria-label={`Open in ${evidence.library.sourceName} (opens in a new tab)`}>Open in {evidence.library.sourceName}</a></p> : <p className="fieldHelp">{evidence.library.sourceName} doesn’t give a link to this title.</p>}
+                <p className="fieldHelp">{evidence.library.sourceName}{evidence.library.platformKey ? ` · ${evidence.library.platformKey}` : ''}</p>
+                <div className="recordActions">
+                    {evidence.library.externalUrl
+                        ? <a className="button secondary" href={evidence.library.externalUrl} target="_blank" rel="noreferrer">Open in {evidence.library.sourceName}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+                        : <button type="button" className="button secondary" disabled title={`${evidence.library.sourceName} gives no link to this title`}>Open in {evidence.library.sourceName}</button>}
+                    <Details label="Source details" rows={[['Source', evidence.library.sourceName], ['Kind', evidence.library.sourceKind || 'Not stored'], ['Platform', evidence.library.platformKey || 'Not stored'], ['First seen', dateOf(evidence.library.provenance.firstSeenAt)], ['Last seen', dateOf(evidence.library.provenance.lastSeenAt)]]} />
+                </div>
+                {!evidence.library.externalUrl && <p className="fieldHelp">{evidence.library.sourceName} doesn’t give a link to this title.</p>}
+                <ItemId id={evidence.library.sourceItemId} />
                 {Object.keys(evidence.library.externalIds).length > 0 && <ul className="tags" aria-label="Library identifiers">{Object.entries(evidence.library.externalIds).map(([k, v]) => <li className="tag" key={k}>{k}: {v}</li>)}</ul>}
             </section>
         </div>
