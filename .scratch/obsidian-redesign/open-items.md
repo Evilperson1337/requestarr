@@ -24,7 +24,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    order is keyset-paginated, and a cursor is refused under a different order. The Filters panel has the Sort
    control. Shelves keep their own date order, since they are not sorted by the person.
 6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
-7. **Requests partial-season progress.** The API has no per-season availability.
+7. **Requests partial-season progress.** Not built. The API has no per-season availability, and the sync does not record it. Recommended for V1: show whole-title status only, and treat per-season progress as a V2 data change. Owner decision pending.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
    (the policy plus their role and personal grants), and the dialog lists them.
 9. **Matches synopsis comparison:** done. The catalog synopsis is read from the stored metadata (TMDB overview, IGDB summary) and the library synopsis from the source's details. Titles stored before this change show Not stored until they are next resolved.
@@ -41,10 +41,9 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 14. **Settings: approvals** (approvals-v4). Done: the policy shows its automatic and manual count, and
     each media type's status in words. The grants are cards: role-based approval with a summary and
     Configure per role, and individual user approval with Edit and Remove per person and an Add user
-    control. Still open: the fieldset legend sits on its border in the media categories card, and the
+    control. The policy's legend now sits above its rows, not on the card's edge. Still open: the
     reference's empty divider above the heading, which was not reproduced on purpose.
-15. **Settings: matches.** The independent review said the Status column clips on a phone. Not re-checked
-    since the split pane was built.
+15. **Settings: matches.** Checked at 390px: every status sits inside its cell, and the table scrolls sideways if it must.
 16. **Issues:** done. Dates read "Dec 1, 2026", the problem cell shows "Whole item" where there is no part,
     and each row has a chevron.
 17. **Account menu:** done. Items have icons, Library preferences matches its siblings, and a divider sits
@@ -52,8 +51,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 18. **Sign-in card:** centred card text (the reference is left-aligned), no rules either side of "or",
     the disclosure has no border, and an empty band sits at the bottom of the screen where the
     prototype's footer was. Raised by the independent review.
-19. **Grants table on phones:** partly done. The checkboxes are switches, and the subject column stays in
-    view while the matrix scrolls sideways. Not re-checked at phone width yet.
+19. **Grants table on phones:** moot. The grants are cards now, not a matrix, so there is no table to clip.
 20. **Dialogs other than the account dialog** share the overlay and close fixes, but each was not tested
     one by one for the header overlap.
 

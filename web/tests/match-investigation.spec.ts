@@ -153,3 +153,28 @@ test('the synopsis comparison shows each stored description, or Not stored', asy
     await expect(section.getByText('A linguist is recruited by the military.')).toBeVisible()
     await expect(section.getByText('Not stored')).toBeVisible()
 })
+
+test.describe('at phone width', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+    test('the comparison table shows every status in full, scrolling sideways if it must', async ({ page }) => {
+        await open(page, { tmdbLibrary: '329865', conflict: false })
+        await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+        const table = page.getByRole('region', { name: 'Field comparison' })
+        await expect(table).toBeVisible()
+        const statuses = table.locator('.matchStatus')
+        const count = await statuses.count()
+        expect(count).toBeGreaterThan(0)
+        for (let i = 0; i < count; i++) {
+            const cell = statuses.nth(i).locator('xpath=..')
+            // A status is clipped when its text is wider than its cell and the cell hides the overflow.
+            const clipped = await cell.evaluate(el => {
+                const td = el.closest('td')!
+                const text = el.getBoundingClientRect()
+                const cellBox = td.getBoundingClientRect()
+                return { overflowHidden: getComputedStyle(td).overflow !== 'visible', escapes: text.right > cellBox.right + 1, noWrap: getComputedStyle(td).whiteSpace === 'nowrap' && text.width > cellBox.width }
+            })
+            expect(clipped.overflowHidden, `status ${i} cell hides overflow`).toBe(false)
+            expect(clipped.escapes, `status ${i} escapes its cell`).toBe(false)
+        }
+    })
+})

@@ -3249,6 +3249,10 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .toggleSwitch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .toggleSwitch:disabled { opacity: .5; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .toggleSwitch::after { transition: none; } }
+/* The policy's choices: the legend is a label above the rows, not a tab on the card's edge. */
+.policyChoices { display: block; margin: 12px 0 0; padding: 0; background: none; border: 0; }
+.policyChoices > legend { float: left; width: 100%; padding: 0 0 8px; font-weight: 600; }
+.policyChoices > legend + * { clear: both; }
 .switchRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .switchRow label { display: flex; align-items: center; gap: 10px; }
 .switchStatus { color: var(--muted); font-size: .9rem; }
