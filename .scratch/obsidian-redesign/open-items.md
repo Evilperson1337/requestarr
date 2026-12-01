@@ -41,8 +41,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 14. **Settings: approvals** (approvals-v4). Done: the policy shows its automatic and manual count, and
     each media type's status in words. The grants are cards: role-based approval with a summary and
     Configure per role, and individual user approval with Edit and Remove per person and an Add user
-    control. The policy's legend now sits above its rows, not on the card's edge. Still open: the
-    reference's empty divider above the heading, which was not reproduced on purpose.
+    control. The policy's legend now sits above its rows, not on the card's edge. The reference's empty
+    divider above the heading is left out on purpose (decided 2026-12-01).
 15. **Settings: matches.** Checked at 390px: every status sits inside its cell, and the table scrolls sideways if it must.
 16. **Issues:** done. Dates read "Dec 1, 2026", the problem cell shows "Whole item" where there is no part,
     and each row has a chevron.
