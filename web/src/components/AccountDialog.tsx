@@ -5,9 +5,10 @@ import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 
 const roleNames: Record<string, string> = { superuser: 'Superuser', admin: 'Admin', requester: 'Requester', viewer: 'Viewer' }
+export const roleLabel = (role: string) => roleNames[role] ?? role
 
 // Up to two initials from the name, else from the email: the avatar when there is no picture.
-function initials(name: string, email: string): string {
+export function initials(name: string, email: string): string {
     const words = name.trim().split(/\s+/).filter(Boolean)
     const letters = words.length > 0 ? words.slice(0, 2).map(word => word[0]).join('') : email.trim()[0] ?? '?'
     return letters.toUpperCase()

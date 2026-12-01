@@ -1,6 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { AccountDialog } from './AccountDialog'
+import { useState, type ReactNode } from 'react'
 import { followLink } from '../navigation'
 import { BrandMark } from './BrandMark'
 import type { Session } from '../api'
@@ -27,7 +25,7 @@ function NavIcon({ page }: { page: Page }) {
 type Counts = { awaitingApproval: number; openIssues: number; unread: number }
 
 // The sidebar is a permanent rail on wide screens and a top bar with a drawer below 900px.
-export function SidebarNav({ session, page, counts, checklistVisible, onSignOut }: { session: Session; page: Page; counts: Counts; checklistVisible: boolean; onSignOut: () => void }) {
+export function SidebarNav({ session, page, counts, checklistVisible }: { session: Session; page: Page; counts: Counts; checklistVisible: boolean }) {
     const [open, setOpen] = useState(false)
     const caps = session.capabilities
     const link = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="navlink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} />{label}{count > 0 && <span className="navCount" aria-label={`${count} ${countLabel}`}>{count}</span>}</a>
@@ -49,31 +47,6 @@ export function SidebarNav({ session, page, counts, checklistVisible, onSignOut 
                     {link('logs', '/logs', 'Logs')}
                 </>}
             </nav>
-            <AccountMenu session={session} onSignOut={onSignOut} />
         </div>
     </header>
-}
-
-// The signed-in name opens a small menu with Sign out (ticket 02). Escape closes it
-// and returns focus to the name, so keyboard users are never left in a hidden menu.
-function AccountMenu({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
-    const [open, setOpen] = useState(false)
-    const [dialog, setDialog] = useState(false)
-    const toggle = useRef<HTMLButtonElement>(null)
-    const id = useId()
-    const name = session.user.displayName || session.user.email
-    function close() { setOpen(false); toggle.current?.focus() }
-    // The dialog is portalled to the body and sits outside this menu, so its keys never reach the menu's Escape handling.
-    return <>
-        <div className="account" onKeyDown={event => { if (event.key === 'Escape' && open) { event.stopPropagation(); close() } }}>
-            <button ref={toggle} type="button" className="accountToggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
-                <span className="accountName">{name}</span><span className="accountChevron" aria-hidden="true">{open ? '▴' : '▾'}</span>
-            </button>
-            <div id={id} className="accountMenu" hidden={!open}>
-                <button type="button" className="navlink accountMenuItem" onClick={() => setDialog(true)}>My account</button>
-                <button type="button" className="button secondary" onClick={onSignOut}>Sign out</button>
-            </div>
-        </div>
-        {dialog && createPortal(<AccountDialog session={session} onClose={() => setDialog(false)} />, document.body)}
-    </>
 }

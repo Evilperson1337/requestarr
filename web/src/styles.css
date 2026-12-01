@@ -713,24 +713,6 @@ p {
     }
 }
 
-.account {
-    margin-top: auto;
-    display: grid;
-    gap: 10px;
-    padding: 16px 10px 0;
-    border-top: 1px solid var(--ra-border-muted);
-    min-width: 0;
-    color: var(--muted);
-    font-size: .9rem;
-    overflow-wrap: anywhere;
-}
-
-.account .button {
-    justify-self: start;
-    min-height: 36px;
-    padding: 4px 16px;
-}
-
 .button {
     display: inline-flex;
     align-items: center;
@@ -1247,10 +1229,6 @@ legend {
 @media(max-width:640px) {
     .shell {
         padding: 24px 14px
-    }
-
-    .account {
-        font-size: .9rem
     }
 
     .hero form {
@@ -2984,13 +2962,6 @@ textarea {
 @media (prefers-reduced-motion: no-preference) { .skeletonBar { animation: skeletonPulse 1.4s ease-in-out infinite; } }
 @keyframes skeletonPulse { 50% { opacity: .5; } }
 
-/* Account menu (ticket 02): the signed-in name opens a menu holding Sign out. */
-.accountToggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: var(--ra-radius-control); background: none; color: var(--text); text-align: left; }
-.accountToggle:hover { background: var(--ra-surface-hover); }
-.accountName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.accountChevron { color: var(--muted); }
-.accountMenu { display: grid; gap: 8px; padding-top: 8px; }
-.accountMenu[hidden] { display: none; }
 
 /* Settings secondary rail (ticket 02): from 1100px the section list is a column beside the content, so a laptop keeps the content wide enough. Narrower screens keep the horizontal list above. */
 @media (min-width: 1100px) {
@@ -3179,3 +3150,19 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .accountMenuItem { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .accountFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .accountFooter .navlink { padding: 0; }
+
+/* The top bar above each page holds the account avatar, at the right (reference account-v3). */
+.appTopBar { display: flex; justify-content: flex-end; align-items: center; min-height: 64px; padding: 12px clamp(16px, 3vw, 40px) 0; }
+.accountMenuWrap { position: relative; }
+.accountButton { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; border: 1px solid var(--rule); background: var(--raised); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.accountButton:hover { background: var(--ra-surface-hover); }
+.accountPop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 32px)); display: grid; gap: 6px; padding: 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
+.accountPop[hidden] { display: none; }
+.accountPopHead { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.accountPopHead p { margin: 0; }
+.accountPopName { font-weight: 600; }
+.accountAvatar.small { flex: 0 0 40px; width: 40px; height: 40px; font-size: .9rem; }
+.accountPop .accountMenuItem { min-height: 40px; padding: 8px 6px; border-radius: 8px; color: var(--text); }
+.accountPop .accountMenuItem:hover { background: var(--ra-surface-hover); }
+
+.accountRole { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgb(213 180 131 / .16); color: var(--accent); font-size: .8rem; }

@@ -43,13 +43,13 @@ test('a superuser who is the local administrator sees the built-in account and e
     await expect(dialog.getByText('Built-in local administrator')).toBeVisible()
 })
 
-test('Escape closes the dialog and focus returns to the menu', async ({ page }) => {
+test('Escape closes the dialog and focus returns to the avatar', async ({ page }) => {
     await open(page, 'requester')
     await page.getByRole('button', { name: 'Alex Morgan' }).first().click()
     await openDialog(page)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: 'My account' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'My account' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Alex Morgan' })).toBeFocused()
 })
 
 test('the account dialog has no accessibility violations', async ({ page }) => {
