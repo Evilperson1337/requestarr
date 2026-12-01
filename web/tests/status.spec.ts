@@ -30,6 +30,7 @@ test('admin Settings shows each integration with its outcome, and recent errors 
     await expect(jellyfin).toContainText('failed')
     await expect(jellyfin).toContainText('library unreachable')
     await expect(list.getByRole('listitem').filter({ hasText: 'Plex' })).toContainText('Not set up')
+    await page.getByRole('button', { name: 'Metadata providers' }).click()
     await expect(page.getByRole('listitem').filter({ hasText: 'IGDB' })).toContainText('Not configured')
     await expect(page.getByRole('listitem').filter({ hasText: 'TMDB' })).toContainText('Configured')
     await page.getByRole('button', { name: /^Activity/ }).click()

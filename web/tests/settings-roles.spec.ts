@@ -41,7 +41,7 @@ test('an admin sees Activity, Matches and Users and neither Integrations nor Aut
     const asked = await openSettings(page, 'admin')
     // Rail order follows the groups: Access (Users) before Operations (Activity, Matches).
     expect(await tabNames(page)).toEqual(['Users', 'Approval policies', 'Activity', 'Matches'])
-    await expect(page.getByRole('button', { name: 'Integrations' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Media libraries' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Authentication' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Media libraries' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Recent sync runs' })).toBeVisible()
@@ -68,7 +68,7 @@ test('an admin who opens Get started by address is told it is for the superuser'
 
 test('a superuser sees every tab and Get started', async ({ page }) => {
     await openSettings(page, 'superuser')
-    expect(await tabNames(page)).toEqual(['Integrations', 'Authentication', 'Users', 'Approval policies', 'Activity', 'Matches'])
+    expect(await tabNames(page)).toEqual(['Media libraries', 'Metadata providers', 'Notification delivery', 'Authentication', 'Users', 'Approval policies', 'Activity', 'Matches'])
     await expect(mainNav(page).getByRole('link', { name: 'Get started' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Media libraries' })).toBeVisible()
 })

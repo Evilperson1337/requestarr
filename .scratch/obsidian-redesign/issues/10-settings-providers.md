@@ -29,3 +29,4 @@ Status: needs-review
 
 ## Side-by-side review
 Recorded in `.scratch/obsidian-redesign/reference-review.md`. Approval policies is now its own Settings tab. Remaining differences in that file.
+- 2026-11-30: Integrations are three pages (Media libraries, Metadata providers, Notification delivery), each its own rail item in the Integrations group, as in settings-v4. The stored-secrets summary sits on Media libraries. ?tab=integrations opens Media libraries, and Get started links to the matching page. Not built: each page's status summary line and breadcrumb. Full web suite: 526 passed.

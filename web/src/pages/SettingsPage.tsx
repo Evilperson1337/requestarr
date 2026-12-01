@@ -12,12 +12,12 @@ import { LibraryConnections } from '../components/LibraryConnections'
 import { AuthenticationSettings } from '../components/AuthenticationSettings'
 import { ProviderIntegrations } from '../components/ProviderIntegrations'
 
-const allTabs = [['integrations', 'Integrations'], ['authentication', 'Authentication'], ['activity', 'Activity'], ['matches', 'Matches'], ['users', 'Users'], ['approvals', 'Approval policies']] as const
+const allTabs = [['libraries', 'Media libraries'], ['metadata', 'Metadata providers'], ['notifications', 'Notification delivery'], ['authentication', 'Authentication'], ['activity', 'Activity'], ['matches', 'Matches'], ['users', 'Users'], ['approvals', 'Approval policies']] as const
 // The section list is grouped as in settings-v4: integrations, who may sign in and manage access, and operations.
-const railGroups = [['Integrations', ['integrations']], ['Access', ['authentication', 'users', 'approvals']], ['Operations', ['activity', 'matches']]] as const
+const railGroups = [['Integrations', ['libraries', 'metadata', 'notifications']], ['Access', ['authentication', 'users', 'approvals']], ['Operations', ['activity', 'matches']]] as const
 type TabKey = (typeof allTabs)[number][0]
 // Integrations and Authentication hold connections, credentials and sign-in: the owner's, and absent for everyone else. Logs is its own page (D044).
-const accessTabs: TabKey[] = ['integrations', 'authentication']
+const accessTabs: TabKey[] = ['libraries', 'metadata', 'notifications', 'authentication']
 
 // Roles the Users table marks with a label; the others read as plain text.
 
@@ -85,7 +85,13 @@ function SettingsForSession({ session }: { session: Session }) {
     useEffect(() => { api<{ users: AdminUser[]; rolesFromGroups?: boolean }>('/admin/users').then(result => { setUsers(result.users); setRolesFromGroups(!!result.rolesFromGroups) }).catch(e => { checkAuthorization(e); setError(e instanceof Error ? e.message : 'Could not load users') }) }, [checkAuthorization])
     const when = (value: string | null | undefined) => value ? new Date(value).toLocaleString() : 'Never'
     const tabs = allTabs.filter(([key]) => session.capabilities.manageAccess || !accessTabs.includes(key))
-    const [tab, setTab] = useState<TabKey>(() => tabs.find(([key]) => key === new URLSearchParams(window.location.search).get('tab'))?.[0] ?? tabs[0][0])
+    // Which page opens: ?tab=, where the old ?tab=integrations means Media libraries, else the page an anchor names, else the first.
+    const [tab, setTab] = useState<TabKey>(() => {
+        const requested = new URLSearchParams(window.location.search).get('tab')
+        const byTab = tabs.find(([key]) => key === (requested === 'integrations' ? 'libraries' : requested))?.[0]
+        const byAnchor = tabs.find(([key]) => `#group-${key === 'libraries' ? 'libraries' : key}` === window.location.hash)?.[0]
+        return byTab ?? byAnchor ?? tabs[0][0]
+    })
     // A deep link such as /settings?tab=integrations#group-metadata (from Get started) scrolls to its section once it exists.
     useEffect(() => { if (ops && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView() }, [ops])
     const failing = ops?.sources.filter(source => source.configured && source.lastRun?.status === 'failed').length ?? 0
@@ -97,13 +103,17 @@ function SettingsForSession({ session }: { session: Session }) {
         })}</div>
         {session.capabilities.manageAccess && tab === 'authentication' && !authorizationLost && <AuthenticationSettings session={session} onRequestError={checkAuthorization} />}
         {opsError && <p role="alert" className="error">{opsError}</p>}{!ops && !opsError && <Skeleton label="Loading operational status" />}
-        {ops && session.capabilities.manageAccess && <div hidden={tab !== 'integrations'}>
+        {ops && session.capabilities.manageAccess && <div hidden={tab !== 'libraries'}>
             <SecretsReview csrfToken={session.csrfToken} onRequestError={checkAuthorization} />
             <section className="integrationGroup" aria-labelledby="group-libraries"><div className="groupHead"><h2 id="group-libraries">Media libraries</h2><p>Where Requestarr looks to see what you already have. Saving an address or its credential applies at once; an address set by an environment variable is shown but cannot be changed here.</p></div>
                 <LibraryConnections csrfToken={session.csrfToken} onRequestError={checkAuthorization} sources={ops.sources} syncing={starting || (syncActive ? 'running' : '')} onSync={slug => void syncNow(slug)} /></section>
-            <section className="integrationGroup" aria-labelledby="group-metadata"><div className="groupHead"><h2 id="group-metadata">Metadata</h2><p>Where a pasted link is looked up and a name is searched. Credentials are stored encrypted, never shown again, and apply as soon as you save them, including whether Movies &amp; TV and Games appear as search types; an environment value always wins.</p></div>
+        </div>}
+        {ops && session.capabilities.manageAccess && <div hidden={tab !== 'metadata'}>
+            <section className="integrationGroup" aria-labelledby="group-metadata"><div className="groupHead"><h2 id="group-metadata">Metadata providers</h2><p>Where a pasted link is looked up and a name is searched. Credentials are stored encrypted, never shown again, and apply as soon as you save them, including whether Movies &amp; TV and Games appear as search types; an environment value always wins.</p></div>
                 <ProviderIntegrations providers={ops.providers} keys={['tmdb', 'musicbrainz', 'igdb']} csrfToken={session.csrfToken} onRequestError={checkAuthorization} onChanged={() => void loadStatus()} /></section>
-            <section className="integrationGroup" aria-labelledby="group-notifications"><div className="groupHead"><h2 id="group-notifications">Notifications</h2><p>How people hear that a request is available.</p></div>
+        </div>}
+        {ops && session.capabilities.manageAccess && <div hidden={tab !== 'notifications'}>
+            <section className="integrationGroup" aria-labelledby="group-notifications"><div className="groupHead"><h2 id="group-notifications">Notification delivery</h2><p>How people hear that a request is available.</p></div>
                 <ProviderIntegrations providers={ops.providers} keys={['apprise']} csrfToken={session.csrfToken} onRequestError={checkAuthorization} onChanged={() => void loadStatus()} /></section>
         </div>}
         <div hidden={tab !== 'activity'}>

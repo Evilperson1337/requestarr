@@ -18,13 +18,18 @@ test('Settings exposes a field for every stored secret', async ({ page }) => {
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
         return route.fulfill({ json: { configured: false, enabled: false } })
     })
-    await page.goto('/settings')
-    // Every credential sits in its integration's card, behind its Set up button.
-    const buttons = page.getByRole('button', { name: 'Set up' })
-    await expect(buttons).toHaveCount(7)
-    for (let i = 6; i >= 0; i--) await buttons.nth(i).click()
-    for (const label of ['TMDb read token', 'IGDB client secret', 'Apprise configuration key', 'Jellyfin API key', 'Plex token', 'RomM token', 'Navidrome password']) {
-        await expect(page.getByLabel(label).first()).toBeVisible()
+    // Every credential sits in its integration's card, behind its Set up button, on the page for that area.
+    const pages: [string, number, string[]][] = [
+        ['libraries', 4, ['Jellyfin API key', 'Plex token', 'RomM token', 'Navidrome password']],
+        ['metadata', 2, ['TMDb read token', 'IGDB client secret']],
+        ['notifications', 1, ['Apprise configuration key']],
+    ]
+    for (const [area, count, labels] of pages) {
+        await page.goto(`/settings?tab=${area}`)
+        const buttons = page.getByRole('button', { name: 'Set up' })
+        await expect(buttons).toHaveCount(count)
+        for (let i = count - 1; i >= 0; i--) await buttons.nth(i).click()
+        for (const label of labels) await expect(page.getByLabel(label).first()).toBeVisible()
     }
 })
 
@@ -51,7 +56,7 @@ async function mockIgdb(page: import('@playwright/test').Page, igdb: { clientId:
 
 test('the IGDB client ID is a live field beside the IGDB secret and saves with the CSRF token', async ({ page }) => {
     const puts = await mockIgdb(page, { clientId: 'twitch-old', fromEnvironment: false })
-    await page.goto('/settings')
+    await page.goto('/settings?tab=metadata')
     const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
     await card.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
     const field = card.getByLabel('IGDB client ID')
@@ -65,7 +70,7 @@ test('the IGDB client ID is a live field beside the IGDB secret and saves with t
 
 test('an IGDB client ID set by the environment is shown read-only', async ({ page }) => {
     const puts = await mockIgdb(page, { clientId: 'from-env', fromEnvironment: true })
-    await page.goto('/settings')
+    await page.goto('/settings?tab=metadata')
     const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
     await card.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
     await expect(card.getByLabel('IGDB client ID')).toHaveValue('from-env')
@@ -96,7 +101,7 @@ test('the metadata and notification secrets say saved and applied, with no resta
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
         return route.fulfill({ json: {} })
     })
-    await page.goto('/settings')
+    await page.goto('/settings?tab=metadata')
     await expect(page.getByText('apply after a restart')).toHaveCount(0)
     const tmdb = page.getByRole('listitem').filter({ hasText: 'TMDB' }).first()
     await tmdb.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
@@ -127,7 +132,7 @@ test('clearing a stored value asks first, and cancelling keeps the value', async
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
         return route.fulfill({ json: { configured: false, enabled: false } })
     })
-    await page.goto('/settings?tab=integrations')
+    await page.goto('/settings?tab=metadata')
     await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click()
     page.once('dialog', dialog => void dialog.dismiss())
     await page.getByRole('button', { name: 'Clear stored value', exact: true }).first().click()
@@ -154,7 +159,7 @@ test('a shadowed stored value and an unreadable one are each explained in Settin
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
         return route.fulfill({ json: { configured: false, enabled: false } })
     })
-    await page.goto('/settings?tab=integrations')
+    await page.goto('/settings?tab=libraries')
     await expect(page.getByRole('status').filter({ hasText: 'shadowed by the environment variable' })).toContainText('REQUESTARR_TMDB_READ_TOKEN')
     await expect(page.getByRole('button', { name: 'Clear stored TMDb read token' })).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: 'stored secret unreadable' })).toContainText('REQUESTARR_SECRETS_KEY')

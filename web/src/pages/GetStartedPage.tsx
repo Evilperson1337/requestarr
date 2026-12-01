@@ -4,9 +4,9 @@ import { followLink, navigate } from '../navigation'
 
 // Where each item is applied. The page never asks for a value itself (D038).
 const targets: Record<ChecklistItem['key'], string> = {
-    libraries: '/settings?tab=integrations#group-libraries',
-    metadata: '/settings?tab=integrations#group-metadata',
-    notifications: '/settings?tab=integrations#group-notifications',
+    libraries: '/settings?tab=libraries#group-libraries',
+    metadata: '/settings?tab=metadata#group-metadata',
+    notifications: '/settings?tab=notifications#group-notifications',
     oidc: '/settings?tab=authentication',
     people: '/settings?tab=users',
 }

@@ -74,7 +74,7 @@ for (const status of [401, 403]) {
             await summary(page).click()
             await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
             fail = true
-            if (action === 'sync') { await tab(page, 'Integrations'); await page.getByRole('button', { name: 'Sync Jellyfin now', exact: true }).click() }
+            if (action === 'sync') { await tab(page, 'Media libraries'); await page.getByRole('button', { name: 'Sync Jellyfin now', exact: true }).click() }
             if (action === 'role') {
                 await tab(page, 'Users')
                 await page.getByRole('button', { name: 'Change role for Other user' }).click()
@@ -84,7 +84,7 @@ for (const status of [401, 403]) {
             }
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh suggestions' }).click() }
             if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
-            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Integrations'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }
+            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }
             if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear stored value', exact: true }).click() }
             if (action === 'secret') {
                 await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
