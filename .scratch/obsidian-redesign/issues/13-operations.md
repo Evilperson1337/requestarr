@@ -1,6 +1,6 @@
 # 13 Operations: activity, match investigation, logs (WS E: activity-v3, matches-v4, logs-v3)
 
-Status: needs-review
+Status: accepted
 Needs contract extension: enriched match evidence and affected-request preview (`traceability.md`, row 26).
 
 ## What to build

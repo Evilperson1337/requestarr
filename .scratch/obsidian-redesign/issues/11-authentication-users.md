@@ -1,6 +1,6 @@
 # 11 Authentication settings and users (WS D: auth-v3, users-v3)
 
-Status: needs-review
+Status: accepted
 
 ## What to build
 - Authentication tabs: OIDC, Provider, Mapping, Local administrator. The draft is shared across OIDC and mappings. Discovery is not full authentication.

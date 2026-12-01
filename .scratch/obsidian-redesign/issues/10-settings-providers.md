@@ -1,6 +1,6 @@
 # 10 Settings shell, library connections, metadata, delivery and credentials (WS D: settings-v4, editor-v3, metadata-v3, delivery-v3, credentials-v3)
 
-Status: needs-review
+Status: accepted
 
 ## What to build
 - Settings shell with the primary and grouped secondary rails (ticket 02).

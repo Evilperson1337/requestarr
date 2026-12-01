@@ -1,6 +1,6 @@
 # 07 Requests, request detail and on-behalf requests (WS C: requests-v4, request-detail-v3, on-behalf-v3)
 
-Status: needs-review
+Status: accepted
 
 ## What to build
 - Requests page: all requests by default, "My Requests" as a subscription filter, server paging, URL-bound filters (search, status, type, requester, sort). Bookmarkable.

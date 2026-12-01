@@ -1,6 +1,6 @@
 # 03 Shared states and feedback (WS A, F: states-v3)
 
-Status: needs-review
+Status: accepted
 Covers: states-v3 and every screen's pending/error/empty states.
 
 ## What to build
