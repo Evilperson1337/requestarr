@@ -3,10 +3,20 @@ import { api, type Session } from '../api'
 import { EmptyState, Skeleton } from '../components/states/StateViews'
 import { Button } from '../components/ui/Button'
 
-type InboxItem = { id: string; title: string; body: string; link?: string | null; createdAt: string; readAt?: string | null }
+type Category = 'availability' | 'requests' | 'issues' | 'other'
+type InboxItem = { id: string; title: string; body: string; link?: string | null; category: Category; artwork?: { url: string; kind: 'poster' | 'square' } | null; createdAt: string; readAt?: string | null }
 type Filter = 'all' | 'unread'
+// The category chips (reference notifications-v3). '' is every category.
+const categories: [Category | '', string][] = [['', 'All activity'], ['availability', 'Availability'], ['requests', 'Requests'], ['issues', 'Issues'], ['other', 'Other']]
+const categoryName = (category: Category) => categories.find(([key]) => key === category)?.[1] ?? 'Other'
 type DateGroup = 'Today' | 'Yesterday' | 'Earlier'
 const groupOrder: DateGroup[] = ['Today', 'Yesterday', 'Earlier']
+
+// What the empty list says: the chosen category and view, in words.
+const emptyTitle = (category: Category | '', filter: Filter) => {
+    const qualifier = [category ? categoryName(category).toLowerCase() : '', filter === 'unread' ? 'unread' : ''].filter(Boolean)
+    return qualifier.length > 0 ? `No ${qualifier.join(' ')} notifications.` : 'No notifications.'
+}
 
 // Local calendar day of an instant, as a comparable key.
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
@@ -25,6 +35,7 @@ export function dateGroup(iso: string, now: Date): DateGroup {
 // the server's full unread list, not just the newest page. Links open only inside the app.
 export function NotificationsPage({ session, onChanged }: { session: Session; onChanged?: () => void }) {
     const [filter, setFilter] = useState<Filter>('all')
+    const [category, setCategory] = useState<Category | ''>('')
     const [items, setItems] = useState<InboxItem[] | null>(null)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
@@ -45,16 +56,18 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     }, [])
     useEffect(() => { void load(filter) }, [filter, load])
     useEffect(() => { countUnread() }, [countUnread])
-    // Entries grouped by the day they arrived, newest first within each group.
+    // Entries of the chosen category, grouped by the day they arrived, newest first within each group.
+    // The chips filter the loaded list; the unread count and Mark all read still cover the whole inbox.
+    const shown = useMemo(() => (items ?? []).filter(item => !category || item.category === category), [items, category])
     const groups = useMemo(() => {
         const now = new Date()
         const byGroup = new Map<DateGroup, InboxItem[]>()
-        for (const item of items ?? []) {
+        for (const item of shown) {
             const group = dateGroup(item.createdAt, now)
             byGroup.set(group, [...(byGroup.get(group) ?? []), item])
         }
         return groupOrder.filter(group => byGroup.has(group)).map(group => [group, byGroup.get(group)!] as const)
-    }, [items])
+    }, [shown])
     const unreadShown = !!items?.some(item => !item.readAt)
     async function markRead(id: string) {
         try {
@@ -80,18 +93,26 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
         <h1>Notifications</h1>
         <p className="fieldHelp">Updates on your requests, library and reported issues.</p>
         <div className="row" role="group" aria-label="Show">
-            <Button variant={filter === 'all' ? 'primary' : 'secondary'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</Button>
+            <Button variant={filter === 'all' ? 'primary' : 'secondary'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All notifications</Button>
             <Button variant={filter === 'unread' ? 'primary' : 'secondary'} aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>{unread === null ? 'Unread' : `Unread (${unread})`}</Button>
             <Button variant="secondary" onClick={() => void markAll()} disabled={busy || items === null || !unreadShown}>Mark all read</Button>
+        </div>
+        <div className="row" role="group" aria-label="Category">
+            {categories.map(([key, label]) => <Button key={key || 'all'} variant={category === key ? 'primary' : 'secondary'} aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</Button>)}
         </div>
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {items === null && <Skeleton label="Loading notifications" />}
         {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No unread notifications." /> : <EmptyState title="No notifications yet." />)}
+        {items !== null && items.length > 0 && shown.length === 0 && <EmptyState title={emptyTitle(category, filter)} />}
         {items !== null && groups.map(([group, list]) => <section key={group} className="feedGroup" aria-labelledby={`feed-${group.toLowerCase()}`}>
             <h2 id={`feed-${group.toLowerCase()}`} className="feedGroupTitle">{group}</h2>
             <ul className="feedList">{list.map(item => <li key={item.id} className={item.readAt ? 'read' : 'unread'}>
-                <div>
+                <div className="feedArt">{item.artwork
+                    ? <img src={item.artwork.url} alt="" loading="lazy" className={item.artwork.kind === 'square' ? 'square' : 'poster'} />
+                    : <span className="feedArtBlank" aria-hidden="true" />}</div>
+                <div className="feedBody">
+                    <span className="feedCategory">{categoryName(item.category)}</span>
                     <strong>{item.title}</strong>
                     <p>{item.body}</p>
                     {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}

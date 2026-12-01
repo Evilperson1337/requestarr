@@ -56,7 +56,7 @@ test('entries are grouped by day and the Unread count is exact', async ({ page }
 test('All shows everything and Unread shows only what is still unread', async ({ page }) => {
     await open(page, [entry('a', 'Arrival is available', false), entry('b', 'Dune was approved', true)])
     await page.goto('/notifications')
-    await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'All notifications', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect(await titles(page)).toEqual(['Arrival is available', 'Dune was approved'])
     await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.getByRole('button', { name: /^Unread/ })).toHaveAttribute('aria-pressed', 'true')
@@ -107,4 +107,23 @@ test('the notifications page has no accessibility violations', async ({ page }) 
     await expect(page.getByRole('button', { name: 'Mark all read' })).toBeEnabled()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
+})
+
+// Categories and covers come from the API: the chips filter the loaded inbox, the empty view names the
+// category, and a stored cover is drawn beside its notice.
+test('category chips filter the inbox, say when a category is empty, and show stored covers', async ({ page }) => {
+    const withCategory = (e: Entry, category: string, artwork: { url: string; kind: string } | null = null) => ({ ...e, category, artwork })
+    const cover = { url: 'https://image.example.test/arrival.jpg', kind: 'poster' }
+    await open(page, [
+        withCategory(entry('a', 'Arrival is available', false), 'availability', cover) as Entry,
+        withCategory(entry('b', 'Dune was approved', true), 'requests') as Entry,
+    ])
+    await page.goto('/notifications')
+    await expect(page.locator('.feedArt img').first()).toHaveAttribute('src', cover.url)
+    await page.getByRole('button', { name: 'Issues', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Issues', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('heading', { name: 'No issues notifications.' })).toBeVisible()
+    await page.getByRole('button', { name: 'Availability', exact: true }).click()
+    expect(await titles(page)).toEqual(['Arrival is available'])
+    await expect(page.locator('.feedCategory').first()).toHaveText('Availability')
 })

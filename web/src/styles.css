@@ -3165,3 +3165,12 @@ label > select, label > input { max-width: 100%; min-width: 0; }
     .authStage { padding: 16px 20px 24px; }
 }
 
+
+/* Notifications with cover art and a category (notifications-v3): a thumbnail, then the notice. */
+.feedList li { align-items: flex-start; }
+.feedArt { flex: 0 0 56px; }
+.feedArt img { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--ra-canvas); }
+.feedArt img.poster { height: 84px; }
+.feedArtBlank { display: block; width: 56px; height: 56px; border-radius: 8px; background: var(--raised); }
+.feedBody { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.feedCategory { color: var(--accent); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
