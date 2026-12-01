@@ -64,6 +64,7 @@ references/mockups/archive/
 .cache/
 .golangci-lint-cache/
 web/test-results/
+test-results/
 web/playwright-report/
 
 # Built UI is produced by `make web-build` (Dockerfile, CI and GoReleaser run it); never commit it.
