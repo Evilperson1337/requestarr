@@ -136,7 +136,7 @@ test('the OIDC button stays on the signed-out screen, with the local form one cl
     await page.route('**/api/v1/auth/options', route => route.fulfill({ json: { oidcEnabled: true, providerName: 'Keycloak' } }))
     await page.goto('/')
     await expect(page.getByRole('link', { name: 'Sign in with Keycloak' })).toHaveAttribute('href', '/api/v1/auth/login')
-    await page.getByRole('button', { name: 'Username / Password' }).click()
+    await page.getByRole('button', { name: 'Administrator sign-in' }).click()
     await expect(page.getByLabel('Password')).toBeVisible()
 })
 

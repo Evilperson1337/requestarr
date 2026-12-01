@@ -50,7 +50,7 @@ function PasswordDisclosure({ onSignedIn }: { onSignedIn: () => void }) {
     const id = useId()
     return <div className={open ? 'authDisclosure open' : 'authDisclosure'}>
         <button type="button" className="authDisclosureHead" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}>
-            Username / Password
+            Administrator sign-in
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <div id={id}>{open && <LocalSignInForm onSignedIn={onSignedIn} />}</div>
