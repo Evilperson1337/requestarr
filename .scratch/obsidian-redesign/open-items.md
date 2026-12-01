@@ -10,7 +10,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 1. **Brand mark, tagline and sign-in copy.** Resolved on 2026-12-01: the sign-in page uses the reference's gold "R" mark, no tagline, and the reference's wording and left-aligned card. The app's own sidebar mark is unchanged.
    2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
    rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
-3. **Admin disclosure label.** Now "Administrator sign-in", as the reference says. Confirm.
+3. **Admin disclosure label.** Decided on 2026-12-01: keep "Administrator sign-in", as the reference says.
 4. **App shell.** Decided on 2026-12-01: the shell follows the reference. The sidebar is full height on
    desktop with Workspace and Administration groups. The top bar holds the avatar only; Notifications is
    in the sidebar and on the phone bottom bar, so the bell was removed as a duplicate. On phones a bottom
