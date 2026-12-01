@@ -52,8 +52,9 @@ under "Corrections to the author's review". Where the two disagree, this file sa
     the disclosure has no border, and an empty band sits at the bottom of the screen where the
     prototype's footer was. Raised by the independent review.
 19. **Grants table on phones:** moot. The grants are cards now, not a matrix, so there is no table to clip.
-20. **Dialogs other than the account dialog** share the overlay and close fixes, but each was not tested
-    one by one for the header overlap.
+20. **Dialogs other than the account dialog:** checked at 390px. The movie preview, game preview, library item
+    and change-role dialogs each keep their close control reachable, and it is the element at its own centre.
+    Not covered: the basic request dialog for other media types, which is reached only from a few search results.
 
 ## Corrections to the author's review
 
