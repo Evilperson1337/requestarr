@@ -123,6 +123,9 @@ func IssueKindOptions(media MediaType) []IssueKindOption {
 }
 
 // LibraryQuery filters the Library page. Type is required.
+// LibraryAllTypes asks the library for every media type at once: a search across the whole library.
+const LibraryAllTypes MediaType = "all"
+
 type LibraryQuery struct {
 	Type   MediaType
 	Search string

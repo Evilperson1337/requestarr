@@ -52,3 +52,29 @@ test('the list view and the Display menu have no accessibility violations', asyn
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 })
+
+// A search typed on All media covers every media type, and its results replace the shelves.
+test('searching on All media asks for every type and shows the results', async ({ page }) => {
+    const asked: string[] = []
+    await page.route('**/api/v1/**', route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person', email: 'p@example.test' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv'] } })
+        if (path === '/library/items') {
+            const type = url.searchParams.get('type') ?? 'movie'
+            if (type === 'all') asked.push(url.searchParams.get('q') ?? '')
+            const items = type === 'all'
+                ? [{ id: 'x1', title: 'Arrival', year: 2016, mediaType: 'movie', artworkUrl: '', source: 'Plex', detail: '', openIssues: 0 }, { id: 'x2', title: 'Arrival Series', year: 2018, mediaType: 'tv', artworkUrl: '', source: 'Plex', detail: '', openIssues: 0 }]
+                : itemsFor(type)
+            return route.fulfill({ json: { items, nextCursor: null, total: items.length } })
+        }
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/library')
+    await page.getByRole('heading', { name: 'Library', exact: true }).waitFor()
+    await page.getByLabel('Search the library').fill('arrival')
+    await expect.poll(() => asked.includes('arrival')).toBe(true)
+    const results = page.getByRole('list', { name: 'Search results' })
+    await expect(results.getByRole('listitem')).toHaveCount(2)
+    await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toHaveCount(0)
+})

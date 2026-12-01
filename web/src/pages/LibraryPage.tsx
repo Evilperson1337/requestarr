@@ -150,7 +150,8 @@ export function LibraryPage({ session }: { session: Session }) {
     const load = useCallback(async (cursor: string | null) => {
         const mine = ++generation.current
         setLoading(true); setError('')
-        const params = new URLSearchParams({ type, limit: '48' })
+        // On All media a search covers every type; a media type's grid searches that type.
+        const params = new URLSearchParams({ type: view === 'grid' ? type : 'all', limit: '48' })
         if (search) params.set('q', search)
         if (source) params.set('source', source)
         if (cursor) params.set('cursor', cursor)
@@ -160,25 +161,26 @@ export function LibraryPage({ session }: { session: Session }) {
             setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor); setTotal(page.total)
         } catch (e) { if (mine === generation.current) setError(e instanceof Error ? e.message : 'The library could not be loaded.') }
         finally { if (mine === generation.current) setLoading(false) }
-    }, [type, search, source])
-    useEffect(() => { if (view === 'grid') { setItems([]); setNext(null); void load(null) } }, [load, view])
+    }, [type, search, source, view])
+    // A grid loads its type; the All media shelves load only when a search is typed, and then show the results.
+    useEffect(() => { if (view === 'grid' || search) { setItems([]); setNext(null); void load(null) } }, [load, view, search])
     // "View all" opens one type's grid with a clear search; the library source filter stays as chosen.
     function viewAll(shelf: Shelf) { setType(shelf); setSearch(''); setDraft(''); setView('grid') }
     // Shelf totals, reported as each shelf loads, sum to the count in the header.
     const [totals, setTotals] = useState<Record<string, number>>({})
     const reportTotal = useCallback((shelf: Shelf, value: number) => setTotals(current => ({ ...current, [shelf]: value })), [])
     const allShelvesCounted = Array.isArray(shelves) && shelves.every(shelf => shelf in totals)
-    const headerCount = view === 'grid' ? total : allShelvesCounted ? (shelves as Shelf[]).reduce((sum, shelf) => sum + totals[shelf], 0) : null
+    const headerCount = view === 'grid' || search ? total : allShelvesCounted ? (shelves as Shelf[]).reduce((sum, shelf) => sum + totals[shelf], 0) : null
     const sectionTabs = <div className="settingsTabs libraryTabs" role="group" aria-label="Library sections">
         <button type="button" className="settingsTab" aria-pressed={view === 'shelves'} onClick={() => setView('shelves')}>All media</button>
         {tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={view === 'grid' && type === key} onClick={() => { setType(key); setView('grid') }}>{label}</button>)}
     </div>
     const header = <div className="libraryHead"><h1>Library</h1>{headerCount !== null && <span className="libraryCount">{headerCount} {headerCount === 1 ? 'item' : 'items'}</span>}</div>
     const sourceFilter = <div className="libraryFilters">
-        {view === 'grid' && <>
+        <>
             <label className="sr-only" htmlFor="library-search">Search the library</label>
             <input id="library-search" type="search" placeholder="Search by title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
-        </>}
+        </>
         <button type="button" className="button secondary" aria-expanded={filtersOpen} aria-controls="library-filter-panel" onClick={() => setFiltersOpen(value => !value)}>Filters <span aria-hidden="true">▾</span></button>
         <div id="library-filter-panel" className="libraryFilterPanel" hidden={!filtersOpen}>
             <label className="sr-only" htmlFor="library-source">Library</label>
@@ -201,7 +203,7 @@ export function LibraryPage({ session }: { session: Session }) {
     </div>
 
     if (shelvesError) return <main className="shell libraryPage"><h1>Library</h1><ErrorState error={shelvesError} onRetry={() => void loadShelves()} /></main>
-    if (view === 'shelves') return <main className="shell libraryPage" data-density={display.density}>
+    if (view === 'shelves' && !search) return <main className="shell libraryPage" data-density={display.density}>
         {header}
         {sectionTabs}
         {sourceFilter}
@@ -218,8 +220,8 @@ export function LibraryPage({ session }: { session: Session }) {
         {error && <p role="alert" className="error">{error}</p>}
         {!loading && !error && items.length === 0 && <EmptyState title={search || source ? 'Nothing matches that.' : 'Nothing here yet.'}>{!(search || source) && <p>Items appear once a library has synced.</p>}</EmptyState>}
         {display.view === 'list'
-            ? <ul className="libraryList" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryRow item={item} onOpen={setOpen} /></li>)}</ul>
-            : <ul className="coverRail libraryGrid" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>}
+            ? <ul className="libraryList" aria-label={view === 'grid' ? labelOf(type) : 'Search results'} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryRow item={item} onOpen={setOpen} /></li>)}</ul>
+            : <ul className="coverRail libraryGrid" aria-label={view === 'grid' ? labelOf(type) : 'Search results'} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>}
         {loading && items.length === 0 && <Skeleton label="Loading library" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
         {next && !loading && <div className="draftActions"><Button variant="secondary" onClick={() => void load(next)}>Show more</Button></div>}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => void load(null)} />}

@@ -43,6 +43,11 @@ func TestBrowseLibraryFiltersPagesAndHidesWhatLeftIntegration(t *testing.T) {
 	if err != nil || all.Total != len(all.Items) || all.Total <= 3 || first.Total != all.Total {
 		t.Fatalf("total = first %d, all %d with %d items, err %v", first.Total, all.Total, len(all.Items), err)
 	}
+	// A search across every type finds the games, and anything else with the same words.
+	every, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.LibraryAllTypes, Search: "bfx", Limit: 100})
+	if err != nil || every.Total < all.Total {
+		t.Fatalf("an all-types search must find at least the games: %d against %d, err %v", every.Total, all.Total, err)
+	}
 	var titles []string
 	seen := map[string]bool{}
 	for page, cursor := first, first.NextCursor; ; {

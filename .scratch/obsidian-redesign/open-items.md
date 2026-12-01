@@ -19,24 +19,22 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 ## Needs an API or data change first
 
-5. **Library search and sort across all media.** The browse API searches one media type and sorts by
-   date added only. The reference has one search and a sort choice across all media.
+5. **Library search across all media:** done. The browse API takes type=all, which searches every browsable
+   type; All media search shows the results as one list. Sort across all media is not built: the API
+   sorts by date added only, and the reference's sort options would need a new sort order in the API.
 6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
 7. **Requests partial-season progress.** The API has no per-season availability.
 8. **Approval policy in the account dialog.** The session does not carry automatic-approval rules.
 9. **Matches synopsis comparison.** No synopsis is stored.
-10. **Settings page status summary:** done. Each integration page says how many of its services are set up,
-    and how many syncs are failing. Still open: the breadcrumb.
+10. **Settings page status summary:** done, and the breadcrumb is in. Each integration page says how many of its
+    services are set up, and how many syncs are failing.
 
 ## Visual and interaction gaps still open
 
-11. **Library:** done. A Display menu with View (grid or list) and Artwork density (standard or compact),
-    and Reorder shelves, which returns to All media. The choice is kept in this browser. Still open: the
-    Filters button (the source filter is still a select in the toolbar), and sort and search across all media,
-    which need the API (item 5 above).
-12. **Requests:** partly done. The search has its magnifier and the status chips are lighter, with the
-    selected one highlighted. Still open: the Filters button (the media type and page size selects are
-    still shown in a row), and the bell icon on the subscribed trigger.
+11. **Library:** done. The Display menu (grid or list, standard or compact), Reorder shelves, and the
+    source filter behind a Filters button. The search covers all media (item 5).
+12. **Requests:** done for the toolbar. The media type and page size sit behind a Filters button that opens
+    by itself when a filter is in use; Sort stays visible. The subscribed trigger has its bell icon.
 13. **Notifications:** done. An unread notice has a gold edge and a faint tint, as well as its dot and weight.
 14. **Settings: approvals** (approvals-v4). Done: the policy shows its automatic and manual count, and
     each media type's status in words. The grants are cards: role-based approval with a summary and

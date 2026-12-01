@@ -70,7 +70,7 @@ func escapeLike(s string) string {
 // title in two libraries of the same Source is one entry.
 func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domain.LibraryPage, error) {
 	switch q.Type {
-	case domain.MediaMovie, domain.MediaTV, domain.MediaAlbum, domain.MediaGame, domain.MediaAudiobook:
+	case domain.MediaMovie, domain.MediaTV, domain.MediaAlbum, domain.MediaGame, domain.MediaAudiobook, domain.LibraryAllTypes:
 	default:
 		return domain.LibraryPage{}, fmt.Errorf("unsupported library media type")
 	}
@@ -78,9 +78,16 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 	if limit < 1 || limit > 100 {
 		limit = 48
 	}
-	args := []any{q.Type}
-	where := []string{"i.media_type=$1",
-		"i.last_seen_at >= COALESCE((SELECT max(observed_at) FROM source_snapshot_runs r WHERE r.source_id=i.source_id), i.last_seen_at)"}
+	// "all" searches every browsable type; a media type is one value of the same filter.
+	var args []any
+	var where []string
+	if q.Type == domain.LibraryAllTypes {
+		where = append(where, "i.media_type IN ('movie','tv','album','game','audiobook')")
+	} else {
+		args = append(args, q.Type)
+		where = append(where, "i.media_type=$1")
+	}
+	where = append(where, "i.last_seen_at >= COALESCE((SELECT max(observed_at) FROM source_snapshot_runs r WHERE r.source_id=i.source_id), i.last_seen_at)")
 	if q.Source != "" {
 		args = append(args, q.Source)
 		where = append(where, fmt.Sprintf("src.kind=$%d", len(args)))
