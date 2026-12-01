@@ -196,6 +196,7 @@ test('phone layout preserves artwork ratios and keyboard-operable controls', asy
     await expect(page.getByRole('button', { name: 'Requested', exact: true })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/status=requested/)
+    await page.getByRole('button', { name: /^Filters/ }).click()
     await page.getByLabel('Media type').focus()
     await expect(page.getByLabel('Media type')).toHaveCSS('outline-style', 'solid')
     await expect(page.getByLabel('Media type')).toHaveCSS('outline-width', '3px')

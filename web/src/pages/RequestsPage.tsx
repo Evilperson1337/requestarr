@@ -93,6 +93,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
     }
     const previous = history.state?.requestPrevious
     const previousPage = typeof previous === 'string' && (previous === '/requests' || previous.startsWith('/requests?')) ? previous : null
+    const [filtersOpen, setFiltersOpen] = useState(() => { const query = new URLSearchParams(window.location.search); return !!(query.get('mediaType') || (query.get('limit') && query.get('limit') !== '100')) })
     const hasFilters = !!(params.get('q') || params.get('requestId') || params.get('status') || params.get('mediaType') || mine)
     function updateRequest(id: string, patch: Partial<RequestItem>) {
         const update = (items: RequestItem[]) => items.map(item => item.ID === id ? { ...item, ...patch } : item)
@@ -152,9 +153,12 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                 <div><input id="request-search" type="search" placeholder="Search titles" value={searchDraft} maxLength={200} onChange={event => setSearchDraft(event.target.value)} /><button className="button" type="submit">Search</button></div>
             </form>
             <div className="statusFilters" role="group" aria-label="Request status">{statuses.map(([status, label]) => <button key={status} className="button secondary" aria-pressed={(params.get('status') || '') === status} onClick={() => changeFilters({ status })}>{label}</button>)}</div>
-            <div className="requestFilters">
-                <label>Media type<select value={params.get('mediaType') || ''} onChange={event => changeFilters({ mediaType: event.target.value })}><option value="">All types</option><option value="movie">Movie</option><option value="tv">TV</option><option value="album">Album</option><option value="song">Song</option><option value="game">Game</option></select></label>
+            <div className="queueRow">
+                <button type="button" className="button secondary" aria-expanded={filtersOpen} aria-controls="request-filters" onClick={() => setFiltersOpen(value => !value)}>Filters <span aria-hidden="true">▾</span></button>
                 <label>Sort by<select value={params.get('sort') || 'newest'} onChange={event => changeFilters({ sort: event.target.value === 'newest' ? null : event.target.value })}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="status">Status</option></select></label>
+            </div>
+            <div className="requestFilters" id="request-filters" hidden={!filtersOpen}>
+                <label>Media type<select value={params.get('mediaType') || ''} onChange={event => changeFilters({ mediaType: event.target.value })}><option value="">All types</option><option value="movie">Movie</option><option value="tv">TV</option><option value="album">Album</option><option value="song">Song</option><option value="game">Game</option></select></label>
                 <label>Requests per page<select value={params.get('limit') || '100'} onChange={event => changeFilters({ limit: event.target.value })}>{params.has('limit') && !['25', '50', '100'].includes(params.get('limit')!) && <option value={params.get('limit')!}>{params.get('limit')}</option>}<option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
                 {hasFilters && <button className="button secondary" onClick={() => navigate('/requests')}>Clear filters</button>}
             </div>
