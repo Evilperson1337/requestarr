@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import { api, type MatchSuggestion } from '../api'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { api, ApiError, type MatchSuggestion } from '../api'
 import { EmptyState } from './states/StateViews'
 import { MatchInvestigation } from './MatchInvestigation'
 import { SettingsSection } from './SettingsSection'
 
 const mediaLabels: Record<string, string> = { movie: 'Movie', tv: 'TV show', album: 'Album', song: 'Song', game: 'Game', audiobook: 'Audiobook' }
 const mediaName = (type: string) => mediaLabels[type] ?? type
+// Codes that mean the list on screen is out of date: a suggestion was reviewed elsewhere, went stale, or is gone.
+const staleCodes = new Set(['suggestion_stale', 'suggestion_already_reviewed', 'suggestion_not_found', 'match_not_found'])
 
 // The suggested-matches queue (ticket 13, matches-v4): a searchable list on the left and the selected
 // match's review on the right. Phones stack the review under the list. Nothing is reviewed from the list itself.
@@ -19,21 +21,30 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
     const [mediaFilter, setMediaFilter] = useState('')
     const searchId = useId()
     const mediaId = useId()
+    // The caller's error handler is read through a ref, so the callbacks below keep one identity and the list
+    // does not reload each time the caller re-renders.
+    const onRequestErrorRef = useRef(onRequestError)
+    useEffect(() => { onRequestErrorRef.current = onRequestError }, [onRequestError])
     const load = useCallback(async (signal?: AbortSignal) => {
         setLoading(true)
         try {
             const result = await api<{ items: MatchSuggestion[] }>('/admin/match-suggestions', { signal })
             setItems(result.items)
         } catch (e) {
-            if (!signal?.aborted) { onRequestError?.(e); setError(e instanceof Error ? e.message : 'Could not load suggested matches') }
+            if (!signal?.aborted) { onRequestErrorRef.current?.(e); setError(e instanceof Error ? e.message : 'Could not load suggested matches') }
         } finally {
             if (!signal?.aborted) setLoading(false)
         }
-    }, [onRequestError])
+    }, [])
     useEffect(() => {
         const controller = new AbortController()
         void load(controller.signal)
         return () => controller.abort()
+    }, [load])
+    // Errors from the review pane. A stale suggestion reloads the queue, so the list stops offering it.
+    const reportError = useCallback((e: unknown) => {
+        onRequestErrorRef.current?.(e)
+        if (e instanceof ApiError && staleCodes.has(e.code)) void load()
     }, [load])
 
     const mediaTypes = useMemo(() => [...new Set(items.map(item => item.mediaType).filter(Boolean))], [items])
@@ -80,7 +91,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
             </div>
             <div className="matchDetail" aria-busy={loading}>
                 {selected
-                    ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={onRequestError}
+                    ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={reportError}
                         onReviewLater={() => selectAfter(selected.id, items)}
                         onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
                     : <EmptyState title="Choose a match to review." compact />}

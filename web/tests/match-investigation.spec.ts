@@ -108,3 +108,22 @@ test('the investigation has no accessibility violations', async ({ page }) => {
     const results = await new AxeBuilder({ page }).include('.matchPane').analyze()
     expect(results.violations).toEqual([])
 })
+
+// A review that finds the suggestion stale reloads the queue, so the list stops offering it.
+test('a suggestion that went stale on review reloads the queue', async ({ page }) => {
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    let gone = false
+    let listed = 0
+    await page.route('**/api/v1/admin/match-suggestions', route => {
+        listed++
+        return route.fulfill({ json: { items: gone ? [] : [suggestion] } })
+    })
+    await page.route(`**/api/v1/admin/match-suggestions/${suggestion.id}/accept`, route => {
+        gone = true
+        return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync' } } })
+    })
+    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Confirm match' }).click()
+    await expect(page.getByRole('button', { name: 'Review match for Arrival from Plex' })).toHaveCount(0)
+    expect(listed).toBeGreaterThan(0)
+})
