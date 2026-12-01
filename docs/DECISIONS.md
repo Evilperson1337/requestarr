@@ -458,3 +458,11 @@ Accepted (2026-11-30). Plan: `.scratch/obsidian-redesign/issues/12-approval-gran
 - **Migration.** Creates no grants and keeps the D036 switches unchanged. Existing approval behaviour is identical after the upgrade.
 - **Audit and concurrency.** Each change needs a reason and writes an audit event with the actor, the subject and the reason. The grant set carries a version; a save against a stale revision returns 409 `revision_conflict` and changes nothing.
 - **Authorization.** Managing grants requires the `manageAccess` capability (superuser). Admins may read the grant list; they may not change it. [Decision made here because grants change who skips review; the handoff left the managing role open.]
+
+## D047 — Requests show whole-title status in V1; per-season progress is deferred
+
+Accepted (2026-12-01). Resolves open item 7 of `.scratch/obsidian-redesign/open-items.md`.
+
+- **Decision:** a Request for a series shows one status for the whole title (as it does now). The reference's partial-season progress bar is not built in V1.
+- **Why:** the library sync records whether a title is present, not which seasons or episodes are present. Per-season progress would need a schema change plus Jellyfin and Plex adapter work, which is more than the V1 scope gains.
+- **Later:** per-season availability is a V2 data change. It needs its own append-only migration, adapter fixtures checked against each upstream API, and an OpenAPI change before any UI.

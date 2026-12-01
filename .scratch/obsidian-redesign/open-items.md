@@ -24,7 +24,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    order is keyset-paginated, and a cursor is refused under a different order. The Filters panel has the Sort
    control. Shelves keep their own date order, since they are not sorted by the person.
 6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
-7. **Requests partial-season progress.** Not built. The API has no per-season availability, and the sync does not record it. Recommended for V1: show whole-title status only, and treat per-season progress as a V2 data change. Owner decision pending.
+7. **Requests partial-season progress:** decided (D047). V1 shows whole-title status only. Per-season progress is a V2 data change.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
    (the policy plus their role and personal grants), and the dialog lists them.
 9. **Matches synopsis comparison:** done. The catalog synopsis is read from the stored metadata (TMDB overview, IGDB summary) and the library synopsis from the source's details. Titles stored before this change show Not stored until they are next resolved.
