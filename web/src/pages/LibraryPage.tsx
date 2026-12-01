@@ -68,7 +68,40 @@ function ShelfRow({ shelf, index, count, source, onTotal, onMove, onViewAll, onO
     </section>
 }
 
+// How the library is shown: its cards as a grid or a list, and how large the artwork is. Kept in this browser only.
+type Display = { view: 'grid' | 'list'; density: 'standard' | 'compact' }
+const displayKey = 'requestarr.library.display'
+function readDisplay(): Display {
+    try {
+        const saved = JSON.parse(localStorage.getItem(displayKey) ?? 'null') as Partial<Display> | null
+        if (saved && (saved.view === 'grid' || saved.view === 'list') && (saved.density === 'standard' || saved.density === 'compact')) return { view: saved.view, density: saved.density }
+    } catch { /* storage unavailable or not JSON: the default applies */ }
+    return { view: 'grid', density: 'standard' }
+}
+
+// One title as a row in the list view: its artwork, title, what it is, and open issues.
+function LibraryRow({ item, onOpen }: { item: LibraryItem; onOpen: (item: LibraryItem) => void }) {
+    return <button type="button" className="libraryRow" onClick={() => onOpen(item)}>
+        <span className={`libraryRowArt${cover(item.mediaType)}`}>{item.artworkUrl ? <img src={item.artworkUrl} alt="" loading="lazy" /> : <span className="railBlank" aria-hidden="true">{labelOf(item.mediaType)}</span>}</span>
+        <span className="libraryRowText">
+            <span className="railTitle">{item.title}</span>
+            <span className="railKind">{[item.year || '', item.detail || '', item.source].filter(Boolean).join(' · ')}</span>
+        </span>
+        {item.openIssues > 0 && <span className="libraryRowIssues">{item.openIssues} open {item.openIssues === 1 ? 'issue' : 'issues'}</span>}
+    </button>
+}
+
 export function LibraryPage({ session }: { session: Session }) {
+    const [display, setDisplay] = useState<Display>(readDisplay)
+    const [displayOpen, setDisplayOpen] = useState(false)
+    const displayWrap = useRef<HTMLDivElement>(null)
+    useEffect(() => { try { localStorage.setItem(displayKey, JSON.stringify(display)) } catch { /* not kept this time */ } }, [display])
+    useEffect(() => {
+        if (!displayOpen) return
+        const outside = (event: MouseEvent) => { if (!displayWrap.current?.contains(event.target as Node)) setDisplayOpen(false) }
+        document.addEventListener('mousedown', outside)
+        return () => document.removeEventListener('mousedown', outside)
+    }, [displayOpen])
     // The shelves the person sees, in their order, or null until the preference loads.
     const [shelves, setShelves] = useState<Shelf[] | null>(null)
     const [shelvesError, setShelvesError] = useState<unknown>(null)
@@ -145,10 +178,24 @@ export function LibraryPage({ session }: { session: Session }) {
         </>}
         <label className="sr-only" htmlFor="library-source">Library</label>
         <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        <div className="displayMenuWrap" ref={displayWrap} onKeyDown={event => { if (event.key === 'Escape' && displayOpen) { event.stopPropagation(); setDisplayOpen(false) } }}>
+            <button type="button" className="button secondary" aria-expanded={displayOpen} aria-controls="library-display" onClick={() => setDisplayOpen(value => !value)}>Display <span aria-hidden="true">▾</span></button>
+            <div id="library-display" className="displayMenu" hidden={!displayOpen}>
+                <fieldset><legend>View</legend>
+                    <button type="button" className="settingsTab" aria-pressed={display.view === 'grid'} onClick={() => setDisplay(current => ({ ...current, view: 'grid' }))}>Grid</button>
+                    <button type="button" className="settingsTab" aria-pressed={display.view === 'list'} onClick={() => setDisplay(current => ({ ...current, view: 'list' }))}>List</button>
+                </fieldset>
+                <fieldset><legend>Artwork density</legend>
+                    <button type="button" className="settingsTab" aria-pressed={display.density === 'standard'} onClick={() => setDisplay(current => ({ ...current, density: 'standard' }))}>Standard</button>
+                    <button type="button" className="settingsTab" aria-pressed={display.density === 'compact'} onClick={() => setDisplay(current => ({ ...current, density: 'compact' }))}>Compact</button>
+                </fieldset>
+                <button type="button" className="button quiet" onClick={() => { setDisplayOpen(false); setView('shelves') }}>Reorder shelves</button>
+            </div>
+        </div>
     </div>
 
     if (shelvesError) return <main className="shell libraryPage"><h1>Library</h1><ErrorState error={shelvesError} onRetry={() => void loadShelves()} /></main>
-    if (view === 'shelves') return <main className="shell libraryPage">
+    if (view === 'shelves') return <main className="shell libraryPage" data-density={display.density}>
         {header}
         {sectionTabs}
         {sourceFilter}
@@ -158,13 +205,15 @@ export function LibraryPage({ session }: { session: Session }) {
         {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} source={source} onTotal={reportTotal} onMove={(at, by) => void move(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => undefined} />}
     </main>
-    return <main className="shell libraryPage">
+    return <main className="shell libraryPage" data-density={display.density}>
         {header}
         {sectionTabs}
         {sourceFilter}
         {error && <p role="alert" className="error">{error}</p>}
         {!loading && !error && items.length === 0 && <EmptyState title={search || source ? 'Nothing matches that.' : 'Nothing here yet.'}>{!(search || source) && <p>Items appear once a library has synced.</p>}</EmptyState>}
-        <ul className="coverRail libraryGrid" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>
+        {display.view === 'list'
+            ? <ul className="libraryList" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryRow item={item} onOpen={setOpen} /></li>)}</ul>
+            : <ul className="coverRail libraryGrid" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>}
         {loading && items.length === 0 && <Skeleton label="Loading library" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
         {next && !loading && <div className="draftActions"><Button variant="secondary" onClick={() => void load(next)}>Show more</Button></div>}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => void load(null)} />}

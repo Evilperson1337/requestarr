@@ -30,8 +30,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 ## Visual and interaction gaps still open
 
-11. **Library:** Filters button and Display menu (grid or list view, artwork density, layout
-    customisation). The list view is the largest of these.
+11. **Library:** done. A Display menu with View (grid or list) and Artwork density (standard or compact),
+    and Reorder shelves, which returns to All media. The choice is kept in this browser. Still open: the
+    Filters button (the source filter is still a select in the toolbar), and sort and search across all media,
+    which need the API (item 5 above).
 12. **Requests:** partly done. The search has its magnifier and the status chips are lighter, with the
     selected one highlighted. Still open: the Filters button (the media type and page size selects are
     still shown in a row), and the bell icon on the subscribed trigger.

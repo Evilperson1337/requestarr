@@ -3069,7 +3069,7 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 /* Library shelves are single horizontal rails: uniform card width, scrolled by the arrows or by touch.
    A sparse shelf keeps the same card width instead of stretching to fill the row. */
 .shelf .libraryGrid { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; }
-.shelf .libraryGrid > li { flex: 0 0 168px; scroll-snap-align: start; }
+.shelf .libraryGrid > li { flex: 0 0 var(--cover-w); scroll-snap-align: start; }
 
 /* On phones each request is a card (requests-v4 mobile): content first, status and availability under it,
    subscription and actions in a column on the right. The header stays for assistive technology only. */
@@ -3288,3 +3288,23 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .grantPanel[hidden] { display: none; }
 .grantSwitch { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .grantAdd { padding: 12px 18px; border-top: 1px solid var(--rule); }
+
+/* Library display (library-v6): the card width follows the artwork density; the list view is a column of rows. */
+.libraryPage { --cover-w: 168px; }
+.libraryPage[data-density="compact"] { --cover-w: 128px; }
+.libraryPage .libraryGrid { grid-template-columns: repeat(auto-fill, minmax(var(--cover-w), 1fr)); }
+.displayMenuWrap { position: relative; }
+.displayMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(300px, calc(100vw - 32px)); display: grid; gap: 12px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
+.displayMenu[hidden] { display: none; }
+.displayMenu fieldset { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.displayMenu legend { margin-bottom: 6px; color: var(--faint); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.libraryList { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.libraryRow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.libraryRow:hover { background: var(--ra-surface-hover); }
+.libraryRowArt { flex: 0 0 44px; width: 44px; height: 66px; overflow: hidden; border-radius: 6px; background: var(--raised); display: grid; place-items: center; }
+.libraryRowArt.square { height: 44px; }
+.libraryRowArt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.libraryRowText { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.libraryRowIssues { color: var(--negative); font-size: .85rem; white-space: nowrap; }
+
+.libraryRowArt .railBlank { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; font-size: 10px; }
