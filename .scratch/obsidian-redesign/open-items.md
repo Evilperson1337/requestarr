@@ -7,10 +7,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 ## Decisions the owner must make
 
-1. **Brand mark, tagline and sign-in copy.** The sign-in screen keeps the four-point mark, the header
-   tagline "A shared media request & availability portal" and our description copy, where signin-v3
-   has a gold rounded "R", no tagline and different copy. Kept on purpose; the choice is the owner's.
-2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
+1. **Brand mark, tagline and sign-in copy.** Resolved on 2026-12-01: the sign-in page uses the reference's gold "R" mark, no tagline, and the reference's wording and left-aligned card. The app's own sidebar mark is unchanged.
+   2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
    rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
 3. **Admin disclosure label.** Now "Administrator sign-in", as the reference says. Confirm.
 4. **App shell.** The reference uses a full-height sidebar with Workspace and Administration groups, a

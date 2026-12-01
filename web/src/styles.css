@@ -2776,15 +2776,6 @@ textarea {
     padding: 28px clamp(20px, 5vw, 90px) 0;
 }
 
-.authBar p {
-    margin: 0;
-    padding-left: 28px;
-    border-left: 1px solid rgb(255 255 255 / .25);
-    color: var(--muted);
-    font-size: .8rem;
-    letter-spacing: .28em;
-    text-transform: uppercase;
-}
 
 .authWordmark {
     display: inline-flex;
@@ -2796,7 +2787,7 @@ textarea {
     letter-spacing: -.02em;
 }
 
-.authWordmark .brandMark { color: var(--accent); }
+.authMark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: #17191d; font-size: 23px; font-weight: 700; line-height: 1; }
 .authWordmark span span { color: var(--accent); }
 
 .authStage {
@@ -2809,10 +2800,10 @@ textarea {
     position: relative;
     width: min(100%, 480px);
     display: grid;
-    justify-items: center;
+    justify-items: stretch;
     gap: 18px;
     padding: 36px;
-    text-align: center;
+    text-align: left;
     border: 1px solid #45454b;
     border-radius: 16px;
     background: linear-gradient(145deg, #24272e 0%, #191d24 55%, #1b1e24 100%);
@@ -2847,7 +2838,7 @@ textarea {
 .authKinds {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 10px 15px;
     margin: 0;
     padding: 0;
@@ -2887,7 +2878,6 @@ textarea {
     .authArt::before, .authArt::after { width: 76%; height: 42%; bottom: auto; opacity: .75; }
     .authArt::before { top: 0; left: -22%; background-position: center 25%; mask-image: linear-gradient(135deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(135deg, #000, transparent 85%); }
     .authArt::after { top: auto; bottom: 0; right: -22%; background-position: center 72%; mask-image: linear-gradient(315deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(315deg, #000, transparent 85%); }
-    .authBar p { padding-left: 0; border-left: 0; }
     .authGlass { padding: 27px 23px; border-radius: 13px; }
     .authGlass h1 { font-size: 1.75rem; }
     .authKinds li { padding: 10px 14px; }
@@ -2901,12 +2891,14 @@ textarea {
 
 .authSso { min-width: min(100%, 320px); min-height: 52px; font-size: 1rem; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(213 180 131 / .55); }
 
-.authOr { margin: 0; color: var(--muted); font-size: 1rem; }
+.authOr { display: flex; align-items: center; gap: 14px; margin: 0; color: var(--muted); font-size: .8rem; }
+.authOr::before, .authOr::after { content: ''; flex: 1; height: 1px; background: #393d45; }
 
 .authDisclosure {
     width: 100%;
-    border-radius: 8px;
-    background: var(--ra-surface-raised);
+    border: 1px solid #393d45;
+    border-radius: 7px;
+    background: none;
     text-align: left;
 }
 

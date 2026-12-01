@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
-import { BrandMark } from './BrandMark'
 
-// The signed-out frame: the approved cinematic backdrop (sign-in V3 prototype), the wordmark with its tagline, and one card.
+// The signed-out frame: the approved cinematic backdrop (sign-in V3 prototype), the wordmark, and one card.
 // The artwork and the ambient light are decorative layers behind the content.
 // Icons are decorative; every chip and button carries its own text.
 const icon = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false } as const
@@ -20,8 +19,7 @@ export function AuthScreen({ children }: { children: ReactNode }) {
         <div className="authArt" aria-hidden="true" />
         <div className="authAmbient" aria-hidden="true" />
         <header className="authBar">
-            <span className="authWordmark"><BrandMark size={34} /><span>Request<span>arr</span></span></span>
-            <p>A shared media request &amp; availability portal</p>
+            <span className="authWordmark"><span className="authMark" aria-hidden="true">R</span><span>Request<span>arr</span></span></span>
         </header>
         <main className="authStage">
             <section className="authGlass">

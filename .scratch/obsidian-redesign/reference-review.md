@@ -15,7 +15,7 @@ This is the author's review. It is not an independent review; ticket 15 still li
 | Matches | matches-v4 | Close | Split queue and review pane with search and media filter. Each record has its provider or source link (disabled, with its reason, when none is stored), Full details or Source details disclosures that show only stored fields, and the item ID with Copy. The footer stays in view. Field names read as people say them; statuses are coloured and worded. Not built: the synopsis comparison (no synopsis is stored) and the queue counter. |
 | Account dialog | account-v3 | Partly | Identity, permissions from the session, sign-in method. Automatic approval is not shown: the session does not carry it. |
 | Account menu | account-v3 | Partly | Top-bar avatar with name, email, role, My account, Library preferences (a link to the Library, where order is set) and Sign out. |
-| Sign-in | signin-v3 | Close | Card, eyebrow, media line, button and disclosure match. Differences kept on purpose: the four-point brand mark, the header tagline, and our description copy. |
+| Sign-in | signin-v3 | Close | Card, eyebrow, media line, button, disclosure and divider match. The header uses the reference's gold "R" mark with no tagline, and the reference's wording. The sidebar keeps its own mark. |
 | Sign-in backdrop | signin-v3 + composition | Close | Approved artwork, gradients, masks, ambient motion (off under reduced motion). Tint baked into the bundled WebP. |
 | App shell | all app references | Close | Flat canvas #111317, as in the reference screenshots. |
 

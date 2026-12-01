@@ -7,7 +7,7 @@ import { LocalSignInPage } from './LocalSignInPage'
 
 type Options = { oidcEnabled: boolean; providerName: string }
 
-const about = 'Requestarr is a shared request and availability portal for movies, TV, music, games, and audiobooks; ask once, see availability, and get notified.'
+const about = 'Discover, request and track the movies, shows, music, games and audiobooks you love.'
 
 // The signed-out screen (D040). It asks which ways in exist and fails towards the local
 // form: if the answer is missing or wrong, the form is shown, never hidden.
@@ -28,7 +28,7 @@ export function SignInPage({ path, onSignedIn, error }: { path: string; onSigned
     if (options === undefined) return <main className="shell narrowShell" aria-busy="true"><p role="status">Loading sign-in options…</p></main>
     if (oidc) return <AuthScreen>
         <p className="authEyebrow">Your shared media library</p>
-        <h1>Sign in to <span className="authAccent">Requestarr</span></h1>
+        <h1>Sign in to Requestarr</h1>
         <p className="authLead">{about}</p>
         <MediaKinds />
         {error && <p role="alert" className="error">{error}</p>}
