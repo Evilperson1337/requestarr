@@ -3308,3 +3308,5 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .libraryRowIssues { color: var(--negative); font-size: .85rem; white-space: nowrap; }
 
 .libraryRowArt .railBlank { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; font-size: 10px; }
+.subscribedButton .navIcon { width: 16px; height: 16px; margin-right: 6px; vertical-align: -2px; }
+.settingsCrumb { grid-column: 1 / -1; margin: 0 0 4px; color: var(--faint); font-size: 13px; }

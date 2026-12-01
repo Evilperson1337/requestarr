@@ -79,7 +79,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                         {mediaTypes.map(type => <option key={type} value={type}>{mediaName(type)}</option>)}
                     </select>
                 </div>
-                <p role="status" className="fieldHelp">{visible.length} pending {visible.length === 1 ? 'match' : 'matches'}</p>
+                <p role="status" className="fieldHelp">{selected ? `${visible.indexOf(selected) + 1} of ${visible.length}` : '0'} pending {visible.length === 1 ? 'match' : 'matches'}</p>
                 {visible.length === 0 && <EmptyState title="No suggestions match that search." compact />}
                 <ul className="matchQueueList" aria-label="Pending matches">{visible.map(item => <li key={item.id}>
                     <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>

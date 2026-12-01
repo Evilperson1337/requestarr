@@ -184,7 +184,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                 <td className="requestAvailability">{req.availability === 'available' ? 'In library' : req.availability === 'missing' ? 'Not in library' : 'Availability unknown'}</td>
                 <td className="requestActionsCell">
                     <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
-                        {req.subscribed && <ActionMenu label={`Subscribed: ${req.Title}`} className="button quiet subscribedButton" disabled={busy || loading} trigger={<>Subscribed <span aria-hidden="true">⌄</span></>}
+                        {req.subscribed && <ActionMenu label={`Subscribed: ${req.Title}`} className="button quiet subscribedButton" disabled={busy || loading} trigger={<><svg className="navIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>Subscribed <span aria-hidden="true">⌄</span></>}
                             items={[{ label: 'Leave request', disabled: busy || loading, onSelect: () => void changeSubscription(req) }]} />}
                         {!req.subscribed && (req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>Notify Me</button>}
                         {(canManage && (req.Status === 'requested' || req.Status === 'approved')) && <ActionMenu label={`More actions for ${req.Title}`} disabled={busy || loading} trigger={<span aria-hidden="true">···</span>}

@@ -95,7 +95,7 @@ function SettingsForSession({ session }: { session: Session }) {
     // A deep link such as /settings?tab=integrations#group-metadata (from Get started) scrolls to its section once it exists.
     useEffect(() => { if (ops && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView() }, [ops])
     const failing = ops?.sources.filter(source => source.configured && source.lastRun?.status === 'failed').length ?? 0
-    return <main className="shell settingsPage"><h1 id="opsHeading">Settings</h1>
+    return <main className="shell settingsPage"><p className="settingsCrumb">Settings / {allTabs.find(([key]) => key === tab)?.[1] ?? ""}</p><h1 id="opsHeading">Settings</h1>
         <div className="settingsTabs" role="group" aria-label="Settings sections">{railGroups.map(([title, keys]) => {
             const shown = tabs.filter(([key]) => (keys as readonly string[]).includes(key))
             if (shown.length === 0) return null
