@@ -48,9 +48,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
     and each row has a chevron.
 17. **Account menu:** done. Items have icons, Library preferences matches its siblings, and a divider sits
     above Sign out.
-18. **Sign-in card:** centred card text (the reference is left-aligned), no rules either side of "or",
-    the disclosure has no border, and an empty band sits at the bottom of the screen where the
-    prototype's footer was. Raised by the independent review.
+18. **Sign-in card:** checked against `reference/signin-v3/desktop-expanded.png` on 2026-12-01. The card's text is
+    left-aligned, the rules sit beside "or", and the disclosure has its border, as the reference shows. The
+    band at the bottom of the screen is the flat canvas; the reference's band holds the prototype's footer
+    ("Interactive prototype", a scenario picker), which is not shipped. No change.
 19. **Grants table on phones:** moot. The grants are cards now, not a matrix, so there is no table to clip.
 20. **Dialogs other than the account dialog:** checked at 390px. The movie preview, game preview, library item
     and change-role dialogs each keep their close control reachable, and it is the element at its own centre.
