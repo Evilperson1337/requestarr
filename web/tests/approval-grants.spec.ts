@@ -52,7 +52,7 @@ const empty: Grants = { revision: 0, grantableRoles: ['requester', 'admin', 'sup
 
 test('a superuser grants requesters movies with a reason, and the save names the revision it read', async ({ page }) => {
     const state = await openSettings(page, 'superuser', empty)
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     const save = page.getByRole('button', { name: 'Save approval grants' })
     await expect(save).toBeDisabled()
     await page.getByRole('checkbox', { name: 'Requester Movie' }).check()
@@ -70,7 +70,7 @@ test('a superuser grants requesters movies with a reason, and the save names the
 
 test('a person can be added and removed, and a viewer is never offered', async ({ page }) => {
     const state = await openSettings(page, 'superuser', empty)
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     const picker = page.getByLabel('Add a person')
     await expect(picker.locator('option')).toHaveText(['Choose a person', 'Ana', 'Cy'])
     await picker.selectOption('u-ana')
@@ -87,7 +87,7 @@ test('a person can be added and removed, and a viewer is never offered', async (
 test('a stale save is refused, the current grants are shown, and nothing from the stale copy is kept', async ({ page }) => {
     const state = await openSettings(page, 'superuser', empty)
     state.conflictNext = true
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     await page.getByRole('checkbox', { name: 'Requester Movie' }).check()
     await page.getByLabel('Reason for this change (recorded in the audit log)').fill('Try')
     await page.getByRole('button', { name: 'Save approval grants' }).click()
@@ -98,7 +98,7 @@ test('a stale save is refused, the current grants are shown, and nothing from th
 
 test('an administrator reads the grants and gets no controls to change them', async ({ page }) => {
     const state = await openSettings(page, 'admin', { revision: 4, grantableRoles: empty.grantableRoles, grants: [{ subjectKind: 'role', subject: 'requester', mediaTypes: ['movie', 'tv'] }] })
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     await expect(page.getByText('Only a superuser can change approval grants.')).toBeVisible()
     await expect(page.getByText('Requester: Movie, TV')).toBeVisible()
     await expect(page.getByRole('checkbox', { name: 'Requester Movie' })).toHaveCount(0)
@@ -109,7 +109,7 @@ test('an administrator reads the grants and gets no controls to change them', as
 test('the approval grants editor passes axe for a superuser', async ({ page }) => {
     await openSettings(page, 'superuser', empty)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     await expect(page.getByRole('region', { name: 'Approval grants by subject' })).toBeVisible()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])

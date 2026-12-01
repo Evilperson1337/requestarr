@@ -25,3 +25,7 @@ Status: needs-review
 - Not done: provider deep links (the ticket asks for them). The UI has none, and the exact provider pages are not in the contract, so they are not invented here. The encryption-recovery wording exists in the field help and the review; it is not a separate screen.
 - Not done: the Apprise, MusicBrainz and delivery states were not reviewed against the reference screens.
 - 2026-11-30: Settings rail grouped as in settings-v4: Integrations; Access (Authentication, Users); Operations (Activity, Matches). Frontend only. Approval policies is not a separate rail item here, and the per-integration pages of the reference are not built. Playwright: settings-roles.spec expectations follow the new order.
+- 2026-11-30: Approval policies is its own Settings tab in the Access group, as in settings-v4; the Users tab holds people only. Shown to the same roles as Users. Full web suite: 525 passed.
+
+## Side-by-side review
+Recorded in `.scratch/obsidian-redesign/reference-review.md`. Approval policies is now its own Settings tab. Remaining differences in that file.

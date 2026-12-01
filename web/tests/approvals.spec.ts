@@ -68,7 +68,7 @@ test('no count is shown, or even fetched, for a requester or a viewer', async ({
 
 test('an administrator chooses which media types are approved automatically', async ({ page }) => {
     const state = await openApp(page, 'admin')
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     const group = page.getByRole('group', { name: 'Approve these automatically' })
     await expect(group.getByRole('checkbox')).toHaveCount(6)
     for (const label of ['Movie', 'TV', 'Album', 'Song', 'Game', 'Audiobook']) await expect(group.getByRole('checkbox', { name: label, exact: true })).not.toBeChecked()

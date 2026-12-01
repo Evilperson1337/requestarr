@@ -63,7 +63,7 @@ test('a rate limit says how long to wait from the server, disables retry until t
 
 test('a save whose response is lost asks the person to check the current state and does not claim success', async ({ page }) => {
     const state = await open(page, { session: 'ok' }, 'superuser')
-    await page.goto('/settings?tab=users')
+    await page.goto('/settings?tab=approvals')
     await page.getByRole('checkbox', { name: 'Requester Movie' }).check()
     await page.getByLabel('Reason for this change (recorded in the audit log)').fill('Trusted requesters')
     await page.getByRole('button', { name: 'Save approval grants' }).click()
