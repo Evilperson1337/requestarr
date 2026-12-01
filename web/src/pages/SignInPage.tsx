@@ -27,6 +27,7 @@ export function SignInPage({ path, onSignedIn, error }: { path: string; onSigned
     if (path === '/login') return <LocalSignInPage onSignedIn={onSignedIn} backToOptions={oidc} sso={oidc ? provider : undefined} />
     if (options === undefined) return <main className="shell narrowShell" aria-busy="true"><p role="status">Loading sign-in options…</p></main>
     if (oidc) return <AuthScreen>
+        <p className="authEyebrow">Your shared media library</p>
         <h1>Sign in to <span className="authAccent">Requestarr</span></h1>
         <p className="authLead">{about}</p>
         <MediaKinds />

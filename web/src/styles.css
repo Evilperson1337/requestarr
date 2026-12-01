@@ -3166,3 +3166,4 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .accountPop .accountMenuItem:hover { background: var(--ra-surface-hover); }
 
 .accountRole { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgb(213 180 131 / .16); color: var(--accent); font-size: .8rem; }
+.authEyebrow { margin: 0; color: var(--accent); font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
