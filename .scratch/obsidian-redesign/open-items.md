@@ -10,8 +10,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 1. **Brand mark, tagline and sign-in copy.** The sign-in screen keeps the four-point mark, the header
    tagline "A shared media request & availability portal" and our description copy, where signin-v3
    has a gold rounded "R", no tagline and different copy. Kept on purpose; the choice is the owner's.
-2. **Sign-in background artwork licence.** The bundled WebP files are the approved design artwork from
-   the handoff. The handoff does not state a licence (`web/src/assets/PROVENANCE.md`).
+2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
+   rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
 3. **Admin disclosure label.** Now "Administrator sign-in", as the reference says. Confirm.
 4. **App shell.** The reference uses a full-height sidebar with Workspace and Administration groups, a
    bell in the top bar, and on phones a bottom tab bar. The app uses a floating sidebar card, has no
