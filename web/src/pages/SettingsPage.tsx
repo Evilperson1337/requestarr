@@ -13,6 +13,8 @@ import { AuthenticationSettings } from '../components/AuthenticationSettings'
 import { ProviderIntegrations } from '../components/ProviderIntegrations'
 
 const allTabs = [['integrations', 'Integrations'], ['authentication', 'Authentication'], ['activity', 'Activity'], ['matches', 'Matches'], ['users', 'Users']] as const
+// The section list is grouped as in settings-v4: integrations, who may sign in and manage access, and operations.
+const railGroups = [['Integrations', ['integrations']], ['Access', ['authentication', 'users']], ['Operations', ['activity', 'matches']]] as const
 type TabKey = (typeof allTabs)[number][0]
 // Integrations and Authentication hold connections, credentials and sign-in: the owner's, and absent for everyone else. Logs is its own page (D044).
 const accessTabs: TabKey[] = ['integrations', 'authentication']
@@ -88,7 +90,11 @@ function SettingsForSession({ session }: { session: Session }) {
     useEffect(() => { if (ops && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView() }, [ops])
     const failing = ops?.sources.filter(source => source.configured && source.lastRun?.status === 'failed').length ?? 0
     return <main className="shell settingsPage"><h1 id="opsHeading">Settings</h1>
-        <div className="settingsTabs" role="group" aria-label="Settings sections">{tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'activity' && failing > 0 && <span className="tabCount" aria-label={`${failing} failing`}>{failing}</span>}</button>)}</div>
+        <div className="settingsTabs" role="group" aria-label="Settings sections">{railGroups.map(([title, keys]) => {
+            const shown = tabs.filter(([key]) => (keys as readonly string[]).includes(key))
+            if (shown.length === 0) return null
+            return <div key={title} className="settingsGroup" role="group" aria-label={title}><span className="settingsGroupTitle" aria-hidden="true">{title}</span>{shown.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}{key === 'activity' && failing > 0 && <span className="tabCount" aria-label={`${failing} failing`}>{failing}</span>}</button>)}</div>
+        })}</div>
         {session.capabilities.manageAccess && tab === 'authentication' && !authorizationLost && <AuthenticationSettings session={session} onRequestError={checkAuthorization} />}
         {opsError && <p role="alert" className="error">{opsError}</p>}{!ops && !opsError && <Skeleton label="Loading operational status" />}
         {ops && session.capabilities.manageAccess && <div hidden={tab !== 'integrations'}>

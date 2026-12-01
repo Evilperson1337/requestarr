@@ -1944,6 +1944,10 @@ a.tag-available:hover {
     margin: 8px 0 28px;
 }
 
+/* Each rail group: a title and its section buttons. Narrow screens wrap the buttons after the title. */
+.settingsGroup { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; align-items: center; }
+.settingsGroupTitle { width: 100%; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); padding: 0 16px; margin-top: 8px; }
+
 .settingsTab {
     font: inherit;
     border: 0;
@@ -2996,8 +3000,9 @@ textarea {
     .settingsPage { display: grid; grid-template-columns: var(--ra-sidebar-width) minmax(0, 1fr); column-gap: 32px; align-items: start; }
     .settingsPage > h1 { grid-column: 1 / -1; }
     .settingsPage > .settingsTabs { grid-column: 1; grid-row: 2 / span 200; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
+    .settingsPage > .settingsTabs > .settingsGroup { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
     .settingsPage > :not(h1):not(.settingsTabs) { grid-column: 2; min-width: 0; }
-    .settingsPage > .settingsTabs > .settingsTab { width: 100%; text-align: left; border-radius: var(--ra-radius-control); }
+    .settingsPage > .settingsTabs .settingsTab { width: 100%; text-align: left; border-radius: var(--ra-radius-control); }
 }
 
 /* The shared dialog has a surface of its own. Dialogs with a legacy modal class keep theirs. */
@@ -3114,3 +3119,7 @@ label > select, label > input { max-width: 100%; min-width: 0; }
     .requestActionsCell { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
     .requestTable .requestActions { flex-direction: column; align-items: flex-end; }
 }
+
+/* Notifications grouped by day (Today, Yesterday, Earlier), as in notifications-v3. */
+.feedGroup { margin-top: 20px; }
+.feedGroupTitle { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0 0 8px; }

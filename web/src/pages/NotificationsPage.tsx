@@ -1,10 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Session } from '../api'
 import { EmptyState, Skeleton } from '../components/states/StateViews'
 import { Button } from '../components/ui/Button'
 
 type InboxItem = { id: string; title: string; body: string; link?: string | null; createdAt: string; readAt?: string | null }
 type Filter = 'all' | 'unread'
+type DateGroup = 'Today' | 'Yesterday' | 'Earlier'
+const groupOrder: DateGroup[] = ['Today', 'Yesterday', 'Earlier']
+
+// Local calendar day of an instant, as a comparable key.
+const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+
+// Today, Yesterday or Earlier, by the reader's local calendar day.
+export function dateGroup(iso: string, now: Date): DateGroup {
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    const day = dayKey(new Date(iso))
+    if (day === dayKey(now)) return 'Today'
+    if (day === dayKey(yesterday)) return 'Yesterday'
+    return 'Earlier'
+}
 
 // Ticket 09: the inbox, newest first, with All and Unread views. The unread view is
 // the server's full unread list, not just the newest page. Links open only inside the app.
@@ -14,6 +29,8 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
     const [busy, setBusy] = useState(false)
+    // The exact unread count across the whole inbox, not just the entries listed here.
+    const [unread, setUnread] = useState<number | null>(null)
     // The server time of the latest listing. Mark all read is bounded by it, so an entry that arrives
     // after the list was shown stays unread.
     const listedAt = useRef<string | null>(null)
@@ -23,13 +40,28 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
             .then(result => { listedAt.current = result.asOf; setItems(result.items) })
             .catch(() => { setItems([]); setError('Could not load notifications') })
     }, [])
+    const countUnread = useCallback(() => {
+        api<{ unread: number }>('/notifications/summary', { cache: 'no-store' }).then(result => setUnread(Number(result.unread) || 0)).catch(() => undefined)
+    }, [])
     useEffect(() => { void load(filter) }, [filter, load])
+    useEffect(() => { countUnread() }, [countUnread])
+    // Entries grouped by the day they arrived, newest first within each group.
+    const groups = useMemo(() => {
+        const now = new Date()
+        const byGroup = new Map<DateGroup, InboxItem[]>()
+        for (const item of items ?? []) {
+            const group = dateGroup(item.createdAt, now)
+            byGroup.set(group, [...(byGroup.get(group) ?? []), item])
+        }
+        return groupOrder.filter(group => byGroup.has(group)).map(group => [group, byGroup.get(group)!] as const)
+    }, [items])
     const unreadShown = !!items?.some(item => !item.readAt)
     async function markRead(id: string) {
         try {
             await api<void>(`/notifications/${id}/read`, { method: 'POST' }, session.csrfToken)
             // In the unread view a read entry leaves the list; in All it stays, marked read.
             setItems(current => current && (filter === 'unread' ? current.filter(item => item.id !== id) : current.map(item => item.id === id ? { ...item, readAt: new Date().toISOString() } : item)))
+            countUnread()
             onChanged?.()
         } catch { setError('Could not update notification') }
     }
@@ -39,29 +71,34 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
             const result = await api<{ marked: number }>('/notifications/read-all', { method: 'POST', body: JSON.stringify(listedAt.current ? { asOf: listedAt.current } : {}) }, session.csrfToken)
             setNotice(result.marked === 0 ? 'Nothing was unread.' : `${result.marked} marked read.`)
             setItems(current => current && (filter === 'unread' ? [] : current.map(item => ({ ...item, readAt: item.readAt ?? new Date().toISOString() }))))
+            countUnread()
             onChanged?.()
         } catch { setError('Could not mark notifications read') }
         finally { setBusy(false) }
     }
     return <main className="shell"><section className="feed">
         <h1>Notifications</h1>
+        <p className="fieldHelp">Updates on your requests, library and reported issues.</p>
         <div className="row" role="group" aria-label="Show">
             <Button variant={filter === 'all' ? 'primary' : 'secondary'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All</Button>
-            <Button variant={filter === 'unread' ? 'primary' : 'secondary'} aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>Unread</Button>
+            <Button variant={filter === 'unread' ? 'primary' : 'secondary'} aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>{unread === null ? 'Unread' : `Unread (${unread})`}</Button>
             <Button variant="secondary" onClick={() => void markAll()} disabled={busy || items === null || !unreadShown}>Mark all read</Button>
         </div>
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {items === null && <Skeleton label="Loading notifications" />}
         {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No unread notifications." /> : <EmptyState title="No notifications yet." />)}
-        {items !== null && items.length > 0 && <ul className="feedList">{items.map(item => <li key={item.id} className={item.readAt ? 'read' : 'unread'}>
-            <div>
-                <strong>{item.title}</strong>
-                <p>{item.body}</p>
-                {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}
-                <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
-            </div>
-            {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark read</Button>}
-        </li>)}</ul>}
+        {items !== null && groups.map(([group, list]) => <section key={group} className="feedGroup" aria-labelledby={`feed-${group.toLowerCase()}`}>
+            <h2 id={`feed-${group.toLowerCase()}`} className="feedGroupTitle">{group}</h2>
+            <ul className="feedList">{list.map(item => <li key={item.id} className={item.readAt ? 'read' : 'unread'}>
+                <div>
+                    <strong>{item.title}</strong>
+                    <p>{item.body}</p>
+                    {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}
+                    <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+                </div>
+                {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark read</Button>}
+            </li>)}</ul>
+        </section>)}
     </section></main>
 }

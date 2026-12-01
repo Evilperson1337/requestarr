@@ -36,13 +36,30 @@ async function open(page: Page, entries: Entry[]) {
 
 const titles = (page: Page) => page.locator('.feedList strong').allTextContents()
 
+// Entries are grouped Today, Yesterday and Earlier by the reader's day, and the Unread count is the whole inbox's.
+test('entries are grouped by day and the Unread count is exact', async ({ page }) => {
+    const now = new Date()
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    yesterday.setHours(12, 0, 0, 0)
+    await open(page, [
+        { ...entry('t', 'Today entry', false), createdAt: now.toISOString() },
+        { ...entry('y', 'Yesterday entry', true), createdAt: yesterday.toISOString() },
+        entry('o', 'Old entry', false),
+    ])
+    await page.goto('/notifications')
+    await expect(page.getByRole('button', { name: 'Unread (2)' })).toBeVisible()
+    expect(await page.locator('.feedGroupTitle').allTextContents()).toEqual(['Today', 'Yesterday', 'Earlier'])
+    await expect(page.getByRole('region', { name: 'Today' }).getByText('Today entry', { exact: true })).toBeVisible()
+})
+
 test('All shows everything and Unread shows only what is still unread', async ({ page }) => {
     await open(page, [entry('a', 'Arrival is available', false), entry('b', 'Dune was approved', true)])
     await page.goto('/notifications')
     await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect(await titles(page)).toEqual(['Arrival is available', 'Dune was approved'])
-    await page.getByRole('button', { name: 'Unread', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Unread', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: /^Unread/ }).click()
+    await expect(page.getByRole('button', { name: /^Unread/ })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.feedList li')).toHaveCount(1)
     expect(await titles(page)).toEqual(['Arrival is available'])
 })
@@ -61,7 +78,7 @@ test('Mark all read clears every unread entry, says how many, and disables itsel
 test('in the Unread view, marking one entry read removes it from the list', async ({ page }) => {
     await open(page, [entry('a', 'Arrival', false), entry('b', 'Dune', false)])
     await page.goto('/notifications')
-    await page.getByRole('button', { name: 'Unread', exact: true }).click()
+    await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.locator('.feedList li')).toHaveCount(2)
     await page.getByRole('button', { name: 'Mark read' }).first().click()
     await expect(page.locator('.feedList li')).toHaveCount(1)
@@ -71,7 +88,7 @@ test('in the Unread view, marking one entry read removes it from the list', asyn
 test('an empty Unread view says there is nothing unread, not that there are no notifications', async ({ page }) => {
     await open(page, [entry('a', 'Old', true)])
     await page.goto('/notifications')
-    await page.getByRole('button', { name: 'Unread', exact: true }).click()
+    await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.getByRole('heading', { name: 'No unread notifications.' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Mark all read' })).toBeDisabled()
 })
