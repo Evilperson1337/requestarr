@@ -566,10 +566,7 @@ p {
     display: grid;
     grid-template-columns: var(--ra-sidebar-width) minmax(0, 1fr);
     min-height: 100dvh;
-    background-color: var(--ra-canvas);
-    background-image: linear-gradient(180deg, rgb(17 19 23 / .45), rgb(17 19 23 / .94) 560px), url('./assets/signalluxe-background.svg');
-    background-size: cover, cover;
-    background-attachment: scroll, fixed;
+    background: var(--ra-canvas);
 }
 
 .appMain {
@@ -2745,11 +2742,6 @@ textarea {
     }
 }
 
-@media (max-width: 899px) {
-    .appShell {
-        background-attachment: scroll, scroll;
-    }
-}
 
 /* Signed-out screens (D044): backdrop, wordmark bar, one glass card. */
 .authScreen {
