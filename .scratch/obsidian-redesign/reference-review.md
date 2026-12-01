@@ -9,7 +9,7 @@ This is the author's review. It is not an independent review; ticket 15 still li
 | --- | --- | --- | --- |
 | Library shelves | library-v6 | Close | Shelves are rails with counts (exact totals), arrows and Earlier/Later. Reference has sort and display options per shelf, which are not built. |
 | Requests | requests-v4 | Close | Table on desktop, cards on phones. The partial-season progress bar is not shown: the API has no per-season availability. |
-| Notifications | notifications-v3 | Partly | Date groups and the exact unread count are in. Categories (Availability, Requests, Issues) and artwork are not: both need an API change. |
+| Notifications | notifications-v3 | Close | Date groups, exact unread count, category chips (Availability, Requests, Issues, Other) and covers. The chips filter the newest 100 notices the page holds. |
 | Settings | settings-v4 | Partly | Rail grouped as Integrations, Access (with Approval policies), Operations. Per-integration pages and the reference's breadcrumb are not built. |
 | Issues | issues-v3 | Close | Ledger table; the title link covers the row. |
 | Matches | matches-v4 | Close | Split queue and review pane, with search and media filter. The reference's footer actions and title-only banner are built; the queue's sort is not. |
