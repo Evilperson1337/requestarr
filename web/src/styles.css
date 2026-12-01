@@ -3209,3 +3209,11 @@ label > select, label > input { max-width: 100%; min-width: 0; }
     .libraryTabs { flex-wrap: nowrap; overflow-x: auto; gap: 4px 20px; scrollbar-width: none; }
     .libraryTabs .settingsTab { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* Matches review (matches-v4): comparison statuses carry colour and words; the footer stays in view while the record scrolls. */
+.matchStatus { font-weight: 600; }
+.matchStatusMatch { color: var(--positive); }
+.matchStatusConflict { color: var(--negative); }
+.matchStatusMissing { color: var(--warning); }
+.matchRequests { margin: 0; padding-left: 18px; }
+.matchFooter { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 12px 0 4px; }

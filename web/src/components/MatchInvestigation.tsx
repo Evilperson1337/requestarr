@@ -11,6 +11,13 @@ const statusText: Record<MatchEvidence['comparisons'][number]['status'], string>
     missing_library: 'Missing from library',
 }
 
+// The field names a reader knows, in place of the stored keys (externalId:tmdb and the like).
+const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDb ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
+const fieldName = (field: string) => fieldNames[field] ?? field.replace(/^externalId:/, '').toUpperCase() + ' ID'
+// The colour of a comparison's status, and the words that say it too (colour is never the only cue).
+const statusClass: Record<MatchEvidence['comparisons'][number]['status'], string> = { match: 'matchStatusMatch', conflict: 'matchStatusConflict', missing_catalog: 'matchStatusMissing', missing_library: 'matchStatusMissing' }
+const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
 // Cover art keeps its stored ratio: 2:3 for posters, 1:1 for squares. Nothing is stretched or invented.
 function Artwork({ art, title }: { art: MatchArtwork; title: string }) {
     if (!art) return <div className="matchArt matchArtEmpty" role="img" aria-label={`No artwork stored for ${title}`}>No artwork stored</div>
@@ -69,6 +76,7 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
     const canConfirm = !busy && (!conflict || acknowledged)
     return <section className="matchPane" aria-labelledby={headingId}>
         <h2 id={headingId}>Review match: {evidence.catalog.title}</h2>
+        <p className="fieldHelp">Compare the independent records before confirming availability.</p>
         {evidence.suggestion.confidence === 'title_only'
             ? <Notice tone="warning" title="Title only suggestion"><p>This suggestion is not verified availability evidence.</p></Notice>
             : <p className="fieldHelp">{evidence.suggestion.reason}</p>}
@@ -99,15 +107,15 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
             <caption>{shown.length} of {evidence.comparisons.length} fields shown</caption>
             <thead><tr><th scope="col">Field</th><th scope="col">Catalog</th><th scope="col">Library</th><th scope="col">Status</th></tr></thead>
             <tbody>{shown.map(c => <tr key={c.field}>
-                <th scope="row">{c.field}</th>
+                <th scope="row">{fieldName(c.field)}</th>
                 <td>{c.catalogValue || 'Not stored'}</td>
                 <td>{c.libraryValue || 'Not stored'}</td>
-                <td><strong>{statusText[c.status]}</strong></td>
+                <td><span className={`matchStatus ${statusClass[c.status]}`}>{statusText[c.status]}</span></td>
             </tr>)}</tbody>
         </table></div>
         <section aria-label="Requests for this title">
             <h3>Requests for this title</h3>
-            {evidence.affectedRequests.length === 0 ? <p className="fieldHelp">No request is made for this catalog item.</p> : <ul>{evidence.affectedRequests.map(r => <li key={r.id}>Request {r.id.slice(0, 8)}: {r.status}</li>)}</ul>}
+            {evidence.affectedRequests.length === 0 ? <p className="fieldHelp">No request is made for this catalog item.</p> : <ul className="matchRequests">{evidence.affectedRequests.map(r => <li key={r.id}>{capitalise(r.status)}, made {new Date(r.requestedAt).toLocaleDateString()}</li>)}</ul>}
         </section>
         {reviewError && <p role="alert" className="error">{reviewError}</p>}
         <div className="matchFooter">

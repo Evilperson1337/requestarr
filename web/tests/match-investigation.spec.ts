@@ -57,7 +57,7 @@ test('the investigation shows both records, their statuses and only safe links',
     await expect(dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
     await expect(dialog.getByRole('link', { name: /Open Arrival at tmdb/ })).toHaveCount(0)
     await expect(dialog.getByText('No safe provider link is stored.')).toBeVisible()
-    await expect(dialog.getByText('Request 44444444: requested')).toBeVisible()
+    await expect(dialog.getByText(/Requested, made/)).toBeVisible()
 })
 
 test('Show differences only hides the fields that match', async ({ page }) => {
