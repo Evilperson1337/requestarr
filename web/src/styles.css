@@ -596,11 +596,6 @@ p {
     text-transform: uppercase;
 }
 
-/* The notification bell in the top bar, with its unread count. */
-.topBell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 10px; border: 1px solid var(--rule); border-radius: 50%; background: var(--raised); color: var(--text); text-decoration: none; }
-.topBell:hover { background: var(--ra-surface-hover); }
-.topBellCount { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #17191d; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
-
 /* The bottom bar on phones (reference library-v6 mobile): the main sections, and More for the rest. */
 .tabBar { display: none; }
 .tabLink { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
@@ -3264,3 +3259,6 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .accountPop a.accountMenuItem:hover { text-decoration: none; }
 .accountPopRule { height: 1px; margin: 6px 0; background: var(--rule); }
 .tabMore { font-family: inherit; }
+/* The Requestarr mark in the sidebar and the phone top bar: the gold R square, as on the sign-in page. */
+.brandR { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: #17191d; font-size: 23px; font-weight: 700; line-height: 1; }
+

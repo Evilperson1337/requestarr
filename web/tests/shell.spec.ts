@@ -99,7 +99,6 @@ test('phones show the bottom bar, More opens the rest, and the bell is in the to
     const bar = page.getByRole('navigation', { name: 'Primary' })
     await expect(bar.getByRole('link')).toHaveText(['Request', 'Library', 'Requests', 'Notifications'])
     await expect(bar.getByRole('button', { name: 'More', exact: true })).toBeVisible()
-    await expect(page.getByRole('link', { name: /^See notifications/ })).toBeVisible()
     await bar.getByRole('button', { name: 'More', exact: true }).click()
     await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings' })).toBeVisible()
 })

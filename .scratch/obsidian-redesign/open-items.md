@@ -12,9 +12,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
 3. **Admin disclosure label.** Now "Administrator sign-in", as the reference says. Confirm.
 4. **App shell.** Decided on 2026-12-01: the shell follows the reference. The sidebar is full height on
-   desktop with Workspace and Administration groups. The top bar holds the notification bell with its
-   unread count, beside the avatar. On phones a bottom bar holds Request, Library, Requests,
-   Notifications and More, and More opens the drawer for the rest. The sidebar keeps its own mark.
+   desktop with Workspace and Administration groups. The top bar holds the avatar only; Notifications is
+   in the sidebar and on the phone bottom bar, so the bell was removed as a duplicate. On phones a bottom
+   bar holds Request, Library, Requests, Notifications and More, and More opens the drawer for the rest.
+   The sidebar and phone top bar use the gold "R" mark, as the sign-in page does.
 
 ## Needs an API or data change first
 

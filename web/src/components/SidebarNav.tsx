@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
 import { followLink } from '../navigation'
-import { BrandMark } from './BrandMark'
 import type { Session } from '../api'
 
 export type Page = 'home' | 'library' | 'requests' | 'issues' | 'notifications' | 'get-started' | 'settings' | 'logs' | 'account'
@@ -35,7 +34,7 @@ export function SidebarNav({ session, page, counts, checklistVisible }: { sessio
     return <>
         <header className="rail" data-open={open}>
             <div className="railTop">
-                <a className="brand" href="/" onClick={followLink}><BrandMark />Requestarr</a>
+                <a className="brand" href="/" onClick={followLink}><span className="brandR" aria-hidden="true">R</span>Requestarr</a>
             </div>
             <div className="railPanel" id="rail-panel">
                 <nav aria-label="Main navigation">
@@ -65,12 +64,4 @@ export function SidebarNav({ session, page, counts, checklistVisible }: { sessio
             </button>
         </nav>
     </>
-}
-
-// The bell in the top bar: the unread notices, one tap away on every screen.
-export function NotificationBell({ unread }: { unread: number }) {
-    return <a className="topBell" href="/notifications" onClick={followLink} aria-label={`See notifications${unread > 0 ? `, ${unread} unread` : ''}`}>
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>
-        {unread > 0 && <span className="topBellCount" aria-hidden="true">{unread}</span>}
-    </a>
 }
