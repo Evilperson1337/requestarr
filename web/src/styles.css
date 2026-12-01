@@ -2768,7 +2768,7 @@ textarea {
 /* The approved sign-in backdrop (V3 prototype): two bundled artworks at the edges, faded into the dark centre,
    over an ambient plum and teal light. Decorative only, behind every control. */
 .authArt { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.authArt::before, .authArt::after { content: ''; position: absolute; top: 7%; bottom: 5%; width: 38%; background-size: cover; background-repeat: no-repeat; opacity: .95; filter: brightness(1.16) saturate(1.08); }
+.authArt::before, .authArt::after { content: ''; position: absolute; top: 7%; bottom: 5%; width: 38%; background-size: cover; background-repeat: no-repeat; opacity: .95; }
 .authArt::before { left: 0; background-image: url('./assets/auth/left.webp'); background-position: left center; mask-image: linear-gradient(90deg, #000 0%, #000 62%, transparent 100%); -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 62%, transparent 100%); }
 .authArt::after { right: 0; background-image: url('./assets/auth/right.webp'); background-position: right center; mask-image: linear-gradient(270deg, #000 0%, #000 62%, transparent 100%); -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 62%, transparent 100%); }
 .authAmbient { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 0% 80%, #a7447322, transparent 45%), radial-gradient(ellipse at 100% 25%, #2d9aab20, transparent 45%); animation: authAmbient 18s ease-in-out infinite alternate; }
@@ -2891,7 +2891,7 @@ textarea {
 
 /* Phones: the artworks move to the top and bottom corners, as in the prototype. */
 @media (max-width: 600px) {
-    .authArt::before, .authArt::after { width: 76%; height: 42%; bottom: auto; opacity: .75; filter: brightness(1.1) saturate(1.08); }
+    .authArt::before, .authArt::after { width: 76%; height: 42%; bottom: auto; opacity: .75; }
     .authArt::before { top: 0; left: -22%; background-position: center 25%; mask-image: linear-gradient(135deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(135deg, #000, transparent 85%); }
     .authArt::after { top: auto; bottom: 0; right: -22%; background-position: center 72%; mask-image: linear-gradient(315deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(315deg, #000, transparent 85%); }
     .authBar p { padding-left: 0; border-left: 0; }
