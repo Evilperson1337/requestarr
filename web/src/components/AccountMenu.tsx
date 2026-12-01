@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Session } from '../api'
+import { followLink } from '../navigation'
 import { AccountDialog, initials, roleLabel } from './AccountDialog'
 
 // The avatar in the top bar (reference account-v3). Its menu shows who is signed in, opens My account,
@@ -37,6 +38,8 @@ export function AccountMenu({ session, onSignOut }: { session: Session; onSignOu
                     </div>
                 </div>
                 <button type="button" className="accountMenuItem" onClick={() => { setOpen(false); setDialog(true) }}>My account</button>
+                {/* Shelf order is set on the Library page, so this opens it there. */}
+                <a className="accountMenuItem" href="/library" onClick={event => { setOpen(false); followLink(event) }}>Library preferences</a>
                 <button type="button" className="accountMenuItem" onClick={onSignOut}>Sign out</button>
             </div>
         </div>

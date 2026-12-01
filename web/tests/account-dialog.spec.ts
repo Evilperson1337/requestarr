@@ -59,3 +59,13 @@ test('the account dialog has no accessibility violations', async ({ page }) => {
     const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
     expect(results.violations).toEqual([])
 })
+
+// Library preferences opens the Library, where the shelf order is set.
+test('Library preferences from the account menu opens the Library', async ({ page }) => {
+    await open(page, 'requester')
+    await page.getByRole('button', { name: 'Alex Morgan' }).first().click()
+    await page.getByRole('link', { name: 'Library preferences' }).click()
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Library preferences' })).toHaveCount(0)
+})
