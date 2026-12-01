@@ -17,3 +17,4 @@ Status: needs-review
 ## Comments
 - 2026-11-30: Survey. Most behaviour was built and tested already. Added the description boundary tests. Not verified: the ledger and detail features listed under "What to build" (history, status notes, permissions) beyond the existing tests, and the 400 field-error criterion, which conflicts with the contract.
 - 2026-11-30: Criterion updated to the contract (422 `invalid_issue`) by decision, not by a code change.
+- 2026-11-30: Issues list is a ledger table (issues-v3): media with the title as the row link, reported problem, source, reported date and status. Phone width stacks each row. The title link covers its row, so the whole row is clickable. Playwright: library-issues assertion now reads the row. Full web suite: 518 passed.

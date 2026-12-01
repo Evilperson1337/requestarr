@@ -47,13 +47,25 @@ function IssueList({ session }: { session: Session }) {
         <div className="settingsTabs" role="group" aria-label="Issue status">{statuses.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={status === key} onClick={() => setStatus(key)}>{label}</button>)}</div>
         {error && <p role="alert" className="error">{error}</p>}
         {!loading && !error && items.length === 0 && <EmptyState title={status === 'open' ? 'No open issues.' : 'No issues here.'}>{!admin && <p>Report one from an item in the Library.</p>}</EmptyState>}
-        <ul className="issueList" aria-label="Issues" aria-busy={loading}>{items.map(issue => <li key={issue.id}>
-            <a className="issueRow" href={`/issues?issueId=${issue.id}`} onClick={followLink}>
-                <span className="issueThumb" aria-hidden="true">{issue.artworkUrl ? <img src={issue.artworkUrl} alt="" loading="lazy" /> : null}</span>
-                <span className="issueMain"><strong>{issue.title}</strong><span>{issue.kindLabel}{part(issue.part) ? ` · ${part(issue.part)}` : ''}</span></span>
-                <span className="issueMeta">{issue.goneFromLibrary && <span className="tag">No longer in the library</span>}<span>{issue.reporters} {issue.reporters === 1 ? 'reporter' : 'reporters'}</span><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleDateString()}</time><StatusBadge status={issue.status} /></span>
-            </a>
-        </li>)}</ul>
+        {items.length > 0 && <div className="table-wrap" role="region" aria-label="Issues" tabIndex={0}><table className="issueTable" aria-busy={loading}>
+            <caption className="sr-only">Reported issues, newest first</caption>
+            <thead><tr><th scope="col">Media</th><th scope="col">Reported problem</th><th scope="col">Source</th><th scope="col">Reported</th><th scope="col">Status</th></tr></thead>
+            <tbody>{items.map(issue => <tr key={issue.id}>
+                <td className="issueMediaCell">
+                    <div className="issueMediaRow">
+                        <span className="issueThumb" aria-hidden="true">{issue.artworkUrl ? <img src={issue.artworkUrl} alt="" loading="lazy" /> : null}</span>
+                        <div>
+                            <a className="issueTitleLink" href={`/issues?issueId=${issue.id}`} onClick={followLink}>{issue.title}</a>
+                            <p className="issueReporters">{issue.reporters} {issue.reporters === 1 ? 'reporter' : 'reporters'}{issue.goneFromLibrary && <span className="tag issueGone">No longer in the library</span>}</p>
+                        </div>
+                    </div>
+                </td>
+                <td><span className="issueProblem">{issue.kindLabel}</span>{part(issue.part) && <span className="issuePart">{part(issue.part)}</span>}</td>
+                <td className="issueSource">{issue.source}</td>
+                <td><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleDateString()}</time></td>
+                <td><StatusBadge status={issue.status} /></td>
+            </tr>)}</tbody>
+        </table></div>}
         {loading && items.length === 0 && <Skeleton label="Loading issues" />}{loading && items.length > 0 && <p role="status">Loading…</p>}
         {next && !loading && <div className="draftActions"><button className="button secondary" type="button" onClick={() => void load(next)}>Show more</button></div>}
     </main>
