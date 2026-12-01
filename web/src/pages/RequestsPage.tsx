@@ -4,6 +4,7 @@ import { EmptyState, Skeleton, StaleNotice } from '../components/states/StateVie
 import { followBackLink, followLink, navigate, useLocation } from '../navigation'
 import { RequestCover } from '../components/RequestCover'
 import { describeSelection } from '../selection'
+import { ActionMenu } from '../components/ActionMenu'
 
 const statuses = [['', 'All'], ['requested', 'Requested'], ['approved', 'Approved'], ['available', 'Available'], ['denied', 'Denied'], ['cancelled', 'Cancelled']] as const
 
@@ -140,7 +141,11 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
             return req.subscribed ? `You left the request for ${req.Title}.` : `Notifications are on for ${req.Title}.`
         })
     }
-    return <main className="shell requestsPage"><section className="queue"><div className="queueHeader"><h1 ref={heading} tabIndex={-1}>Requests</h1><label className="toggle" title="Show only the requests you subscribe to"><input type="checkbox" checked={mine} onChange={e => changeFilters({ mine: e.target.checked ? 'true' : null })} /> My Requests</label></div>
+    return <main className="shell requestsPage"><section className="queue"><div className="queueHeader"><h1 ref={heading} tabIndex={-1}>Requests</h1></div>
+        <div className="requestTabs" role="group" aria-label="Which requests">
+            <button type="button" aria-pressed={!mine} onClick={() => changeFilters({ mine: null })}>All requests</button>
+            <button type="button" aria-pressed={mine} onClick={() => changeFilters({ mine: 'true' })}>My Requests</button>
+        </div>
         <div className="queueTools">
             <form className="requestSearch" role="search" onSubmit={event => { event.preventDefault(); changeFilters({ q: searchDraft.trim() }) }}>
                 <label htmlFor="request-search" className="sr-only">Search titles</label>
@@ -179,11 +184,14 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                 <td className="requestAvailability">{req.availability === 'available' ? 'In library' : req.availability === 'missing' ? 'Not in library' : 'Availability unknown'}</td>
                 <td className="requestActionsCell">
                     <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
-                        {canManage && (req.Status === 'requested' || req.Status === 'approved') && <>
-                            {req.Status === 'requested' && (['approved', 'denied'] as const).map(toStatus => <button key={toStatus} className={toStatus === 'approved' ? 'button' : 'button quiet'} disabled={busy || loading} onClick={() => void transition(req, toStatus)}>{toStatus === 'approved' ? 'Approve' : 'Deny'}</button>)}
-                            <button className="button quiet" disabled={busy || loading} onClick={() => { if (confirm(`Cancel the request for ${req.Title} for everyone?`)) void transition(req, 'cancelled') }}>Cancel request</button>
-                        </>}
-                        {(req.subscribed || req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>{req.subscribed ? 'Leave request' : 'Notify Me'}</button>}
+                        {req.subscribed && <ActionMenu label={`Subscribed: ${req.Title}`} className="button quiet subscribedButton" disabled={busy || loading} trigger={<>Subscribed <span aria-hidden="true">⌄</span></>}
+                            items={[{ label: 'Leave request', disabled: busy || loading, onSelect: () => void changeSubscription(req) }]} />}
+                        {!req.subscribed && (req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>Notify Me</button>}
+                        {(canManage && (req.Status === 'requested' || req.Status === 'approved')) && <ActionMenu label={`More actions for ${req.Title}`} disabled={busy || loading} trigger={<span aria-hidden="true">···</span>}
+                            items={[
+                                ...(canManage && req.Status === 'requested' ? (['approved', 'denied'] as const).map(toStatus => ({ label: toStatus === 'approved' ? 'Approve' : 'Deny', disabled: busy || loading, onSelect: () => void transition(req, toStatus) })) : []),
+                                { label: 'Cancel request', destructive: true, disabled: busy || loading, onSelect: () => { if (confirm(`Cancel the request for ${req.Title} for everyone?`)) void transition(req, 'cancelled') } },
+                            ]} />}
                     </div>
                 </td>
             </tr>)}</tbody>

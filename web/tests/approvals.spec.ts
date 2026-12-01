@@ -50,6 +50,7 @@ test('the count drops after approving or denying without a reload', async ({ pag
     await page.goto('/requests?status=requested')
     const link = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Requests/ })
     await expect(link).toContainText('2')
+    await page.getByRole('button', { name: /^More actions/ }).first().click()
     await page.getByRole('button', { name: 'Approve', exact: true }).first().click()
     await expect(link).toContainText('1')
     expect(state.count).toBe(1)

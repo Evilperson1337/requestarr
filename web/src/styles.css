@@ -3175,3 +3175,16 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .feedArtBlank { display: block; width: 56px; height: 56px; border-radius: 8px; background: var(--raised); }
 .feedBody { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .feedCategory { color: var(--accent); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Requests row actions (requests-v4): a subscription menu and a "..." menu of request actions. */
+.actionMenuWrap { position: relative; display: inline-block; }
+.actionMenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 180px; display: grid; padding: 6px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
+.actionMenu[hidden] { display: none; }
+.actionMenuItem { min-height: 40px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.actionMenuItem:hover { background: var(--ra-surface-hover); }
+.actionMenuItem.destructive { color: #e8a0a0; }
+.actionMenuItem:disabled { opacity: .55; cursor: default; }
+.actionMenuWrap .subscribedButton { color: var(--accent); border-color: rgb(213 180 131 / .45); background: rgb(213 180 131 / .12); }
+.requestTabs { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--rule); margin: 8px 0 16px; }
+.requestTabs button { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.requestTabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
