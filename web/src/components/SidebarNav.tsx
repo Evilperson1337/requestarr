@@ -24,29 +24,53 @@ function NavIcon({ page }: { page: Page }) {
 
 type Counts = { awaitingApproval: number; openIssues: number; unread: number }
 
-// The sidebar is a permanent rail on wide screens and a top bar with a drawer below 900px.
+// The sidebar is a full-height column on wide screens. On phones the bottom bar holds the main sections,
+// and More opens the drawer with the rest (reference library-v6 and settings-v4 mobile layouts).
 export function SidebarNav({ session, page, counts, checklistVisible }: { session: Session; page: Page; counts: Counts; checklistVisible: boolean }) {
     const [open, setOpen] = useState(false)
     const caps = session.capabilities
+    const requestsHref = caps.manageRequests && counts.awaitingApproval > 0 ? '/requests?status=requested' : '/requests'
     const link = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="navlink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} />{label}{count > 0 && <span className="navCount" aria-label={`${count} ${countLabel}`}>{count}</span>}</a>
-    return <header className="rail" data-open={open}>
-        <div className="railTop">
-            <a className="brand" href="/" onClick={followLink}><BrandMark />Requestarr</a>
-            <button type="button" className="navToggle" aria-expanded={open} aria-controls="rail-panel" onClick={() => setOpen(value => !value)}>{open ? 'Close menu' : 'Menu'}</button>
-        </div>
-        <div className="railPanel" id="rail-panel">
-            <nav aria-label="Main navigation">
-                {link('home', '/', 'Request')}
-                {link('library', '/library', 'Library')}
-                {link('requests', caps.manageRequests && counts.awaitingApproval > 0 ? '/requests?status=requested' : '/requests', 'Requests', caps.manageRequests ? counts.awaitingApproval : 0, 'waiting for approval')}
-                {link('issues', '/issues', 'Issues', caps.manageRequests ? counts.openIssues : 0, 'open')}
-                {link('notifications', '/notifications', 'Notifications', counts.unread, 'unread')}
-                {caps.manageSystem && <>
-                    {caps.manageAccess && (checklistVisible || page === 'get-started') && link('get-started', '/get-started', 'Get started')}
-                    {link('settings', '/settings', 'Settings')}
-                    {link('logs', '/logs', 'Logs')}
-                </>}
-            </nav>
-        </div>
-    </header>
+    const tab = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="tabLink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} /><span>{label}</span>{count > 0 && <span className="tabCount" aria-label={`${count} ${countLabel}`}>{count}</span>}</a>
+    return <>
+        <header className="rail" data-open={open}>
+            <div className="railTop">
+                <a className="brand" href="/" onClick={followLink}><BrandMark />Requestarr</a>
+            </div>
+            <div className="railPanel" id="rail-panel">
+                <nav aria-label="Main navigation">
+                    <p className="railGroup">Workspace</p>
+                    {link('home', '/', 'Request')}
+                    {link('library', '/library', 'Library')}
+                    {link('requests', requestsHref, 'Requests', caps.manageRequests ? counts.awaitingApproval : 0, 'waiting for approval')}
+                    {link('issues', '/issues', 'Issues', caps.manageRequests ? counts.openIssues : 0, 'open')}
+                    {link('notifications', '/notifications', 'Notifications', counts.unread, 'unread')}
+                    {caps.manageSystem && <>
+                        <p className="railGroup">Administration</p>
+                        {caps.manageAccess && (checklistVisible || page === 'get-started') && link('get-started', '/get-started', 'Get started')}
+                        {link('settings', '/settings', 'Settings')}
+                        {link('logs', '/logs', 'Logs')}
+                    </>}
+                </nav>
+            </div>
+        </header>
+        <nav className="tabBar" aria-label="Primary">
+            {tab('home', '/', 'Request')}
+            {tab('library', '/library', 'Library')}
+            {tab('requests', requestsHref, 'Requests', caps.manageRequests ? counts.awaitingApproval : 0, 'waiting for approval')}
+            {tab('notifications', '/notifications', 'Notifications', counts.unread, 'unread')}
+            <button type="button" className="tabLink tabMore" aria-expanded={open} aria-controls="rail-panel" onClick={() => setOpen(value => !value)}>
+                <svg className="navIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+                <span>More</span>
+            </button>
+        </nav>
+    </>
+}
+
+// The bell in the top bar: the unread notices, one tap away on every screen.
+export function NotificationBell({ unread }: { unread: number }) {
+    return <a className="topBell" href="/notifications" onClick={followLink} aria-label={`See notifications${unread > 0 ? `, ${unread} unread` : ''}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>
+        {unread > 0 && <span className="topBellCount" aria-hidden="true">{unread}</span>}
+    </a>
 }

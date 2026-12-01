@@ -26,7 +26,7 @@ for (const size of viewports) {
         await openSignedIn(page, 'requester')
         await page.goto('/library')
         // Narrow screens keep the navigation behind the Menu button.
-        const toggle = page.getByRole('button', { name: 'Menu', exact: true })
+        const toggle = page.getByRole('button', { name: 'More', exact: true })
         // Wait for the shell to render before deciding whether the Menu button applies.
         await expect(toggle.or(page.getByRole('navigation', { name: 'Main navigation' }))).toBeVisible()
         if (await toggle.isVisible()) await toggle.click()
@@ -89,3 +89,34 @@ test('Settings sections sit in a column beside the content on desktop and above 
     const phone = { tabs: await tabs.boundingBox(), content: await heading.boundingBox() }
     expect(phone.tabs && phone.content && phone.tabs.y + phone.tabs.height <= phone.content.y + 1).toBe(true)
 })
+
+// The shell as the reference draws it: a bottom bar on phones with the main sections and More, the bell in the
+// top bar, and on desktop a full-height sidebar with its Workspace and Administration groups.
+test('phones show the bottom bar, More opens the rest, and the bell is in the top bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/api/v1/**', route => route.fulfill({ json: routeAnswer(route.request().url()) }))
+    await page.goto('/')
+    const bar = page.getByRole('navigation', { name: 'Primary' })
+    await expect(bar.getByRole('link')).toHaveText(['Request', 'Library', 'Requests', 'Notifications'])
+    await expect(bar.getByRole('button', { name: 'More', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^See notifications/ })).toBeVisible()
+    await bar.getByRole('button', { name: 'More', exact: true }).click()
+    await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings' })).toBeVisible()
+})
+
+test('desktop shows a full-height sidebar with its groups and no bottom bar', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.route('**/api/v1/**', route => route.fulfill({ json: routeAnswer(route.request().url()) }))
+    await page.goto('/')
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden()
+    const nav = page.getByRole('navigation', { name: 'Main navigation' })
+    await expect(nav.getByText('Workspace', { exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: 'Library' })).toBeVisible()
+})
+
+// A signed-in superuser, and empty answers for everything else the shell asks for.
+function routeAnswer(url: string) {
+    const path = new URL(url).pathname.replace('/api/v1', '')
+    if (path === '/auth/me') return { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' }
+    return { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 }
+}

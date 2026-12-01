@@ -580,14 +580,33 @@ p {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    margin: 12px 0 12px 12px;
-    height: calc(100dvh - 24px);
-    padding: 20px 14px;
-    background: rgb(25 27 32 / .92);
-    border: 1px solid var(--ra-border-muted);
-    border-radius: var(--ra-radius-card);
+    padding: 24px 16px;
+    background: rgb(21 24 29);
+    border-right: 1px solid var(--ra-border-muted);
     overflow-y: auto;
 }
+
+/* The section names in the sidebar and the drawer (reference: WORKSPACE, ADMINISTRATION). */
+.railGroup {
+    margin: 12px 0 4px;
+    padding: 0 12px;
+    color: var(--faint);
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+}
+
+/* The notification bell in the top bar, with its unread count. */
+.topBell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: 10px; border: 1px solid var(--rule); border-radius: 50%; background: var(--raised); color: var(--text); text-decoration: none; }
+.topBell:hover { background: var(--ra-surface-hover); }
+.topBellCount { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #17191d; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+
+/* The bottom bar on phones (reference library-v6 mobile): the main sections, and More for the rest. */
+.tabBar { display: none; }
+.tabLink { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; }
+.tabLink .navIcon { width: 22px; height: 22px; }
+.tabLink[aria-current="page"] { color: var(--accent); }
+.tabCount { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #17191d; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 
 .railTop {
     display: flex;
@@ -611,9 +630,6 @@ p {
     color: var(--accent);
 }
 
-.navToggle {
-    display: none;
-}
 
 .rail nav {
     display: flex;
@@ -679,25 +695,10 @@ p {
         top: 0;
         height: auto;
         max-height: 100dvh;
-        margin: 0;
         padding: 8px 14px;
         gap: 0;
         border-width: 0 0 1px;
-        border-radius: 0;
-        background: rgb(25 27 32 / .97);
-    }
-
-    .navToggle {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        min-height: 44px;
-        padding: 6px 14px;
-        border: 1px solid var(--ra-border);
-        border-radius: 999px;
-        background: var(--raised);
-        color: var(--text);
-        cursor: pointer;
+        background: rgb(21 24 29 / .97);
     }
 
     .railPanel {
@@ -707,6 +708,21 @@ p {
 
     .rail[data-open="true"] .railPanel {
         display: flex;
+    }
+
+    .appMain { padding-bottom: 72px; }
+
+    .tabBar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 25;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        padding: 0 4px env(safe-area-inset-bottom);
+        background: rgb(21 24 29 / .98);
+        border-top: 1px solid var(--ra-border-muted);
     }
 }
 
@@ -3247,3 +3263,4 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .accountPop .accountMenuItem { display: flex; align-items: center; gap: 10px; text-decoration: none; }
 .accountPop a.accountMenuItem:hover { text-decoration: none; }
 .accountPopRule { height: 1px; margin: 6px 0; background: var(--rule); }
+.tabMore { font-family: inherit; }

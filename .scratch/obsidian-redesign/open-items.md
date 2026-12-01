@@ -11,9 +11,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
    rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
 3. **Admin disclosure label.** Now "Administrator sign-in", as the reference says. Confirm.
-4. **App shell.** The reference uses a full-height sidebar with Workspace and Administration groups, a
-   bell in the top bar, and on phones a bottom tab bar. The app uses a floating sidebar card, has no
-   bell, and on phones shows a Menu button. Changing the shell is a product-level layout decision.
+4. **App shell.** Decided on 2026-12-01: the shell follows the reference. The sidebar is full height on
+   desktop with Workspace and Administration groups. The top bar holds the notification bell with its
+   unread count, beside the avatar. On phones a bottom bar holds Request, Library, Requests,
+   Notifications and More, and More opens the drawer for the rest. The sidebar keeps its own mark.
 
 ## Needs an API or data change first
 
