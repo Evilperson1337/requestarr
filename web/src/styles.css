@@ -3171,3 +3171,14 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 /* A wide settings section: the name sits above a panel that spans the content column. */
 .setting.settingWide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .settingWide .settingLabel { max-width: 70ch; }
+
+/* My account dialog (account-v3): identity, what the role allows, and the sign-in method. */
+.accountIdentity { display: flex; gap: 16px; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.accountAvatar { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; color: var(--accent); background: rgb(213 180 131 / .16); }
+.accountIdentityName { margin: 0; font-weight: 600; font-size: 1.05rem; }
+.accountPermissions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; }
+.accountPermissions li { display: flex; gap: 10px; align-items: flex-start; }
+.accountPermissions li > span:first-child { width: 1.2em; text-align: center; color: var(--accent); }
+.accountMenuItem { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.accountFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.accountFooter .navlink { padding: 0; }
