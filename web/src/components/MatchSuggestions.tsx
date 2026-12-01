@@ -51,13 +51,13 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         {loading && <p role="status">Loading suggested matches…</p>}
         {!loading && !error && items.length === 0 && <p>No pending suggested matches.</p>}
         <div aria-busy={loading || !!reviewing} className="table-wrap">
-            {items.length > 0 && <table><caption>Up to 100 current candidates, oldest first. Refresh after reviewing to see more.</caption>
+            {items.length > 0 && <table className="matchTable"><caption>Up to 100 current candidates, oldest first. Refresh after reviewing to see more.</caption>
                 <thead><tr><th scope="col">Catalog item</th><th scope="col">Library item</th><th scope="col">Why suggested</th><th scope="col">Review</th></tr></thead>
                 <tbody>{items.map(item => <tr key={item.id}>
-                    <td>{item.catalogTitle}<br /><small>{item.mediaType} · {item.catalogYear || 'Year unknown'}</small></td>
-                    <td>{item.inventoryTitle}<br /><small>{item.sourceName} · {item.inventoryYear || 'Year unknown'}<br />Library ID: {item.sourceItemId}{item.platformKey && <><br />Platform: {item.platformKey}</>}<br />Observed: {new Date(item.observedAt).toLocaleString()}</small></td>
-                    <td><strong>{item.confidence === 'title_year' ? 'Title and year' : 'Title only · lower confidence'}</strong><br />{item.reason}</td>
-                    <td><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Investigate match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setInvestigating(item)}>Investigate</button>{' '}<button className="button" disabled={loading || !!reviewing} aria-label={`Accept match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'accept')}>Accept match</button>{' '}<button className="button secondary" disabled={loading || !!reviewing} aria-label={`Dismiss match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'dismiss')}>Dismiss</button>{reviewing === item.id && <p role="status">Saving review…</p>}</td>
+                    <td className="matchCatalogCell">{item.catalogTitle}<br /><small>{item.mediaType} · {item.catalogYear || 'Year unknown'}</small></td>
+                    <td className="matchLibraryCell">{item.inventoryTitle}<br /><small>{item.sourceName} · {item.inventoryYear || 'Year unknown'}<br />Library ID: {item.sourceItemId}{item.platformKey && <><br />Platform: {item.platformKey}</>}<br />Observed: {new Date(item.observedAt).toLocaleString()}</small></td>
+                    <td className="matchReasonCell"><strong>{item.confidence === 'title_year' ? 'Title and year' : 'Title only · lower confidence'}</strong><br />{item.reason}</td>
+                    <td className="matchReviewCell"><div className="matchActions"><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Investigate match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setInvestigating(item)}>Investigate</button><button className="button" disabled={loading || !!reviewing} aria-label={`Accept match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'accept')}>Accept match</button><button className="button secondary" disabled={loading || !!reviewing} aria-label={`Dismiss match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => void review(item, 'dismiss')}>Dismiss</button></div>{reviewing === item.id && <p role="status">Saving review…</p>}</td>
                 </tr>)}</tbody>
             </table>}
         </div>
