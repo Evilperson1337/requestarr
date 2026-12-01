@@ -23,7 +23,7 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    browsable type. It also takes sort=added (default), title (A to Z) or year (newest release first). Each
    order is keyset-paginated, and a cursor is refused under a different order. The Filters panel has the Sort
    control. Shelves keep their own date order, since they are not sorted by the person.
-6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
+6. **Shelf totals** are exact now. Shelves keep date order; per-shelf sort is not planned (decided 2026-12-01). The full listing has the Sort control.
 7. **Requests partial-season progress:** decided (D047). V1 shows whole-title status only. Per-season progress is a V2 data change.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
    (the policy plus their role and personal grants), and the dialog lists them.
