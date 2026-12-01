@@ -77,12 +77,12 @@ test('the first shelf cannot move earlier and the last cannot move later', async
     await expect(page.getByRole('button', { name: 'Move TV later' })).toBeDisabled()
 })
 
-test('View all opens the grid for that type, and Back to shelves returns', async ({ page }) => {
+test('View all opens the grid for that type, and the All media tab returns to the shelves', async ({ page }) => {
     await open(page, { shelves: ['movie', 'tv'] })
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all TV' }).click()
-    await expect(page.getByRole('group', { name: 'Media type' }).getByRole('button', { name: 'TV' })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: 'Back to shelves' }).click()
+    await expect(page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'TV' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'All media' }).click()
     expect(await headings(page)).toEqual(['Movies', 'TV'])
 })
 

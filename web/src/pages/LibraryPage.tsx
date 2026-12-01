@@ -25,7 +25,7 @@ function LibraryCard({ item, onOpen }: { item: LibraryItem; onOpen: (item: Libra
 }
 
 // One shelf: the first page of one type, a horizontal rail with scroll arrows, and the controls to move it.
-function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
+function ShelfRow({ shelf, index, count, source, onTotal, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; source: string; onTotal: (shelf: Shelf, total: number) => void; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
     const [items, setItems] = useState<LibraryItem[] | null>(null)
     const [total, setTotal] = useState<number | null>(null)
     const [failed, setFailed] = useState(false)
@@ -35,11 +35,13 @@ function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: S
     useEffect(() => {
         const controller = new AbortController()
         setFailed(false); setItems(null)
-        api<Page>(`/library/items?type=${shelf}&limit=24`, { cache: 'no-store', signal: controller.signal })
-            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setTotal(page.total) } })
+        const query = new URLSearchParams({ type: shelf, limit: '24' })
+        if (source) query.set('source', source)
+        api<Page>(`/library/items?${query}`, { cache: 'no-store', signal: controller.signal })
+            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setTotal(page.total); onTotal(shelf, page.total) } })
             .catch(() => { if (!controller.signal.aborted) setFailed(true) })
         return () => controller.abort()
-    }, [shelf, attempt])
+    }, [shelf, attempt, source])
     // Arrows scroll the rail by most of its width; the rail itself also scrolls by touch and keyboard.
     function scroll(direction: -1 | 1) {
         rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: 'smooth' })
@@ -124,28 +126,42 @@ export function LibraryPage({ session }: { session: Session }) {
         finally { if (mine === generation.current) setLoading(false) }
     }, [type, search, source])
     useEffect(() => { if (view === 'grid') { setItems([]); setNext(null); void load(null) } }, [load, view])
-    function viewAll(shelf: Shelf) { setType(shelf); setSearch(''); setDraft(''); setSource(''); setView('grid') }
+    // "View all" opens one type's grid with a clear search; the library source filter stays as chosen.
+    function viewAll(shelf: Shelf) { setType(shelf); setSearch(''); setDraft(''); setView('grid') }
+    // Shelf totals, reported as each shelf loads, sum to the count in the header.
+    const [totals, setTotals] = useState<Record<string, number>>({})
+    const reportTotal = useCallback((shelf: Shelf, value: number) => setTotals(current => ({ ...current, [shelf]: value })), [])
+    const allShelvesCounted = Array.isArray(shelves) && shelves.every(shelf => shelf in totals)
+    const headerCount = view === 'grid' ? total : allShelvesCounted ? (shelves as Shelf[]).reduce((sum, shelf) => sum + totals[shelf], 0) : null
+    const sectionTabs = <div className="settingsTabs libraryTabs" role="group" aria-label="Library sections">
+        <button type="button" className="settingsTab" aria-pressed={view === 'shelves'} onClick={() => setView('shelves')}>All media</button>
+        {tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={view === 'grid' && type === key} onClick={() => { setType(key); setView('grid') }}>{label}</button>)}
+    </div>
+    const header = <div className="libraryHead"><h1>Library</h1>{headerCount !== null && <span className="libraryCount">{headerCount} {headerCount === 1 ? 'item' : 'items'}</span>}</div>
+    const sourceFilter = <div className="libraryFilters">
+        {view === 'grid' && <>
+            <label className="sr-only" htmlFor="library-search">Search the library</label>
+            <input id="library-search" type="search" placeholder="Search by title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
+        </>}
+        <label className="sr-only" htmlFor="library-source">Library</label>
+        <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+    </div>
 
     if (shelvesError) return <main className="shell libraryPage"><h1>Library</h1><ErrorState error={shelvesError} onRetry={() => void loadShelves()} /></main>
     if (view === 'shelves') return <main className="shell libraryPage">
-        <h1>Library</h1>
+        {header}
+        {sectionTabs}
+        {sourceFilter}
         {!shelves && <Skeleton label="Loading your shelves" />}
         {shelves && shelves.length === 0 && <EmptyState title="Nothing here yet.">{<p>Items appear once a library has synced.</p>}</EmptyState>}
         {shelfMessage && <p role="status">{shelfMessage}</p>}
-        {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} onMove={(at, by) => void move(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
+        {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} source={source} onTotal={reportTotal} onMove={(at, by) => void move(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
         {open && <LibraryItemDialog item={open} session={session} onClose={() => setOpen(null)} onReported={() => undefined} />}
     </main>
     return <main className="shell libraryPage">
-        <h1>Library</h1>
-        <Button variant="quiet" onClick={() => setView('shelves')}>Back to shelves</Button>
-        <div className="settingsTabs" role="group" aria-label="Media type">{tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={type === key} onClick={() => setType(key)}>{label}</button>)}</div>
-        {total !== null && <p className="fieldHelp">{total} {total === 1 ? 'item' : 'items'}</p>}
-        <div className="libraryFilters">
-            <label className="sr-only" htmlFor="library-search">Search the library</label>
-            <input id="library-search" type="search" placeholder="Search by title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
-            <label className="sr-only" htmlFor="library-source">Library</label>
-            <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-        </div>
+        {header}
+        {sectionTabs}
+        {sourceFilter}
         {error && <p role="alert" className="error">{error}</p>}
         {!loading && !error && items.length === 0 && <EmptyState title={search || source ? 'Nothing matches that.' : 'Nothing here yet.'}>{!(search || source) && <p>Items appear once a library has synced.</p>}</EmptyState>}
         <ul className="coverRail libraryGrid" aria-label={labelOf(type)} aria-busy={loading}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={setOpen} /></li>)}</ul>
