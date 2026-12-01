@@ -1221,7 +1221,8 @@ paths:
         D030. The Library page's list: items in each enabled Source's latest complete snapshot, newest
         added first (the library's own added date, else first sighting). One title in two libraries of the
         same Source is one entry. Songs are not listed. Cursor pagination, 48 per page by default.
-        Any signed-in role; private, cached for 30 seconds.
+        Any signed-in role; private, cached for 30 seconds. Every page carries total: how many entries
+        match the type, search and source filters across all pages (not just this one).
       parameters:
         - { in: query, name: type, required: true, schema: { type: string, enum: [movie, tv, album, game, audiobook] } }
         - { in: query, name: q, description: Case-insensitive title search (100 characters at most), schema: { type: string, maxLength: 100 } }
@@ -1235,10 +1236,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items, nextCursor]
+                required: [items, nextCursor, total]
                 properties:
                   items: { type: array, items: { $ref: '#/components/schemas/LibraryItem' } }
                   nextCursor: { type: [string, 'null'] }
+                  total: { type: integer, minimum: 0, description: Entries matching the filters across all pages }
         '400': { description: invalid_query or invalid_cursor }
         '401': { description: Authentication required }
         '500': { description: library_browse_failed }

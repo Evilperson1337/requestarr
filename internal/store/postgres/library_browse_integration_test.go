@@ -38,6 +38,11 @@ func TestBrowseLibraryFiltersPagesAndHidesWhatLeftIntegration(t *testing.T) {
 	if first.Items[0].Title != "bfx Quest 4" || first.Items[0].Detail != "Windows" || first.Items[0].SourceKind != "romm" {
 		t.Fatalf("newest first: %+v", first.Items[0])
 	}
+	// The total counts every matching entry, on every page, not just this page.
+	all, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "bfx", Limit: 100})
+	if err != nil || all.Total != len(all.Items) || all.Total <= 3 || first.Total != all.Total {
+		t.Fatalf("total = first %d, all %d with %d items, err %v", first.Total, all.Total, len(all.Items), err)
+	}
 	var titles []string
 	seen := map[string]bool{}
 	for page, cursor := first, first.NextCursor; ; {

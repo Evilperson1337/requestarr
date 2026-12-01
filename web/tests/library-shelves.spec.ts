@@ -28,7 +28,7 @@ async function open(page: Page, mode: Mode, role = 'requester') {
         }
         if (path === '/library/items') {
             const type = url.searchParams.get('type') ?? 'movie'
-            return route.fulfill({ json: { items: itemsFor(type), nextCursor: null } })
+            return route.fulfill({ json: { items: itemsFor(type), nextCursor: null, total: 3 } })
         }
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
@@ -44,6 +44,8 @@ test('shelves appear in the saved order and only for enabled media types', async
     await expect(page.getByRole('heading', { name: 'TV', exact: true })).toBeVisible()
     expect(await headings(page)).toEqual(['TV', 'Movies', 'Audiobooks'])
     await expect(page.getByRole('heading', { name: 'Games', exact: true })).toHaveCount(0)
+    // Each shelf shows the exact total the API reports for its type.
+    await expect(page.locator('section.shelf').filter({ has: page.getByRole('heading', { name: 'Movies', exact: true }) }).getByText('3 items', { exact: true })).toBeVisible()
 })
 
 test('moving a shelf saves the new order to the account and it survives a reload', async ({ page }) => {

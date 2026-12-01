@@ -136,4 +136,6 @@ type LibraryQuery struct {
 type LibraryPage struct {
 	Items      []LibraryItem `json:"items"`
 	NextCursor *string       `json:"nextCursor"`
+	// Total counts every entry matching the filters, across all pages.
+	Total int `json:"total"`
 }

@@ -89,6 +89,17 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 		args = append(args, "%"+escapeLike(strings.ToLower(search))+"%")
 		where = append(where, fmt.Sprintf("lower(i.title) LIKE $%d", len(args)))
 	}
+	// The total counts the same entries without the cursor or the page limit.
+	var total int
+	countQuery := `SELECT count(*) FROM (
+		SELECT DISTINCT ON (i.source_id,lower(i.title),COALESCE(i.year,0)) i.id
+		FROM inventory_items i JOIN library_sources src ON src.id=i.source_id AND src.enabled
+		WHERE ` + strings.Join(where, " AND ") + `
+		ORDER BY i.source_id,lower(i.title),COALESCE(i.year,0)
+	) d`
+	if err := s.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return domain.LibraryPage{}, fmt.Errorf("count library items: %w", err)
+	}
 	outer := ""
 	if q.After != "" {
 		at, id, err := decodeCursor(q.After)
@@ -111,7 +122,7 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 		return domain.LibraryPage{}, fmt.Errorf("browse library: %w", err)
 	}
 	defer rows.Close()
-	page := domain.LibraryPage{Items: []domain.LibraryItem{}}
+	page := domain.LibraryPage{Items: []domain.LibraryItem{}, Total: total}
 	for rows.Next() {
 		it, err := scanLibraryItem(rows)
 		if err != nil {

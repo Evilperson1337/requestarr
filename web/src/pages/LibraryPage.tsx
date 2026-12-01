@@ -27,7 +27,7 @@ function LibraryCard({ item, onOpen }: { item: LibraryItem; onOpen: (item: Libra
 // One shelf: the first page of one type, a horizontal rail with scroll arrows, and the controls to move it.
 function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
     const [items, setItems] = useState<LibraryItem[] | null>(null)
-    const [more, setMore] = useState(false)
+    const [total, setTotal] = useState<number | null>(null)
     const [failed, setFailed] = useState(false)
     const [attempt, setAttempt] = useState(0)
     const rail = useRef<HTMLUListElement>(null)
@@ -36,7 +36,7 @@ function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: S
         const controller = new AbortController()
         setFailed(false); setItems(null)
         api<Page>(`/library/items?type=${shelf}&limit=24`, { cache: 'no-store', signal: controller.signal })
-            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setMore(page.nextCursor !== null) } })
+            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setTotal(page.total) } })
             .catch(() => { if (!controller.signal.aborted) setFailed(true) })
         return () => controller.abort()
     }, [shelf, attempt])
@@ -44,7 +44,7 @@ function ShelfRow({ shelf, index, count, onMove, onViewAll, onOpen }: { shelf: S
     function scroll(direction: -1 | 1) {
         rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: 'smooth' })
     }
-    const countText = items === null ? '' : `${items.length}${more ? '+' : ''} ${items.length === 1 && !more ? 'item' : 'items'}`
+    const countText = total === null ? '' : `${total} ${total === 1 ? 'item' : 'items'}`
     return <section className="recent shelf" aria-labelledby={`shelf-${shelf}`}>
         <div className="recentHeader shelfHead">
             <div className="shelfTitle">
@@ -77,6 +77,7 @@ export function LibraryPage({ session }: { session: Session }) {
     const [search, setSearch] = useState('')
     const [source, setSource] = useState('')
     const [items, setItems] = useState<LibraryItem[]>([])
+    const [total, setTotal] = useState<number | null>(null)
     const [next, setNext] = useState<string | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -118,7 +119,7 @@ export function LibraryPage({ session }: { session: Session }) {
         try {
             const page = await api<Page>(`/library/items?${params}`, { cache: 'no-store' })
             if (mine !== generation.current) return
-            setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor)
+            setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor); setTotal(page.total)
         } catch (e) { if (mine === generation.current) setError(e instanceof Error ? e.message : 'The library could not be loaded.') }
         finally { if (mine === generation.current) setLoading(false) }
     }, [type, search, source])
@@ -138,6 +139,7 @@ export function LibraryPage({ session }: { session: Session }) {
         <h1>Library</h1>
         <Button variant="quiet" onClick={() => setView('shelves')}>Back to shelves</Button>
         <div className="settingsTabs" role="group" aria-label="Media type">{tabs.map(([key, label]) => <button key={key} type="button" className="settingsTab" aria-pressed={type === key} onClick={() => setType(key)}>{label}</button>)}</div>
+        {total !== null && <p className="fieldHelp">{total} {total === 1 ? 'item' : 'items'}</p>}
         <div className="libraryFilters">
             <label className="sr-only" htmlFor="library-search">Search the library</label>
             <input id="library-search" type="search" placeholder="Search by title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
