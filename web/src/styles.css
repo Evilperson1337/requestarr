@@ -2823,25 +2823,25 @@ textarea {
 
 .authGlass {
     position: relative;
-    width: min(100%, 910px);
+    width: min(100%, 480px);
     display: grid;
     justify-items: center;
-    gap: 22px;
-    padding: 76px clamp(24px, 6vw, 80px) 44px;
+    gap: 18px;
+    padding: 68px clamp(24px, 5vw, 40px) 32px;
     text-align: center;
     border: 1px solid rgb(213 180 131 / .35);
-    border-radius: 36px;
+    border-radius: 24px;
     background: linear-gradient(160deg, rgb(27 30 35 / .72), rgb(17 19 23 / .8));
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 0 60px rgb(213 180 131 / .22), inset 0 -1px 40px rgb(213 180 131 / .12);
 }
 
-.authGlass.wide { width: min(100%, 640px); }
+.authGlass.wide { width: min(100%, 480px); }
 
 .authGlass h1 {
     margin: 0;
-    font-size: clamp(2.2rem, 5.4vw, 3.4rem);
+    font-size: clamp(1.8rem, 4vw, 2.2rem);
     line-height: 1.1;
     letter-spacing: -.02em;
     max-width: none;
@@ -2856,11 +2856,11 @@ textarea {
 
 .authLead {
     margin: 0;
-    max-width: 44ch;
+    max-width: 40ch;
     text-wrap: balance;
     color: var(--muted);
-    font-size: 1.15rem;
-    line-height: 1.6;
+    font-size: 1rem;
+    line-height: 1.55;
 }
 
 .authEmblem {
@@ -2870,10 +2870,10 @@ textarea {
     translate: -50% -50%;
     display: grid;
     place-items: center;
-    width: 94px;
-    height: 94px;
+    width: 76px;
+    height: 76px;
     border: 1px solid rgb(213 180 131 / .6);
-    border-radius: 26px;
+    border-radius: 20px;
     background: rgb(27 30 35 / .95);
     color: var(--accent);
     box-shadow: 0 0 28px rgb(213 180 131 / .35);
@@ -2883,8 +2883,8 @@ textarea {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
-    margin: 6px 0 4px;
+    gap: 6px 18px;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -2892,23 +2892,20 @@ textarea {
 .authKinds li {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 20px;
-    border: 1px solid rgb(255 255 255 / .12);
-    border-radius: 999px;
-    background: rgb(255 255 255 / .05);
-    color: #fff;
-    font-size: .95rem;
+    gap: 8px;
+    color: var(--muted);
+    font-size: .875rem;
 }
 
-.authKinds svg { color: var(--accent); }
+.authKinds svg { color: var(--accent); width: 16px; height: 16px; }
 
 .authCta {
-    gap: 14px;
-    min-width: min(100%, 500px);
-    min-height: 68px;
-    font-size: 1.4rem;
-    font-weight: 700;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 600;
     background: var(--accent);
     box-shadow: 0 0 34px rgb(213 180 131 / .3), inset 0 0 0 1px rgb(213 180 131 / .5);
 }
@@ -2924,7 +2921,7 @@ textarea {
     .authBar p { padding-left: 0; border-left: 0; }
     .authGlass { padding-top: 68px; border-radius: 28px; }
     .authKinds li { padding: 10px 14px; }
-    .authCta { font-size: 1.15rem; min-height: 60px; }
+    .authCta { font-size: 1rem; min-height: 52px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2932,13 +2929,13 @@ textarea {
     .authCta:hover { transform: translateY(-1px); }
 }
 
-.authSso { min-width: min(100%, 320px); min-height: 56px; font-size: 1.1rem; font-weight: 700; box-shadow: inset 0 0 0 1px rgb(213 180 131 / .55); }
+.authSso { min-width: min(100%, 320px); min-height: 52px; font-size: 1rem; font-weight: 600; box-shadow: inset 0 0 0 1px rgb(213 180 131 / .55); }
 
 .authOr { margin: 0; color: var(--muted); font-size: 1rem; }
 
 .authDisclosure {
-    width: min(100%, 500px);
-    border-radius: 30px;
+    width: 100%;
+    border-radius: 14px;
     background: var(--ra-surface-raised);
     text-align: left;
 }
@@ -2948,13 +2945,13 @@ textarea {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 60px;
-    padding: 0 24px;
+    min-height: 52px;
+    padding: 0 18px;
     border: 0;
-    border-radius: 30px;
+    border-radius: 14px;
     background: none;
     color: #fff;
-    font-size: 1.05rem;
+    font-size: .95rem;
     font-weight: 600;
     cursor: pointer;
 }
