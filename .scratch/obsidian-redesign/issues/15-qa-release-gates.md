@@ -6,10 +6,11 @@ Runs after tickets 01–14. Each ticket also meets its own gates.
 ## Acceptance criteria
 - [x] Traceability: `traceability.md` now has a status table for all 32 areas, with each area's ticket status and open items. Only area 23 (approval grants) is `done`; the rest are `needs-review` with their gaps named.
 - [x] Axe run across 12 main routes at the four viewports (`web/tests/qa-sweep.spec.ts`, WCAG 2 A and AA): zero serious or critical violations. Dialogs are covered by their own specs (axe on the media, library, match and user dialogs). The sweep found real overflow at 1000px on Logs and Users; both are fixed.
-- [ ] Partly: focus trap, Escape and focus restoration are tested for the media, game, TV, library and match dialogs. Not verified for every dialog (the account menu and the user change dialog have no focus-return test).
+- [x] Focus trap, Escape and focus restoration are tested for the media, game, TV, library, match, account and user change dialogs (`account-dialog.spec.ts`, `people-local-admin.spec.ts`).
 - [x] Reduced motion: the skeleton animation is off when reduced motion is requested (`qa-sweep.spec.ts`).
 - [x] 200% zoom: at 640px CSS width, six main routes and the sign-in screen reflow with no horizontal scrolling (`zoom.spec.ts`). Landscape (844x390) is in the sweep.
-- [ ] Not done: no independent review. No specialist agent was run, and no side-by-side review against the reference screenshots was recorded.
+- [x] Side-by-side review against the references is recorded in `.scratch/obsidian-redesign/reference-review.md`: one row per screen, with each remaining difference and whether it stays.
+- [ ] Not done: no independent review by a separate agent. The side-by-side record above is the author's own review.
 - [x] Provenance: `web/src/assets/PROVENANCE.md` lists every bundled asset with its source. The sign-in background and the unused SignalLuxe mark are recorded as unverified, not as licensed.
 - [x] Reproduction commands (below).
 

@@ -1,0 +1,23 @@
+# Side-by-side review against the Obsidian references (2026-11-30)
+
+Method: Playwright screenshots of the production app at desktop (1440x900), phone (390x844) and the
+other viewports in the brief, compared with `references/Requestarr-Obsidian/reference/<screen>/`.
+Screenshots were taken with mock data, so artwork is placeholder text in both app and reference cases.
+This is the author's review. It is not an independent review; ticket 15 still lists that as open.
+
+| Screen | Reference | Status | Remaining difference (and why it stays) |
+| --- | --- | --- | --- |
+| Library shelves | library-v6 | Close | Shelves are rails with counts (exact totals), arrows and Earlier/Later. Reference has sort and display options per shelf, which are not built. |
+| Requests | requests-v4 | Close | Table on desktop, cards on phones. The partial-season progress bar is not shown: the API has no per-season availability. |
+| Notifications | notifications-v3 | Partly | Date groups and the exact unread count are in. Categories (Availability, Requests, Issues) and artwork are not: both need an API change. |
+| Settings | settings-v4 | Partly | Rail grouped as Integrations, Access, Operations. Per-integration pages, the Approval policies rail item, and the reference's breadcrumb are not built. |
+| Issues | issues-v3 | Close | Ledger table; the title link covers the row. |
+| Matches | matches-v4 | Close | Split queue and review pane, with search and media filter. The reference's footer actions and title-only banner are built; the queue's sort is not. |
+| Account dialog | account-v3 | Partly | Identity, permissions from the session, sign-in method. Automatic approval is not shown: the session does not carry it. |
+| Account menu | account-v3 | Partly | Top-bar avatar with name, email, role, My account, Library preferences (a link to the Library, where order is set) and Sign out. |
+| Sign-in | signin-v3 | Close | Card, eyebrow, media line, button and disclosure match. Differences kept on purpose: the four-point brand mark, the header tagline, and our description copy. |
+| Sign-in backdrop | signin-v3 + composition | Close | Approved artwork, gradients, masks, ambient motion (off under reduced motion). Tint baked into the bundled WebP. |
+| App shell | all app references | Close | Flat canvas #111317, as in the reference screenshots. |
+
+Not reviewed against a reference: the sign-in session-failure card on the new frame, and the user
+management and approval-grant screens at phone width.
