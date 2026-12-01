@@ -45,6 +45,11 @@ func registerLibraryRoutes(rt *routeTable, library LibraryReader) {
 			apierror.Write(w, r, 400, "invalid_query", "invalid source, search or cursor")
 			return
 		}
+		query.Sort = domain.LibrarySort(q.Get("sort"))
+		if !domain.ValidLibrarySort(query.Sort) {
+			apierror.Write(w, r, 400, "invalid_query", "sort must be added, title or year")
+			return
+		}
 		if raw := q.Get("limit"); raw != "" {
 			n, err := strconv.Atoi(raw)
 			if err != nil || n < 1 || n > 100 {

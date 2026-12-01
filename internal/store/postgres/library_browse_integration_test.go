@@ -170,3 +170,68 @@ func TestLibraryItemDetailsRoundTripIntegration(t *testing.T) {
 		t.Fatalf("an item the library said nothing about has no details: %+v err %v", without.Details, err)
 	}
 }
+
+// Each sort pages through the same entries as one unpaged listing, with no gap or repeat, and a
+// cursor from one sort is refused by another.
+func TestBrowseLibrarySortsPageConsistentlyIntegration(t *testing.T) {
+	ctx, s, _ := integrationStore(t)
+	d := inventory.Descriptor{ID: newUUID(), Kind: "romm", Name: "Sort fixture", MediaTypes: []domain.MediaType{domain.MediaGame}}
+	base := time.Now().Add(-10 * time.Hour).UTC().Truncate(time.Second)
+	tag := newUUID()[:8]
+	fixtures := []struct {
+		title string
+		year  int
+	}{{"srt a", 2001}, {"srt b", 2010}, {"srt c", 2010}, {"srt d", 0}, {"srt |pipe", 1999}}
+	var items []inventory.Item
+	for i, f := range fixtures {
+		items = append(items, inventory.Item{SourceID: d.ID, SourceItemID: fmt.Sprintf("s%d", i), MediaType: domain.MediaGame, Title: f.title + " " + tag, Year: f.year, AddedAt: base.Add(time.Duration(i) * time.Hour)})
+	}
+	if err := s.PersistSnapshot(ctx, d, "http://romm.example.test", inventory.Snapshot{SourceID: d.ID, Complete: true, ObservedAt: time.Now().UTC(), Items: items}); err != nil {
+		t.Fatal(err)
+	}
+	for _, sort := range []domain.LibrarySort{domain.LibrarySortAdded, domain.LibrarySortTitle, domain.LibrarySortYear} {
+		whole, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: sort, Limit: 100})
+		if err != nil || len(whole.Items) != len(fixtures) {
+			t.Fatalf("%s: unpaged listing = %d items, err %v", sort, len(whole.Items), err)
+		}
+		var paged []string
+		q := domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: sort, Limit: 2}
+		for {
+			page, err := s.BrowseLibrary(ctx, q)
+			if err != nil {
+				t.Fatalf("%s: page: %v", sort, err)
+			}
+			for _, it := range page.Items {
+				paged = append(paged, it.ID)
+			}
+			if page.NextCursor == nil {
+				break
+			}
+			q.After = *page.NextCursor
+		}
+		if len(paged) != len(whole.Items) {
+			t.Fatalf("%s: paged %d entries, unpaged %d", sort, len(paged), len(whole.Items))
+		}
+		for i, it := range whole.Items {
+			if paged[i] != it.ID {
+				t.Fatalf("%s: entry %d is %s when paged, %s unpaged", sort, i, paged[i], it.ID)
+			}
+		}
+		if sort == domain.LibrarySortYear && whole.Items[0].Year != 2010 {
+			t.Fatalf("year order must put the newest release first: %+v", whole.Items[0])
+		}
+		if sort == domain.LibrarySortTitle && whole.Items[0].Title != "srt a "+tag {
+			t.Fatalf("title order must start at A: %+v", whole.Items[0])
+		}
+	}
+	first, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: domain.LibrarySortTitle, Limit: 2})
+	if err != nil || first.NextCursor == nil {
+		t.Fatalf("title first page: %v", err)
+	}
+	if _, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: domain.LibrarySortYear, After: *first.NextCursor}); !errors.Is(err, ErrBadLibraryCursor) {
+		t.Fatalf("a title cursor under the year sort err = %v, want ErrBadLibraryCursor", err)
+	}
+	if _, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Sort: "popularity"}); err == nil {
+		t.Fatal("an unknown sort must be refused")
+	}
+}

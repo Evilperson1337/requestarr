@@ -19,9 +19,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 ## Needs an API or data change first
 
-5. **Library search across all media:** done. The browse API takes type=all, which searches every browsable
-   type; All media search shows the results as one list. Sort across all media is not built: the API
-   sorts by date added only, and the reference's sort options would need a new sort order in the API.
+5. **Library search and sort across all media:** done. The browse API takes type=all, which searches every
+   browsable type. It also takes sort=added (default), title (A to Z) or year (newest release first). Each
+   order is keyset-paginated, and a cursor is refused under a different order. The Filters panel has the Sort
+   control. Shelves keep their own date order, since they are not sorted by the person.
 6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
 7. **Requests partial-season progress.** The API has no per-season availability.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types

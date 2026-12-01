@@ -78,3 +78,26 @@ test('searching on All media asks for every type and shows the results', async (
     await expect(results.getByRole('listitem')).toHaveCount(2)
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toHaveCount(0)
 })
+
+test('the sort choice asks the library for that order, and the default is left out of the request', async ({ page }) => {
+    const sorts: (string | null)[] = []
+    await page.route('**/api/v1/**', route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person', email: 'p@example.test' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv'] } })
+        if (path === '/library/items') {
+            if (url.searchParams.get('type') === 'movie') sorts.push(url.searchParams.get('sort'))
+            return route.fulfill({ json: { items: itemsFor(url.searchParams.get('type') ?? 'movie'), nextCursor: null, total: 3 } })
+        }
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/library')
+    await page.getByRole('button', { name: 'View all Movies ›' }).click()
+    await expect(page.getByRole('list', { name: 'Movies' })).toBeVisible()
+    await page.getByRole('button', { name: 'Filters' }).click()
+    await page.getByLabel('Sort').selectOption('title')
+    await expect.poll(() => sorts.at(-1)).toBe('title')
+    await page.getByLabel('Sort').selectOption('added')
+    await expect.poll(() => sorts.at(-1)).toBeNull()
+})

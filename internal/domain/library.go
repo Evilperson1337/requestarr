@@ -131,9 +131,33 @@ type LibraryQuery struct {
 	Search string
 	// Source is a Source kind slug such as "plex"; empty means all.
 	Source string
-	Limit  int
+	// Sort orders the listing; empty means LibrarySortAdded.
+	Sort  LibrarySort
+	Limit int
 	// After is the cursor from the previous page.
 	After string
+}
+
+// LibrarySort is the order of a Library listing. Each order is keyset-paginated, and a cursor
+// is only valid for the order that produced it.
+type LibrarySort string
+
+const (
+	// LibrarySortAdded is newest added first (the default).
+	LibrarySortAdded LibrarySort = "added"
+	// LibrarySortTitle is by title, A to Z.
+	LibrarySortTitle LibrarySort = "title"
+	// LibrarySortYear is by release year, newest first.
+	LibrarySortYear LibrarySort = "year"
+)
+
+// ValidLibrarySort reports whether s names a listing order (the empty string is the default).
+func ValidLibrarySort(s LibrarySort) bool {
+	switch s {
+	case "", LibrarySortAdded, LibrarySortTitle, LibrarySortYear:
+		return true
+	}
+	return false
 }
 
 type LibraryPage struct {

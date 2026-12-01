@@ -1231,6 +1231,7 @@ paths:
         - { in: query, name: type, required: true, description: "A media type, or all for a search across every type (the search and paging are the same)", schema: { type: string, enum: [movie, tv, album, game, audiobook, all] } }
         - { in: query, name: q, description: Case-insensitive title search (100 characters at most), schema: { type: string, maxLength: 100 } }
         - { in: query, name: source, description: A Source kind slug, schema: { type: string, enum: [jellyfin, plex, romm, navidrome, audiobookshelf] } }
+        - { in: query, name: sort, description: "added (newest added first, the default), title (A to Z) or year (newest release first). A cursor is only valid for the sort that produced it.", schema: { type: string, enum: [added, title, year], default: added } }
         - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 48 } }
         - { in: query, name: cursor, description: The nextCursor of the previous page, schema: { type: string } }
       responses:

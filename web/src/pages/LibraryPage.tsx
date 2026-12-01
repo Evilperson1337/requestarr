@@ -69,6 +69,9 @@ function ShelfRow({ shelf, index, count, source, onTotal, onMove, onViewAll, onO
 }
 
 // How the library is shown: its cards as a grid or a list, and how large the artwork is. Kept in this browser only.
+type LibrarySort = 'added' | 'title' | 'year'
+const sortOptions: [LibrarySort, string][] = [['added', 'Recently added'], ['title', 'Title, A to Z'], ['year', 'Release year, newest']]
+
 type Display = { view: 'grid' | 'list'; density: 'standard' | 'compact' }
 const displayKey = 'requestarr.library.display'
 function readDisplay(): Display {
@@ -113,6 +116,8 @@ export function LibraryPage({ session }: { session: Session }) {
     const [draft, setDraft] = useState('')
     const [search, setSearch] = useState('')
     const [source, setSource] = useState('')
+    // How a listing is ordered (the API's sort). Shelves keep their own order.
+    const [sort, setSort] = useState<LibrarySort>('added')
     useEffect(() => { if (source) setFiltersOpen(true) }, [source])
     const [items, setItems] = useState<LibraryItem[]>([])
     const [total, setTotal] = useState<number | null>(null)
@@ -154,6 +159,7 @@ export function LibraryPage({ session }: { session: Session }) {
         const params = new URLSearchParams({ type: view === 'grid' ? type : 'all', limit: '48' })
         if (search) params.set('q', search)
         if (source) params.set('source', source)
+        if (sort !== 'added') params.set('sort', sort)
         if (cursor) params.set('cursor', cursor)
         try {
             const page = await api<Page>(`/library/items?${params}`, { cache: 'no-store' })
@@ -161,7 +167,7 @@ export function LibraryPage({ session }: { session: Session }) {
             setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor); setTotal(page.total)
         } catch (e) { if (mine === generation.current) setError(e instanceof Error ? e.message : 'The library could not be loaded.') }
         finally { if (mine === generation.current) setLoading(false) }
-    }, [type, search, source, view])
+    }, [type, search, source, sort, view])
     // A grid loads its type; the All media shelves load only when a search is typed, and then show the results.
     useEffect(() => { if (view === 'grid' || search) { setItems([]); setNext(null); void load(null) } }, [load, view, search])
     // "View all" opens one type's grid with a clear search; the library source filter stays as chosen.
@@ -185,6 +191,8 @@ export function LibraryPage({ session }: { session: Session }) {
         <div id="library-filter-panel" className="libraryFilterPanel" hidden={!filtersOpen}>
             <label className="sr-only" htmlFor="library-source">Library</label>
             <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+            <label className="sr-only" htmlFor="library-sort">Sort</label>
+            <select id="library-sort" value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>{sortOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
         </div>
         <div className="displayMenuWrap" ref={displayWrap} onKeyDown={event => { if (event.key === 'Escape' && displayOpen) { event.stopPropagation(); setDisplayOpen(false) } }}>
             <button type="button" className="button secondary" aria-expanded={displayOpen} aria-controls="library-display" onClick={() => setDisplayOpen(value => !value)}>Display <span aria-hidden="true">▾</span></button>

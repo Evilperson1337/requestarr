@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -41,6 +42,69 @@ func scanLibraryItem(row pgx.Row, extra ...any) (domain.LibraryItem, error) {
 		it.Link = link
 	}
 	return it, nil
+}
+
+// encodeLibraryCursor names the last entry of a page: its order, its sort value and its id.
+func encodeLibraryCursor(sort domain.LibrarySort, key, id string) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(string(sort) + "|" + key + "|" + id))
+}
+
+// decodeLibraryCursor reads a library cursor back. The sort value may itself contain "|" (a title can), so the
+// order is the text before the first separator and the id the text after the last one.
+func decodeLibraryCursor(raw string) (domain.LibrarySort, string, string, error) {
+	b, err := base64.RawURLEncoding.DecodeString(raw)
+	if err != nil {
+		return "", "", "", ErrBadLibraryCursor
+	}
+	sort, rest, ok := strings.Cut(string(b), "|")
+	cut := strings.LastIndex(rest, "|")
+	if !ok || cut < 0 {
+		return "", "", "", ErrBadLibraryCursor
+	}
+	key, id := rest[:cut], rest[cut+1:]
+	if !domain.ValidLibrarySort(domain.LibrarySort(sort)) || sort == "" || !domain.ValidUUID(id) {
+		return "", "", "", ErrBadLibraryCursor
+	}
+	if sort == string(domain.LibrarySortAdded) {
+		if _, err := time.Parse(time.RFC3339Nano, key); err != nil {
+			return "", "", "", ErrBadLibraryCursor
+		}
+	}
+	if sort == string(domain.LibrarySortYear) && !isYear(key) {
+		return "", "", "", ErrBadLibraryCursor
+	}
+	return domain.LibrarySort(sort), key, id, nil
+}
+
+func isYear(s string) bool {
+	n, err := strconv.Atoi(s)
+	return err == nil && n >= 0 && n <= 9999
+}
+
+// libraryOrder is the ORDER BY and keyset condition of one listing order over the derived
+// table d (id, title, year, ..., added). The cursor's value is compared as the typed column.
+func libraryOrder(sort domain.LibrarySort, args *[]any, cursorKey, cursorID string) (outer, order string) {
+	switch sort {
+	case domain.LibrarySortTitle:
+		order = "lower(d.title) ASC, d.id::uuid ASC"
+		if cursorKey != "" {
+			*args = append(*args, cursorKey, cursorID)
+			outer = fmt.Sprintf("WHERE (lower(d.title),d.id::uuid) > (lower($%d::text),$%d::uuid)", len(*args)-1, len(*args))
+		}
+	case domain.LibrarySortYear:
+		order = "d.year DESC, d.id::uuid DESC"
+		if cursorKey != "" {
+			*args = append(*args, cursorKey, cursorID)
+			outer = fmt.Sprintf("WHERE (d.year,d.id::uuid) < ($%d::int,$%d::uuid)", len(*args)-1, len(*args))
+		}
+	default:
+		order = "d.added DESC, d.id::uuid DESC"
+		if cursorKey != "" {
+			*args = append(*args, cursorKey, cursorID)
+			outer = fmt.Sprintf("WHERE (d.added,d.id::uuid) < ($%d::timestamptz,$%d::uuid)", len(*args)-1, len(*args))
+		}
+	}
+	return outer, order
 }
 
 func encodeCursor(added time.Time, id string) string {
@@ -107,15 +171,25 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 	if err := s.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
 		return domain.LibraryPage{}, fmt.Errorf("count library items: %w", err)
 	}
-	outer := ""
+	sort := q.Sort
+	if sort == "" {
+		sort = domain.LibrarySortAdded
+	}
+	if !domain.ValidLibrarySort(sort) {
+		return domain.LibraryPage{}, fmt.Errorf("unsupported library sort")
+	}
+	var cursorKey, cursorID string
 	if q.After != "" {
-		at, id, err := decodeCursor(q.After)
+		afterSort, key, id, err := decodeLibraryCursor(q.After)
 		if err != nil {
 			return domain.LibraryPage{}, err
 		}
-		args = append(args, at, id)
-		outer = fmt.Sprintf("WHERE (added,id::uuid) < ($%d,$%d::uuid)", len(args)-1, len(args))
+		if afterSort != sort {
+			return domain.LibraryPage{}, ErrBadLibraryCursor
+		}
+		cursorKey, cursorID = key, id
 	}
+	outer, order := libraryOrder(sort, &args, cursorKey, cursorID)
 	args = append(args, limit+1)
 	query := `SELECT * FROM (
 		SELECT DISTINCT ON (i.source_id,lower(i.title),COALESCE(i.year,0)) ` + libraryItemColumns + `
@@ -123,7 +197,7 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 		WHERE ` + strings.Join(where, " AND ") + `
 		ORDER BY i.source_id,lower(i.title),COALESCE(i.year,0),COALESCE(i.added_at,i.first_seen_at) DESC
 	) d(id,title,year,media_type,name,kind,added,detail,has_art,link,open_issues) ` + outer + `
-	ORDER BY added DESC,id DESC LIMIT $` + fmt.Sprint(len(args))
+	ORDER BY ` + order + ` LIMIT $` + fmt.Sprint(len(args))
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return domain.LibraryPage{}, fmt.Errorf("browse library: %w", err)
@@ -143,7 +217,16 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 	if len(page.Items) > limit {
 		page.Items = page.Items[:limit]
 		last := page.Items[limit-1]
-		cursor := encodeCursor(last.AddedAt, last.ID)
+		var key string
+		switch sort {
+		case domain.LibrarySortTitle:
+			key = last.Title
+		case domain.LibrarySortYear:
+			key = strconv.Itoa(last.Year)
+		default:
+			key = last.AddedAt.UTC().Format(time.RFC3339Nano)
+		}
+		cursor := encodeLibraryCursor(sort, key, last.ID)
 		page.NextCursor = &cursor
 	}
 	return page, nil
