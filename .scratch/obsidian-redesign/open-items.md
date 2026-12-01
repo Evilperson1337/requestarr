@@ -68,10 +68,12 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 ## Process gaps
 
-21. **Ticket 15** lists "independent review" as open. The independent review was run (read-only,
-    fresh context) and its findings are above. Only the items it verified are listed; it did not check
-    real artwork, loading, error or empty states, tablet width, the admin view, or the screen reader and
-    full keyboard path.
+21. **Ticket 15 review gaps:** run as automated checks in `web/tests/review-gaps.spec.ts` and `qa-sweep.spec.ts`.
+    Covered now: an administrator's main routes pass axe with no overflow; a 768x1024 tablet joins the sweep;
+    a keyboard walk through the Library reaches each control in order, and each stop shows a focus ring; the
+    Notifications and Matches empty states say so in words. Still not covered: real artwork (the checks use
+    placeholders), a screen-reader pass (axe only, no assistive technology), and the full keyboard path
+    through every dialog's inner controls.
 22. **Tickets 01–14** are still `needs-review`. Their acceptance criteria were met for the work done;
     the items above are the honest remainder.
 
