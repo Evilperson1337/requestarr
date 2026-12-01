@@ -25,7 +25,7 @@ export function ApprovalPolicy({ csrfToken, onRequestError }: { csrfToken: strin
     }
     return <SettingsSection title="Approvals" description="Requests of the chosen types start approved, with a note in their history that a policy approved them. Everything else waits for an administrator. This applies to new requests only; requests already waiting stay as they are.">
         {error && <p role="alert" className="error">{error}</p>}
-        {chosen && <fieldset><legend>Approve these automatically</legend>{mediaTypes.map(([key, label]) => <label key={key}><input type="checkbox" checked={chosen.includes(key)} onChange={event => void toggle(key, event.target.checked)} /> {label}</label>)}</fieldset>}
+        {chosen && <fieldset><legend>Approve these automatically</legend>{mediaTypes.map(([key, label]) => <div className="switchRow" key={key}><label><input type="checkbox" className="toggleSwitch" checked={chosen.includes(key)} onChange={event => void toggle(key, event.target.checked)} /> {label}</label><span className="switchStatus">{chosen.includes(key) ? 'Automatic' : 'Manual by default'}</span></div>)}</fieldset>}
         {message && <p role="status">{message}</p>}
     </SettingsSection>
 }

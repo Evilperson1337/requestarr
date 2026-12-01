@@ -60,10 +60,10 @@ function IssueList({ session }: { session: Session }) {
                         </div>
                     </div>
                 </td>
-                <td><span className="issueProblem">{issue.kindLabel}</span>{part(issue.part) && <span className="issuePart">{part(issue.part)}</span>}</td>
+                <td><span className="issueProblem">{issue.kindLabel}</span><span className="issuePart">{part(issue.part) || 'Whole item'}</span></td>
                 <td className="issueSource">{issue.source}</td>
-                <td><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleDateString()}</time></td>
-                <td><StatusBadge status={issue.status} /></td>
+                <td><time dateTime={issue.createdAt}>{new Date(issue.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</time></td>
+                <td><StatusBadge status={issue.status} /> <span className="issueChevron" aria-hidden="true">›</span></td>
             </tr>)}</tbody>
         </table></div>}
         {loading && items.length === 0 && <Skeleton label="Loading issues" />}{loading && items.length > 0 && <p role="status">Loading…</p>}

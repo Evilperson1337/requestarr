@@ -33,20 +33,21 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 12. **Requests:** search and filters are restyled as heavy pills; the reference uses a lighter
     search with a Filters button and a sort select. The subscribed trigger has no bell icon.
 13. **Notifications:** the unread state is a dot and weight, not the reference's gold bar and tint.
-14. **Settings: approvals** (approvals-v4). The matrix is plain checkboxes; the reference uses toggles,
-    role rows and per-user cards. The heading is smaller than on the integration pages, and an empty
-    divider sits above it. Raised by the independent review; not yet built.
+14. **Settings: approvals** (approvals-v4). Partly done: the checkboxes are switches, and the default
+    policy shows Automatic or Manual by default beside each. Still open: the reference's card structure
+    (media category cards with a summary, role rows with Configure, per-user cards with Edit and delete),
+    and the empty divider above the heading.
 15. **Settings: matches.** The independent review said the Status column clips on a phone. Not re-checked
     since the split pane was built.
-16. **Issues:** numeric dates (12/1/2026) where Requests uses "Dec 1, 2026"; no "Whole item" sub-label; no
-    row chevron. Raised by the independent review. The author's table says Close.
-17. **Account menu:** no item icons, and "Library preferences" is shown as an underlined link while its
-    siblings are not. No divider above Sign out.
+16. **Issues:** done. Dates read "Dec 1, 2026", the problem cell shows "Whole item" where there is no part,
+    and each row has a chevron.
+17. **Account menu:** done. Items have icons, Library preferences matches its siblings, and a divider sits
+    above Sign out.
 18. **Sign-in card:** centred card text (the reference is left-aligned), no rules either side of "or",
     the disclosure has no border, and an empty band sits at the bottom of the screen where the
     prototype's footer was. Raised by the independent review.
-19. **Grants table on phones** clips the Game and Audiobook columns and uses native 13px checkboxes.
-    Not reviewed by the author; raised by the independent review.
+19. **Grants table on phones:** partly done. The checkboxes are switches, and the subject column stays in
+    view while the matrix scrolls sideways. Not re-checked at phone width yet.
 20. **Dialogs other than the account dialog** share the overlay and close fixes, but each was not tested
     one by one for the header overlap.
 
