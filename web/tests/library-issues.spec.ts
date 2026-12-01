@@ -64,6 +64,7 @@ test('search and the library filter are sent to the server', async ({ page }) =>
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByLabel('Search the library').fill('arrival')
+    await page.getByRole('button', { name: /^Filters/ }).click()
     await page.getByLabel('Library', { exact: true }).selectOption('plex')
     await expect.poll(() => calls.some(c => c.search.includes('q=arrival') && c.search.includes('source=plex'))).toBe(true)
     await expect(page.getByText('Nothing matches that.')).toBeVisible()

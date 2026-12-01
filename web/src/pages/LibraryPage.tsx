@@ -94,6 +94,8 @@ function LibraryRow({ item, onOpen }: { item: LibraryItem; onOpen: (item: Librar
 export function LibraryPage({ session }: { session: Session }) {
     const [display, setDisplay] = useState<Display>(readDisplay)
     const [displayOpen, setDisplayOpen] = useState(false)
+    // The source filter opens by itself when a library is already chosen.
+    const [filtersOpen, setFiltersOpen] = useState(false)
     const displayWrap = useRef<HTMLDivElement>(null)
     useEffect(() => { try { localStorage.setItem(displayKey, JSON.stringify(display)) } catch { /* not kept this time */ } }, [display])
     useEffect(() => {
@@ -111,6 +113,7 @@ export function LibraryPage({ session }: { session: Session }) {
     const [draft, setDraft] = useState('')
     const [search, setSearch] = useState('')
     const [source, setSource] = useState('')
+    useEffect(() => { if (source) setFiltersOpen(true) }, [source])
     const [items, setItems] = useState<LibraryItem[]>([])
     const [total, setTotal] = useState<number | null>(null)
     const [next, setNext] = useState<string | null>(null)
@@ -176,8 +179,11 @@ export function LibraryPage({ session }: { session: Session }) {
             <label className="sr-only" htmlFor="library-search">Search the library</label>
             <input id="library-search" type="search" placeholder="Search by title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
         </>}
-        <label className="sr-only" htmlFor="library-source">Library</label>
-        <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        <button type="button" className="button secondary" aria-expanded={filtersOpen} aria-controls="library-filter-panel" onClick={() => setFiltersOpen(value => !value)}>Filters <span aria-hidden="true">▾</span></button>
+        <div id="library-filter-panel" className="libraryFilterPanel" hidden={!filtersOpen}>
+            <label className="sr-only" htmlFor="library-source">Library</label>
+            <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        </div>
         <div className="displayMenuWrap" ref={displayWrap} onKeyDown={event => { if (event.key === 'Escape' && displayOpen) { event.stopPropagation(); setDisplayOpen(false) } }}>
             <button type="button" className="button secondary" aria-expanded={displayOpen} aria-controls="library-display" onClick={() => setDisplayOpen(value => !value)}>Display <span aria-hidden="true">▾</span></button>
             <div id="library-display" className="displayMenu" hidden={!displayOpen}>

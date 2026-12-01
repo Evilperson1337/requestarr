@@ -3312,3 +3312,5 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .settingsCrumb { grid-column: 1 / -1; margin: 0 0 4px; color: var(--faint); font-size: 13px; }
 .queueRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .requestFilters[hidden] { display: none; }
+.libraryFilterPanel { display: flex; flex-wrap: wrap; gap: 8px; }
+.libraryFilterPanel[hidden] { display: none; }
