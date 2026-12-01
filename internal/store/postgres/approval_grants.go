@@ -141,3 +141,39 @@ func (s *Store) ApprovalGrantAllows(ctx context.Context, role domain.Role, userI
 	}
 	return ok, nil
 }
+
+// AutomaticTypesFor lists the media types a person's new requests start approved for: every type the
+// approval policy approves, plus any type granted to their role or to them. The list is in the order of
+// the media types, so it reads the same wherever it is shown.
+func (s *Store) AutomaticTypesFor(ctx context.Context, role domain.Role, userID string) ([]domain.MediaType, error) {
+	policy, err := s.AutoApproveTypes(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("automatic approval policy: %w", err)
+	}
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT media_type FROM approval_grants WHERE grant_role=$1 OR grant_user_id::text=$2`, string(role), userID)
+	if err != nil {
+		return nil, fmt.Errorf("automatic approval grants: %w", err)
+	}
+	defer rows.Close()
+	chosen := map[domain.MediaType]bool{}
+	for _, m := range policy {
+		chosen[m] = true
+	}
+	for rows.Next() {
+		var media string
+		if err := rows.Scan(&media); err != nil {
+			return nil, fmt.Errorf("scan automatic approval grant: %w", err)
+		}
+		chosen[domain.MediaType(media)] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := []domain.MediaType{}
+	for _, m := range []domain.MediaType{domain.MediaMovie, domain.MediaTV, domain.MediaAlbum, domain.MediaSong, domain.MediaGame, domain.MediaAudiobook} {
+		if chosen[m] {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}

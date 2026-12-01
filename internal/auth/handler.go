@@ -40,10 +40,12 @@ type Handler struct {
 	// GroupRoles applies the role the person's groups map to. Nil turns group
 	// mapping off whatever the settings say.
 	GroupRoles GroupRoleStore
-	Hasher     PasswordHasher
-	Clock      func() time.Time
-	Throttle   *Throttle
-	Logger     *slog.Logger
+	// Approvals reports the media types a person's new requests start approved for. Nil reports none.
+	Approvals AutomaticApproval
+	Hasher    PasswordHasher
+	Clock     func() time.Time
+	Throttle  *Throttle
+	Logger    *slog.Logger
 	// Diagnostics judges "Authorization: Bearer rqd_..." (D043). Nil means
 	// every bearer request is refused.
 	Diagnostics *DiagnosticsTokens
@@ -240,6 +242,20 @@ func (h *Handler) CurrentSession(r *http.Request) (User, error) {
 	u, _, _, err := h.current(r)
 	return u, err
 }
+
+// automaticTypes is what the session reports; a failed read reports none rather than failing sign-in, and the
+// account page says nothing is automatic, which is the safe answer (requests wait for an administrator).
+func (h *Handler) automaticTypes(r *http.Request, u User) []domain.MediaType {
+	if h.Approvals == nil {
+		return []domain.MediaType{}
+	}
+	types, err := h.Approvals.AutomaticTypesFor(r.Context(), domain.Role(u.Role), u.ID)
+	if err != nil || types == nil {
+		return []domain.MediaType{}
+	}
+	return types
+}
+
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	u, csrf, exp, e := h.current(r)
 	if e != nil {
@@ -263,7 +279,8 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		MustChange         bool                `json:"mustChangePassword"`
 		LocalAdministrator bool                `json:"localAdministrator"`
 		Capabilities       domain.Capabilities `json:"capabilities"`
-	}{u, token, u.MustChange, u.LocalAdministrator, domain.Role(u.Role).Capabilities()})
+		AutomaticApproval  []domain.MediaType  `json:"automaticApproval"`
+	}{User: u, CSRF: token, MustChange: u.MustChange, LocalAdministrator: u.LocalAdministrator, Capabilities: domain.Role(u.Role).Capabilities(), AutomaticApproval: h.automaticTypes(r, u)})
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -389,6 +406,11 @@ func (h *Handler) takeOIDC(key string) *authsettings.Snapshot {
 // sessions and records the change with the group-mapping source, the person
 // themselves as the actor. It returns ErrLastSuperuser when the change would
 // leave no superuser who can sign in.
+// AutomaticApproval lists the media types a person's new requests start approved for.
+type AutomaticApproval interface {
+	AutomaticTypesFor(ctx context.Context, role domain.Role, userID string) ([]domain.MediaType, error)
+}
+
 type GroupRoleStore interface {
 	ApplyGroupRole(ctx context.Context, userID string, role domain.Role, now time.Time) error
 }

@@ -7,7 +7,7 @@ import { capabilitiesFor } from './capabilities'
 async function open(page: Page, role: 'requester' | 'superuser', localAdministrator = false) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Alex Morgan', email: 'alex@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', localAdministrator } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Alex Morgan', email: 'alex@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', localAdministrator, automaticApproval: ['album', 'song'] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
     })
@@ -31,6 +31,7 @@ test('a requester sees their identity, what the role allows and single sign-on',
     await expect(permissions.getByRole('listitem').filter({ hasText: 'Browse library' })).toContainText('Allowed')
     await expect(permissions.getByRole('listitem').filter({ hasText: 'Submit requests' })).toContainText('Allowed')
     await expect(permissions.getByRole('listitem').filter({ hasText: 'Manage system' })).toContainText('Not allowed')
+    await expect(dialog.getByText('Albums, Songs')).toBeVisible()
     await expect(dialog.getByText('Single sign-on')).toBeVisible()
 })
 

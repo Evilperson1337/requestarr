@@ -4,6 +4,7 @@ import { followLink } from '../navigation'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 
+const automaticNames: Record<string, string> = { movie: 'Movies', tv: 'TV shows', album: 'Albums', song: 'Songs', game: 'Games', audiobook: 'Audiobooks' }
 const roleNames: Record<string, string> = { superuser: 'Superuser', admin: 'Admin', requester: 'Requester', viewer: 'Viewer' }
 export const roleLabel = (role: string) => roleNames[role] ?? role
 
@@ -28,6 +29,7 @@ export function AccountDialog({ session, onClose }: { session: Session; onClose:
         ['Manage access', caps.manageAccess],
     ]
     const local = session.localAdministrator === true
+    const automatic = session.automaticApproval ?? []
     return <Dialog labelledBy={headingId} size="compact" onClose={onClose}>
         <h2 id={headingId}>My account</h2>
         <div className="accountIdentity">
@@ -44,6 +46,13 @@ export function AccountDialog({ session, onClose }: { session: Session; onClose:
                 <span aria-hidden="true">{allowed ? '✓' : '–'}</span>
                 <span>{label}<br /><small>{allowed ? 'Allowed' : 'Not allowed'}</small></span>
             </li>)}</ul>
+        </section>
+        <section aria-labelledby={`${headingId}-approval`} className="accountSection">
+            <h3 id={`${headingId}-approval`}>Automatic approval</h3>
+            {automatic.length > 0
+                ? <p><strong>{automatic.map(type => automaticNames[type] ?? type).join(', ')}</strong></p>
+                : <p>None. New requests wait for an administrator.</p>}
+            <p className="fieldHelp">Requests of these types start approved. Other requests need an administrator.</p>
         </section>
         <section aria-labelledby={`${headingId}-auth`} className="accountSection">
             <h3 id={`${headingId}-auth`}>Authentication</h3>

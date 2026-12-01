@@ -24,7 +24,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
    sorts by date added only, and the reference's sort options would need a new sort order in the API.
 6. **Shelf totals** are exact now; per-shelf sort and display options need the API too.
 7. **Requests partial-season progress.** The API has no per-season availability.
-8. **Approval policy in the account dialog.** The session does not carry automatic-approval rules.
+8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
+   (the policy plus their role and personal grants), and the dialog lists them.
 9. **Matches synopsis comparison.** No synopsis is stored.
 10. **Settings page status summary:** done, and the breadcrumb is in. Each integration page says how many of its
     services are set up, and how many syncs are failing.

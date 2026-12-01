@@ -252,9 +252,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [user, csrfToken, mustChangePassword, localAdministrator, capabilities]
+                required: [user, csrfToken, mustChangePassword, localAdministrator, capabilities, automaticApproval]
                 properties:
                   user: { type: object, description: 'id, role (viewer, requester, admin or superuser), email and displayName' }
+                  automaticApproval:
+                    type: array
+                    items: { type: string, enum: [movie, tv, album, song, game, audiobook] }
+                    description: The media types this person's new requests start approved for, from the approval policy and the grants to their role or to them. Empty when none apply.
                   capabilities:
                     type: object
                     additionalProperties: false
