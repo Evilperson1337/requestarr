@@ -25,16 +25,17 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 7. **Requests partial-season progress.** The API has no per-season availability.
 8. **Approval policy in the account dialog.** The session does not carry automatic-approval rules.
 9. **Matches synopsis comparison.** No synopsis is stored.
-10. **Settings page status summary** ("4 of 5 configured") and breadcrumb: the summary needs counts
-    per integration page, which the status API may already have; check before building.
+10. **Settings page status summary:** done. Each integration page says how many of its services are set up,
+    and how many syncs are failing. Still open: the breadcrumb.
 
 ## Visual and interaction gaps still open
 
 11. **Library:** Filters button and Display menu (grid or list view, artwork density, layout
     customisation). The list view is the largest of these.
-12. **Requests:** search and filters are restyled as heavy pills; the reference uses a lighter
-    search with a Filters button and a sort select. The subscribed trigger has no bell icon.
-13. **Notifications:** the unread state is a dot and weight, not the reference's gold bar and tint.
+12. **Requests:** partly done. The search has its magnifier and the status chips are lighter, with the
+    selected one highlighted. Still open: the Filters button (the media type and page size selects are
+    still shown in a row), and the bell icon on the subscribed trigger.
+13. **Notifications:** done. An unread notice has a gold edge and a faint tint, as well as its dot and weight.
 14. **Settings: approvals** (approvals-v4). Partly done: the checkboxes are switches, and the default
     policy shows Automatic or Manual by default beside each. Still open: the reference's card structure
     (media category cards with a summary, role rows with Configure, per-user cards with Edit and delete),

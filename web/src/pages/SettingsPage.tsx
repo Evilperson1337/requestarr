@@ -106,14 +106,17 @@ function SettingsForSession({ session }: { session: Session }) {
         {ops && session.capabilities.manageAccess && <div hidden={tab !== 'libraries'}>
             <SecretsReview csrfToken={session.csrfToken} onRequestError={checkAuthorization} />
             <section className="integrationGroup" aria-labelledby="group-libraries"><div className="groupHead"><h2 id="group-libraries">Media libraries</h2><p>Where Requestarr looks to see what you already have. Saving an address or its credential applies at once; an address set by an environment variable is shown but cannot be changed here.</p></div>
+                <p className="integrationSummary">{ops.sources.filter(source => source.configured).length} of {ops.sources.length} configured{failing > 0 && <> · <span className="integrationIssue">{failing} sync {failing === 1 ? 'issue' : 'issues'}</span></>}</p>
                 <LibraryConnections csrfToken={session.csrfToken} onRequestError={checkAuthorization} sources={ops.sources} syncing={starting || (syncActive ? 'running' : '')} onSync={slug => void syncNow(slug)} /></section>
         </div>}
         {ops && session.capabilities.manageAccess && <div hidden={tab !== 'metadata'}>
             <section className="integrationGroup" aria-labelledby="group-metadata"><div className="groupHead"><h2 id="group-metadata">Metadata providers</h2><p>Where a pasted link is looked up and a name is searched. Credentials are stored encrypted, never shown again, and apply as soon as you save them, including whether Movies &amp; TV and Games appear as search types; an environment value always wins.</p></div>
+                <p className="integrationSummary">{ops.providers.filter(provider => ['tmdb', 'musicbrainz', 'igdb'].includes(provider.key) && provider.configured).length} of 3 configured</p>
                 <ProviderIntegrations providers={ops.providers} keys={['tmdb', 'musicbrainz', 'igdb']} csrfToken={session.csrfToken} onRequestError={checkAuthorization} onChanged={() => void loadStatus()} /></section>
         </div>}
         {ops && session.capabilities.manageAccess && <div hidden={tab !== 'notifications'}>
             <section className="integrationGroup" aria-labelledby="group-notifications"><div className="groupHead"><h2 id="group-notifications">Notification delivery</h2><p>How people hear that a request is available.</p></div>
+                <p className="integrationSummary">{ops.providers.filter(provider => provider.key === 'apprise' && provider.configured).length} of 1 configured</p>
                 <ProviderIntegrations providers={ops.providers} keys={['apprise']} csrfToken={session.csrfToken} onRequestError={checkAuthorization} onChanged={() => void loadStatus()} /></section>
         </div>}
         <div hidden={tab !== 'activity'}>

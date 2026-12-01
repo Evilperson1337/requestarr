@@ -3262,3 +3262,14 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 /* The Requestarr mark in the sidebar and the phone top bar: the gold R square, as on the sign-in page. */
 .brandR { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--accent); color: #17191d; font-size: 23px; font-weight: 700; line-height: 1; }
 
+
+/* Requests toolbar (requests-v4): a lighter search with a magnifier, and quieter status chips. The sort control sits at the right. */
+.requestsPage .requestSearch input { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23aeb1b9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+.requestsPage .requestSearch button { background: none; border-color: var(--control); color: var(--muted); }
+.requestsPage .statusFilters .button { background: none; border-color: var(--rule); color: var(--muted); font-weight: 500; border-radius: 999px; }
+.requestsPage .statusFilters [aria-pressed="true"] { background: rgb(213 180 131 / .14); border-color: rgb(213 180 131 / .6); color: var(--accent); box-shadow: none; }
+
+/* Notifications (notifications-v3): an unread notice has a gold edge and a faint tint, as well as its dot and weight. */
+.feedList li.unread { padding-left: 14px; box-shadow: inset 3px 0 0 var(--accent); background: rgb(213 180 131 / .05); }
+.integrationSummary { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.integrationIssue { color: var(--warning); font-weight: 600; }
