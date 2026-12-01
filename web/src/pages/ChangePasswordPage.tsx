@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError, type Session } from '../api'
 import { PASSWORD_MAX, PASSWORD_MIN, tooManyAttemptsMessage, validateNewPassword } from '../passwordRules'
+import { AuthScreen } from '../components/AuthScreen'
 
 // Shown to the local administrator until they choose their own password (D040). The server
 // refuses every other route meanwhile, so this is the only screen.
@@ -28,7 +29,7 @@ export function ChangePasswordPage({ session, onChanged, onSignOut }: { session:
         } finally { setBusy(false) }
     }
 
-    return <main className="shell setupShell"><section className="card setupCard">
+    return <AuthScreen>
         <h1>Choose a new password</h1>
         <p>You signed in with a one-time password. Choose your own before continuing: {PASSWORD_MIN} to {PASSWORD_MAX} characters, no other rules. Other sessions of this account end when you change it.</p>
         <form className="setupForm" onSubmit={submit}>
@@ -45,5 +46,5 @@ export function ChangePasswordPage({ session, onChanged, onSignOut }: { session:
             <button className="button" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</button>
         </form>
         <p className="setupGuide"><button type="button" className="button secondary" onClick={onSignOut}>Sign out</button></p>
-    </section></main>
+    </AuthScreen>
 }

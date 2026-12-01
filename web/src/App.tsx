@@ -16,6 +16,7 @@ import { SidebarNav, type Page } from './components/SidebarNav'
 import { AccountMenu } from './components/AccountMenu'
 import { LogsPage } from './pages/LogsPage'
 import { AccountPage } from './pages/AccountPage'
+import { AuthScreen } from './components/AuthScreen'
 
 export function App() {
     const [session, setSession] = useState<Session | null>(null)
@@ -64,7 +65,7 @@ export function App() {
         catch (e) { setError(e instanceof Error ? e.message : 'Could not sign out') }
     }
     if (checking) return <main className="shell narrowShell" aria-busy="true"><p role="status">{error || 'Checking your session…'}</p></main>
-    if (sessionFailure) return <main className="shell narrowShell"><ErrorState error={sessionFailure} onRetry={() => void refresh()} onSignIn={() => void refresh()} level={1} /></main>
+    if (sessionFailure) return <AuthScreen><ErrorState error={sessionFailure} onRetry={() => void refresh()} onSignIn={() => void refresh()} level={1} /></AuthScreen>
     // The local administrator must choose their own password first; the server refuses everything else.
     if (session?.mustChangePassword) return <ChangePasswordPage session={session} onChanged={() => void refresh()} onSignOut={() => void logout()} />
     // The local sign-in has its own address and is always served, whatever the identity-provider state.

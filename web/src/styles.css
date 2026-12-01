@@ -2753,14 +2753,24 @@ textarea {
 
 /* Signed-out screens (D044): backdrop, wordmark bar, one glass card. */
 .authScreen {
+    position: relative;
+    isolation: isolate;
     min-height: 100dvh;
     display: grid;
     grid-template-rows: auto 1fr;
-    background-color: var(--ra-canvas);
-    background-image: url('./assets/signalluxe-background.svg');
-    background-size: cover;
-    background-position: center;
+    background-color: #0c1018;
+    background-image: radial-gradient(ellipse at 6% 80%, #402036 0%, transparent 43%), radial-gradient(ellipse at 94% 22%, #14383f 0%, transparent 43%), radial-gradient(ellipse at 50% 75%, #151b2b 0%, #0d1018 66%);
 }
+
+/* The approved sign-in backdrop (V3 prototype): two bundled artworks at the edges, faded into the dark centre,
+   over an ambient plum and teal light. Decorative only, behind every control. */
+.authArt { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.authArt::before, .authArt::after { content: ''; position: absolute; top: 7%; bottom: 5%; width: 38%; background-size: cover; background-repeat: no-repeat; opacity: .95; filter: brightness(1.16) saturate(1.08); }
+.authArt::before { left: 0; background-image: url('./assets/auth/left.webp'); background-position: left center; mask-image: linear-gradient(90deg, #000 0%, #000 62%, transparent 100%); -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 62%, transparent 100%); }
+.authArt::after { right: 0; background-image: url('./assets/auth/right.webp'); background-position: right center; mask-image: linear-gradient(270deg, #000 0%, #000 62%, transparent 100%); -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 62%, transparent 100%); }
+.authAmbient { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 0% 80%, #a7447322, transparent 45%), radial-gradient(ellipse at 100% 25%, #2d9aab20, transparent 45%); animation: authAmbient 18s ease-in-out infinite alternate; }
+@keyframes authAmbient { from { opacity: .35; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .authAmbient { animation: none; opacity: .6; } }
 
 .authBar {
     display: flex;
@@ -2805,21 +2815,19 @@ textarea {
     display: grid;
     justify-items: center;
     gap: 18px;
-    padding: 68px clamp(24px, 5vw, 40px) 32px;
+    padding: 36px;
     text-align: center;
-    border: 1px solid rgb(213 180 131 / .35);
-    border-radius: 24px;
-    background: linear-gradient(160deg, rgb(27 30 35 / .72), rgb(17 19 23 / .8));
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 0 60px rgb(213 180 131 / .22), inset 0 -1px 40px rgb(213 180 131 / .12);
+    border: 1px solid #45454b;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #24272e 0%, #191d24 55%, #1b1e24 100%);
+    box-shadow: 0 28px 90px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .03);
 }
 
 .authGlass.wide { width: min(100%, 480px); }
 
 .authGlass h1 {
     margin: 0;
-    font-size: clamp(1.8rem, 4vw, 2.2rem);
+    font-size: 2rem;
     line-height: 1.1;
     letter-spacing: -.02em;
     max-width: none;
@@ -2841,27 +2849,11 @@ textarea {
     line-height: 1.55;
 }
 
-.authEmblem {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    translate: -50% -50%;
-    display: grid;
-    place-items: center;
-    width: 76px;
-    height: 76px;
-    border: 1px solid rgb(213 180 131 / .6);
-    border-radius: 20px;
-    background: rgb(27 30 35 / .95);
-    color: var(--accent);
-    box-shadow: 0 0 28px rgb(213 180 131 / .35);
-}
-
 .authKinds {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px 18px;
+    gap: 10px 15px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2870,22 +2862,22 @@ textarea {
 .authKinds li {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     color: var(--muted);
-    font-size: .875rem;
+    font-size: .75rem;
 }
 
-.authKinds svg { color: var(--accent); width: 16px; height: 16px; }
+.authKinds svg { color: var(--accent); width: 14px; height: 14px; }
 
 .authCta {
     gap: 10px;
     width: 100%;
-    min-height: 52px;
-    border-radius: 14px;
+    min-height: 48px;
+    border-radius: 8px;
     font-size: 1rem;
-    font-weight: 600;
-    background: var(--accent);
-    box-shadow: 0 0 34px rgb(213 180 131 / .3), inset 0 0 0 1px rgb(213 180 131 / .5);
+    font-weight: 700;
+    background: linear-gradient(110deg, #e0c193, #cfad7b);
+    border-color: #d5b483;
 }
 
 .authAlt { margin: 4px 0 0; }
@@ -2895,11 +2887,16 @@ textarea {
 .authGlass .setupForm { width: 100%; margin-top: 4px; }
 .authGlass .setupForm .button { min-height: 52px; }
 
+/* Phones: the artworks move to the top and bottom corners, as in the prototype. */
 @media (max-width: 600px) {
+    .authArt::before, .authArt::after { width: 76%; height: 42%; bottom: auto; opacity: .75; filter: brightness(1.1) saturate(1.08); }
+    .authArt::before { top: 0; left: -22%; background-position: center 25%; mask-image: linear-gradient(135deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(135deg, #000, transparent 85%); }
+    .authArt::after { top: auto; bottom: 0; right: -22%; background-position: center 72%; mask-image: linear-gradient(315deg, #000, transparent 85%); -webkit-mask-image: linear-gradient(315deg, #000, transparent 85%); }
     .authBar p { padding-left: 0; border-left: 0; }
-    .authGlass { padding-top: 68px; border-radius: 28px; }
+    .authGlass { padding: 27px 23px; border-radius: 13px; }
+    .authGlass h1 { font-size: 1.75rem; }
     .authKinds li { padding: 10px 14px; }
-    .authCta { font-size: 1rem; min-height: 52px; }
+    .authCta { font-size: 1rem; min-height: 48px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2913,7 +2910,7 @@ textarea {
 
 .authDisclosure {
     width: 100%;
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--ra-surface-raised);
     text-align: left;
 }
@@ -2923,14 +2920,14 @@ textarea {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    min-height: 52px;
+    min-height: 48px;
     padding: 0 18px;
     border: 0;
-    border-radius: 14px;
+    border-radius: 8px;
     background: none;
     color: #fff;
     font-size: .95rem;
-    font-weight: 600;
+    font-weight: 550;
     cursor: pointer;
 }
 
@@ -3167,3 +3164,10 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 
 .accountRole { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgb(213 180 131 / .16); color: var(--accent); font-size: .8rem; }
 .authEyebrow { margin: 0; color: var(--accent); font-size: .75rem; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+
+/* Short screens (phones in landscape): less space above and below, so the card fits without scrolling. */
+@media (max-height: 650px) {
+    .authBar { padding-top: 18px; padding-bottom: 12px; }
+    .authStage { padding: 16px 20px 24px; }
+}
+

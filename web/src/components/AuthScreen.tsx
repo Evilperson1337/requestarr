@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { BrandMark } from './BrandMark'
 
-// The signed-out frame (D044): the SignalLuxe backdrop, the wordmark with its tagline, and one glass card.
+// The signed-out frame: the approved cinematic backdrop (sign-in V3 prototype), the wordmark with its tagline, and one card.
+// The artwork and the ambient light are decorative layers behind the content.
 // Icons are decorative; every chip and button carries its own text.
 const icon = { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false } as const
 
@@ -15,15 +16,14 @@ const kinds: { name: string; glyph: ReactNode }[] = [
 
 export function AuthScreen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
     return <div className="authScreen">
+        <div className="authArt" aria-hidden="true" />
+        <div className="authAmbient" aria-hidden="true" />
         <header className="authBar">
             <span className="authWordmark"><BrandMark size={34} /><span>Request<span>arr</span></span></span>
             <p>A shared media request &amp; availability portal</p>
         </header>
         <main className="authStage">
             <section className={wide ? 'authGlass wide' : 'authGlass'}>
-                <span className="authEmblem" aria-hidden="true">
-                    <svg {...icon} width={40} height={40} strokeWidth={1.5}><path d="M4 10h16v10H4zM4 10l2.5-5 3 1.5M9.5 10l2.5-5 3 1.5M15 10l2.5-5 3 1.5" /><path d="M8 15h5" /></svg>
-                </span>
                 {children}
             </section>
         </main>
