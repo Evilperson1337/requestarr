@@ -9,7 +9,7 @@ This is the author's review. It is not an independent review; ticket 15 still li
 | --- | --- | --- | --- |
 | Library shelves | library-v6 | Close | Shelves are rails with counts (exact totals), arrows and Earlier/Later. Reference has sort and display options per shelf, which are not built. |
 | Requests | requests-v4 | Partly | Tabs (All requests, My Requests) as in the reference. Each row has a subscription menu (Subscribed, Leave request) or Notify Me, and a "..." menu for Approve, Deny and Cancel request. Not built: the search and filters restyled as in the reference, the bell in the subscribed trigger, the partial-season progress bar (no data). |
-| Notifications | notifications-v3 | Close | Date groups, exact unread count, category chips (Availability, Requests, Issues, Other) and covers. The chips filter the newest 100 notices the page holds. |
+| Notifications | notifications-v3 | Close | Date groups, exact unread count, category chips and covers. Timestamps read as "12 minutes ago" for recent notices and a date for older ones. On phones the text keeps its width and Mark read sits under it. The chips filter the newest 100 notices the page holds. |
 | Settings | settings-v4 | Partly | Integrations split into Media libraries, Metadata providers and Notification delivery, each its own page, with the rail grouped as in the reference. Not built: the page title and status summary line ("4 of 5 configured") at the top of each integration page, and the breadcrumb. |
 | Issues | issues-v3 | Close | Ledger table; the title link covers the row. |
 | Matches | matches-v4 | Close | Split queue and review pane, with search and media filter. The reference's footer actions and title-only banner are built; the queue's sort is not. |

@@ -18,6 +18,19 @@ const emptyTitle = (category: Category | '', filter: Filter) => {
     return qualifier.length > 0 ? `No ${qualifier.join(' ')} notifications.` : 'No notifications.'
 }
 
+// When a notice arrived, in the words a reader uses: "12 minutes ago", "3 hours ago" on the same day,
+// then the date. The exact time is in the tooltip. A time in the future (a clock that is ahead) reads as just now.
+export function relativeTime(iso: string, now: Date): string {
+    const then = new Date(iso)
+    const seconds = Math.floor((now.getTime() - then.getTime()) / 1000)
+    if (seconds < 60) return 'Just now'
+    const minutes = Math.floor(seconds / 60)
+    if (minutes < 60) return minutes === 1 ? '1 minute ago' : `${minutes} minutes ago`
+    const hours = Math.floor(minutes / 60)
+    if (dayKey(then) === dayKey(now)) return hours === 1 ? '1 hour ago' : `${hours} hours ago`
+    return then.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: then.getFullYear() === now.getFullYear() ? undefined : 'numeric' })
+}
+
 // Local calendar day of an instant, as a comparable key.
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 
@@ -116,7 +129,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
                     <strong>{item.title}</strong>
                     <p>{item.body}</p>
                     {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}
-                    <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+                    <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString()}>{relativeTime(item.createdAt, new Date())}</time>
                 </div>
                 {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark read</Button>}
             </li>)}</ul>

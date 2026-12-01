@@ -127,3 +127,28 @@ test('category chips filter the inbox, say when a category is empty, and show st
     expect(await titles(page)).toEqual(['Arrival is available'])
     await expect(page.locator('.feedCategory').first()).toHaveText('Availability')
 })
+
+// Recent notices read as a relative time; older ones as a date. The exact time is kept in the tooltip.
+test('timestamps read as relative times for recent notices and dates for older ones', async ({ page }) => {
+    const ago = (ms: number) => new Date(Date.now() - ms).toISOString()
+    await open(page, [
+        { ...entry('m', 'Five minutes', true), createdAt: ago(5 * 60 * 1000) },
+        { ...entry('o', 'Long ago', true), createdAt: '2026-01-02T10:00:00Z' },
+    ])
+    await page.goto('/notifications')
+    await expect(page.locator('.feedList time').first()).toHaveText('5 minutes ago')
+    await expect(page.locator('.feedList time').first()).toHaveAttribute('title', /\d/)
+    await expect(page.locator('.feedList time').nth(1)).toHaveText(/Jan/)
+})
+
+// On phones the action sits under the text, and the text keeps its width.
+test('on a phone the Mark read action sits under the notice text, not beside it', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, [entry('a', 'Arrival is available', false)])
+    await page.goto('/notifications')
+    const body = await page.locator('.feedBody').boundingBox()
+    const action = await page.getByRole('button', { name: 'Mark read' }).boundingBox()
+    expect(body && action).toBeTruthy()
+    expect(body!.width).toBeGreaterThan(200)
+    expect(action!.y).toBeGreaterThanOrEqual(body!.y + body!.height - 2)
+})

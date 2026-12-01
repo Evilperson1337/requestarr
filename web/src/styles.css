@@ -3188,3 +3188,11 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .requestTabs { display: flex; flex-wrap: wrap; gap: 4px 24px; border-bottom: 1px solid var(--rule); margin: 8px 0 16px; }
 .requestTabs button { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
 .requestTabs button[aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Phones: the notice keeps its cover and text in one column, and its action sits under the text, not beside it. */
+@media (max-width: 600px) {
+    .feedList li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px 14px; }
+    .feedList li > .feedArt { grid-column: 1; grid-row: 1 / span 2; }
+    .feedList li > .feedBody { grid-column: 2; grid-row: 1; min-width: 0; }
+    .feedList li > button { grid-column: 2; grid-row: 2; justify-self: start; }
+}
