@@ -36,10 +36,11 @@ under "Corrections to the author's review". Where the two disagree, this file sa
     selected one highlighted. Still open: the Filters button (the media type and page size selects are
     still shown in a row), and the bell icon on the subscribed trigger.
 13. **Notifications:** done. An unread notice has a gold edge and a faint tint, as well as its dot and weight.
-14. **Settings: approvals** (approvals-v4). Partly done: the checkboxes are switches, and the default
-    policy shows Automatic or Manual by default beside each. Still open: the reference's card structure
-    (media category cards with a summary, role rows with Configure, per-user cards with Edit and delete),
-    and the empty divider above the heading.
+14. **Settings: approvals** (approvals-v4). Done: the policy shows its automatic and manual count, and
+    each media type's status in words. The grants are cards: role-based approval with a summary and
+    Configure per role, and individual user approval with Edit and Remove per person and an Add user
+    control. Still open: the fieldset legend sits on its border in the media categories card, and the
+    reference's empty divider above the heading, which was not reproduced on purpose.
 15. **Settings: matches.** The independent review said the Status column clips on a phone. Not re-checked
     since the split pane was built.
 16. **Issues:** done. Dates read "Dec 1, 2026", the problem cell shows "Whole item" where there is no part,

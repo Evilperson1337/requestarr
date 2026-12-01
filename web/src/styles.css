@@ -3273,3 +3273,18 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .feedList li.unread { padding-left: 14px; box-shadow: inset 3px 0 0 var(--accent); background: rgb(213 180 131 / .05); }
 .integrationSummary { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
 .integrationIssue { color: var(--warning); font-weight: 600; }
+
+/* Approval grants (approvals-v4): role and user cards, each with its summary and a panel that opens to configure it. */
+.grantCard { display: grid; gap: 0; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+.grantHead { padding: 16px 18px; border-bottom: 1px solid var(--rule); }
+.grantHead h3 { margin: 0 0 4px; }
+.grantHead p { margin: 0; }
+.grantItem { border-bottom: 1px solid var(--rule); }
+.grantItem:last-child { border-bottom: 0; }
+.grantLine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 18px; }
+.grantLine > strong { margin-right: auto; }
+.grantSummary { color: var(--muted); font-size: .9rem; }
+.grantPanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 16px; padding: 4px 18px 14px; }
+.grantPanel[hidden] { display: none; }
+.grantSwitch { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.grantAdd { padding: 12px 18px; border-top: 1px solid var(--rule); }
