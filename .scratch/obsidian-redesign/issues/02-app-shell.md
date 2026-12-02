@@ -1,6 +1,6 @@
 # 02 App shell: rails, settings navigation, account menu (WS A)
 
-Status: accepted
+Status: needs-review
 Covers: shell for all 32 areas. Preserves approved primary nav and permissions.
 
 ## What to build

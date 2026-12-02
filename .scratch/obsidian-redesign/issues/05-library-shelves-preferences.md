@@ -1,6 +1,6 @@
 # 05 Library shelves and per-account preferences (WS B: library-v6)
 
-Status: accepted
+Status: done
 Needs contract extension: account display preferences (see `traceability.md`, row 9). Write the OpenAPI change first.
 
 ## What to build

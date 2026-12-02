@@ -1,6 +1,6 @@
 # 04 Discovery, search and request dialogs (WS B: v5, search-v2, movie-v4, tv-v2, album-v6, song-v4, game-v5, audiobook-v3)
 
-Status: accepted
+Status: needs-review
 
 ## What to build
 - Home (v5) with the URL resolver field, supported-provider hints, recent shared requests, recently available items, and admin-only Needs Review. No trending or recommendation shelves (D032, AGENTS.md).

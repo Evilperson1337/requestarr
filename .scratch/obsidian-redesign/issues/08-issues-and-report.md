@@ -1,6 +1,6 @@
 # 08 Issues ledger and report form (WS C: issues-v3, report-v3)
 
-Status: accepted
+Status: done
 
 ## What to build
 - Issues ledger and details: source, type, affected selection, history, reporters, status notes, comments, permissions. Current issue model limits apply (`internal/issues`).

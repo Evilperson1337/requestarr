@@ -1,6 +1,6 @@
 # 09 Notifications (WS C: notifications-v3)
 
-Status: accepted
+Status: done
 Needs contract extension: structured filters and mark-all-read (see `traceability.md`, row 15). Existing read, count and destination behaviour is preserved.
 
 ## What to build

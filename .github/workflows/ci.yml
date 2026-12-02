@@ -55,6 +55,8 @@ jobs:
         run: scripts/deploy-files-test.sh
       - name: Release configuration matches D023
         run: scripts/check-release-config.sh
+      - name: Ticket status lines match the tracker's vocabulary and criteria
+        run: scripts/check-tickets.sh && scripts/check-tickets-test.sh
       - name: Install dependencies
         working-directory: web
         run: npm ci --no-audit --no-fund

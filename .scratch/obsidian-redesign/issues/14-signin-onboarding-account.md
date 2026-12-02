@@ -1,6 +1,6 @@
 # 14 Sign-in, forced password, Get started, account (WS F: signin-v3, password-v1, get-started-v3, account-v3)
 
-Status: accepted
+Status: needs-review
 
 ## What to build
 - Sign-in: cinematic composition with a clean, licensed standalone background (no UI in the art). Configured SSO and the local recovery route. No registration and no reset email. Fallback distinguishes unknown auth configuration from an unavailable server.

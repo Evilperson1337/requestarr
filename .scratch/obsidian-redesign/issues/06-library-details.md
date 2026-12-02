@@ -1,6 +1,6 @@
 # 06 Library details and availability evidence (WS B: library-details-v3)
 
-Status: accepted
+Status: needs-review
 
 ## What to build
 - Details dialog per media type with source-specific metadata and access links. Exact copy for each issue state.

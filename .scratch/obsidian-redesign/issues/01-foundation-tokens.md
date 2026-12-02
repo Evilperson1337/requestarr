@@ -1,6 +1,6 @@
 # 01 Foundation: Obsidian tokens and primitives (WS A)
 
-Status: accepted
+Status: needs-review
 Covers: foundation for all 32 areas. Authority: `reference/*`, `design/tokens.css`, D045.
 
 ## What to build

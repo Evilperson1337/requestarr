@@ -5,6 +5,7 @@ make fmt
 make test
 make vet
 scripts/check-tickets.sh
+scripts/check-tickets-test.sh
 if docker info >/dev/null 2>&1; then scripts/deploy-files-test.sh; else echo 'no Docker; skipping deployment-file check'; fi
 scripts/export-public-test.sh
 scripts/agent/requestarr-diag-test.sh

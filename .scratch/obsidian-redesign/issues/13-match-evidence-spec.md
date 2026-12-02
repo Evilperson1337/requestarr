@@ -1,6 +1,8 @@
 # Match-evidence extension (ticket 13): proposed spec
 
-Status: built. The spec was approved and implemented; the open items are in `13-operations.md`.
+Status: done
+
+The spec was approved and implemented; the open items are in `13-operations.md`.
 Source: `.scratch/obsidian-redesign/issues/13-operations.md`; reference `references/Requestarr-Obsidian/reference/matches-v4/`.
 Current API: `GET /admin/match-suggestions`, `POST .../{id}/accept`, `POST .../{id}/dismiss` (`api/openapi.yaml`).
 
