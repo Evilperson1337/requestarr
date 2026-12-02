@@ -28,6 +28,7 @@ func TestMatchEvidenceAndConflictGateOnAccept(t *testing.T) {
 	snap := inventory.Snapshot{SourceID: d.ID, Complete: true, ObservedAt: time.Now().UTC().Truncate(time.Microsecond), Items: []inventory.Item{{
 		SourceID: d.ID, SourceItemID: "conflict-item", MediaType: domain.MediaMovie, Title: title, Year: 2016,
 		ExternalIDs: map[string]string{"tmdb": "999"}, ExternalURL: "https://plex.example/web#!/conflict", LastSeenAt: time.Now().UTC(),
+		Details: domain.LibraryDetails{Synopsis: "Aliens land, and a linguist is asked to talk to them."},
 	}}}
 	persistAs(t, ctx, s, d, snap)
 	id := suggestionFor(t, ctx, s, catalogID).ID
@@ -38,6 +39,24 @@ func TestMatchEvidenceAndConflictGateOnAccept(t *testing.T) {
 	}
 	if !domain.StrongIDConflict(evidence.Fields()) || evidence.LibraryExternalURL != "https://plex.example/web#!/conflict" || len(evidence.Requests) != 1 {
 		t.Fatalf("evidence = %+v, fields = %+v", evidence, evidence.Fields())
+	}
+	if evidence.LibrarySynopsis != "Aliens land, and a linguist is asked to talk to them." {
+		t.Fatalf("library synopsis = %q", evidence.LibrarySynopsis)
+	}
+	// The catalog synopsis is read from where each provider stores it: TMDB under movie or tv, IGDB as summary.
+	for metadata, want := range map[string]string{
+		`{"movie":{"overview":"A linguist is recruited."}}`: "A linguist is recruited.",
+		`{"tv":{"overview":"A crew drifts."}}`:              "A crew drifts.",
+		`{"summary":"Explore a solar system."}`:             "Explore a solar system.",
+		`{}`:                                                "",
+	} {
+		if _, err := s.pool.Exec(ctx, `UPDATE catalog_items SET metadata=$2::jsonb WHERE id=$1`, catalogID, metadata); err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.MatchEvidence(ctx, id)
+		if err != nil || got.CatalogSynopsis != want {
+			t.Fatalf("metadata %s: catalog synopsis = %q (err %v), want %q", metadata, got.CatalogSynopsis, err, want)
+		}
 	}
 
 	if err := s.ReviewMatchSuggestionWith(ctx, id, userID, "accept", ""); !errors.Is(err, domain.ErrStrongIDConflict) {

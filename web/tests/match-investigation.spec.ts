@@ -154,27 +154,49 @@ test('the synopsis comparison shows each stored description, or Not stored', asy
     await expect(section.getByText('Not stored')).toBeVisible()
 })
 
+// What the review reported as clipping at phone width: a status that cannot be brought into view, or
+// whose words are cut. The check runs on the real page and on injected defects (below).
+async function statusesInFull(page: Page) {
+    const table = page.getByRole('region', { name: 'Field comparison' })
+    await expect(table).toBeVisible()
+    return table.evaluate(wrap => {
+        const problems: string[] = []
+        const overflowX = getComputedStyle(wrap).overflowX
+        if (wrap.scrollWidth > wrap.clientWidth + 1 && overflowX !== 'auto' && overflowX !== 'scroll') problems.push(`the table is wider than its frame and cannot scroll (overflow-x: ${overflowX})`)
+        const statuses = [...wrap.querySelectorAll<HTMLElement>('.matchStatus')]
+        if (statuses.length === 0) problems.push('no statuses')
+        for (const status of statuses) {
+            // Bring it into the frame's view the way a person would, by scrolling the frame sideways.
+            wrap.scrollLeft = 0
+            const frame = wrap.getBoundingClientRect()
+            const box = status.getBoundingClientRect()
+            wrap.scrollLeft = box.right - frame.right + 1
+            const seen = status.getBoundingClientRect(), view = wrap.getBoundingClientRect()
+            if (seen.left < view.left - 1 || seen.right > view.right + 1) problems.push(`"${status.textContent}" cannot be brought fully into view`)
+            if (status.scrollWidth > status.clientWidth + 1 && getComputedStyle(status).overflow !== 'visible') problems.push(`"${status.textContent}" is cut`)
+        }
+        wrap.scrollLeft = 0
+        return problems
+    })
+}
+
 test.describe('at phone width', () => {
     test.use({ viewport: { width: 390, height: 844 } })
-    test('the comparison table shows every status in full, scrolling sideways if it must', async ({ page }) => {
+    test('every status in the comparison table can be read in full, scrolling the table sideways if it must', async ({ page }) => {
         await open(page, { tmdbLibrary: '329865', conflict: false })
         await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-        const table = page.getByRole('region', { name: 'Field comparison' })
-        await expect(table).toBeVisible()
-        const statuses = table.locator('.matchStatus')
-        const count = await statuses.count()
-        expect(count).toBeGreaterThan(0)
-        for (let i = 0; i < count; i++) {
-            const cell = statuses.nth(i).locator('xpath=..')
-            // A status is clipped when its text is wider than its cell and the cell hides the overflow.
-            const clipped = await cell.evaluate(el => {
-                const td = el.closest('td')!
-                const text = el.getBoundingClientRect()
-                const cellBox = td.getBoundingClientRect()
-                return { overflowHidden: getComputedStyle(td).overflow !== 'visible', escapes: text.right > cellBox.right + 1, noWrap: getComputedStyle(td).whiteSpace === 'nowrap' && text.width > cellBox.width }
-            })
-            expect(clipped.overflowHidden, `status ${i} cell hides overflow`).toBe(false)
-            expect(clipped.escapes, `status ${i} escapes its cell`).toBe(false)
-        }
+        expect(await statusesInFull(page)).toEqual([])
     })
+    // The check above has to be able to fail: each injected defect is one the review could have meant.
+    for (const [name, css] of [
+        ['a frame that hides the overflow', '.matchPane .table-wrap { overflow: hidden !important } .matchPane .table-wrap table { min-width: 900px }'],
+        ['a status cut to a fixed width', '.matchStatus { display: inline-block; width: 12px; overflow: hidden; white-space: nowrap }'],
+    ] as const) {
+        test(`the check reports ${name}`, async ({ page }) => {
+            await open(page, { tmdbLibrary: '329865', conflict: false })
+            await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+            await page.addStyleTag({ content: css })
+            expect(await statusesInFull(page)).not.toEqual([])
+        })
+    }
 })

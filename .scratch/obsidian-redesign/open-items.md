@@ -22,12 +22,13 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 5. **Library search and sort across all media:** done. The browse API takes type=all, which searches every
    browsable type. It also takes sort=added (default), title (A to Z) or year (newest release first). Each
    order is keyset-paginated, and a cursor is refused under a different order. The Filters panel has the Sort
-   control. Shelves keep their own date order, since they are not sorted by the person.
+   control on a media type's grid and on a search; the shelves keep date order and do not offer it. A title
+   cursor carries the item's id, not the title, so it fits the API's cursor limit for any title length.
 6. **Shelf totals** are exact now. Shelves keep date order; per-shelf sort is not planned (decided 2026-12-01). The full listing has the Sort control.
 7. **Requests partial-season progress:** decided (D047). V1 shows whole-title status only. Per-season progress is a V2 data change.
 8. **Automatic approval in the account dialog:** done. The session reports the person's automatic types
    (the policy plus their role and personal grants), and the dialog lists them.
-9. **Matches synopsis comparison:** done. The catalog synopsis is read from the stored metadata (TMDB overview, IGDB summary) and the library synopsis from the source's details. Titles stored before this change show Not stored until they are next resolved.
+9. **Matches synopsis comparison:** done for movies, TV and games. The catalog synopsis is read from the stored metadata (TMDB overview under movie or tv, IGDB summary); albums, songs and audiobooks show Not stored, because MusicBrainz and the Audible resolver store no description. The library synopsis comes from each source's details (Jellyfin, Plex, RomM, Audiobookshelf; Navidrome gives none).
 10. **Settings page status summary:** done, and the breadcrumb is in. Each integration page says how many of its
     services are set up, and how many syncs are failing.
 
@@ -43,19 +44,21 @@ under "Corrections to the author's review". Where the two disagree, this file sa
     Configure per role, and individual user approval with Edit and Remove per person and an Add user
     control. The policy's legend now sits above its rows, not on the card's edge. The reference's empty
     divider above the heading is left out on purpose (decided 2026-12-01).
-15. **Settings: matches.** Checked at 390px: every status sits inside its cell, and the table scrolls sideways if it must.
+15. **Settings: matches.** Checked at 390px: every status can be scrolled fully into the table's frame and none is cut. The check was seen to fail on two injected defects (a frame that hides overflow, a status cut to a fixed width).
 16. **Issues:** done. Dates read "Dec 1, 2026", the problem cell shows "Whole item" where there is no part,
     and each row has a chevron.
 17. **Account menu:** done. Items have icons, Library preferences matches its siblings, and a divider sits
     above Sign out.
 18. **Sign-in card:** checked against `reference/signin-v3/desktop-expanded.png` on 2026-12-01. The card's text is
-    left-aligned, the rules sit beside "or", and the disclosure has its border, as the reference shows. The
-    band at the bottom of the screen is the flat canvas; the reference's band holds the prototype's footer
-    ("Interactive prototype", a scenario picker), which is not shipped. No change.
+    left-aligned, the rules sit beside "or", and the disclosure has its border, as the reference shows. At the
+    bottom of the screen the artwork stops short of the edge (`.authArt` insets it 7% from the top and 5% from
+    the bottom) over the base tint, as it does in the reference; the reference's footer bar ("Interactive
+    prototype", a scenario picker) is prototype chrome and is not shipped. No change.
 19. **Grants table on phones:** moot. The grants are cards now, not a matrix, so there is no table to clip.
 20. **Dialogs other than the account dialog:** checked at 390px. The movie preview, game preview, library item
     and change-role dialogs each keep their close control reachable, and it is the element at its own centre.
-    Not covered: the basic request dialog for other media types, which is reached only from a few search results.
+    Not covered: `BasicRequestModal` in `RequestModal.tsx`, a fallback for a media type outside movie, TV, game,
+    album, song and audiobook. No current type reaches it.
 
 ## Corrections to the author's review
 
@@ -71,7 +74,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 21. **Ticket 15 review gaps:** run as automated checks in `web/tests/review-gaps.spec.ts` and `qa-sweep.spec.ts`.
     Covered now: an administrator's main routes pass axe with no overflow; a 768x1024 tablet joins the sweep;
-    a keyboard walk through the Library reaches each control in order, and each stop shows a focus ring; the
+    a keyboard walk through the Library meets the navigation, media tabs, search, Filters and Display in reading
+    order, and each stop's outline or shadow changes when it takes focus (seen to fail when one ring is removed); the
     Notifications and Matches empty states say so in words. Still not covered: real artwork (the checks use
     placeholders), a screen-reader pass (axe only, no assistive technology), and the full keyboard path
     through every dialog's inner controls.
