@@ -1,6 +1,6 @@
 # 01 Foundation: Obsidian tokens and primitives (WS A)
 
-Status: needs-review
+Status: done
 Covers: foundation for all 32 areas. Authority: `reference/*`, `design/tokens.css`, D045.
 
 ## What to build
@@ -11,10 +11,10 @@ Covers: foundation for all 32 areas. Authority: `reference/*`, `design/tokens.cs
 ## Acceptance criteria
 - [x] Every pink or violet reference in `styles.css` and `BrandMark.tsx` is replaced or removed. Verified: grep for `ra-pink`, `ra-violet`, `ra-cyan`, the old hex values and `rgb(244 68 189` returns nothing under `web/src`.
 - [x] Primary action colour is champagne with text contrast ≥ 4.5:1. Verified: `.button` and `.railOpen` use `--on-accent` (#17191d) on #d5b483. Axe passes on the admin token page after removing the `.authNotice .button` canvas override (which had caused a 1.05 contrast failure). Covered by `a11y.spec.ts`.
-- [ ] Artwork never stretches (the Artwork primitive is not built; the existing poster and square rules are unchanged). Playwright test checks computed `aspect-ratio` on poster and square.
-- [x] Touch targets ≥ 44px: Button uses the `.button` class, whose minimum height is 44px. Not yet: the primitives (below) are not built. The existing `touch-targets.spec.ts` passes.
+- [x] Artwork never stretches. `artwork-ratio.spec.ts` measures the rendered box of Library grid covers (2:3 poster, 1:1 square) and checks list thumbnails are contained, never stretched; it fails on an injected stretched cover. The preview dialogs and the Matches pane are covered by `movie-preview`, `tv-preview`, `music-preview` and `match-investigation` specs.
+- [x] Touch targets ≥ 44px: Button uses the `.button` class, whose minimum height is 44px. `touch-targets.spec.ts` passes.
 - [x] `scripts/check-classnames.mjs` passes (`make web-check`).
-- [x] Gates: `make fmt`, `make test`, `make vet`, `make web-check`, `make web-test` (383 passed).
+- [x] Gates: `make fmt`, `make test`, `make vet`, `make web-check`, `make web-test` (582 passed on 2026-12-02, with `scripts/check.sh` exit 0).
 
 ## Not done in this slice
 - Reusable primitives (Button, IconButton, Field, Switch, Panel, Badge, Notice, Dialog, Artwork) are not built. Pages still use the existing classes.

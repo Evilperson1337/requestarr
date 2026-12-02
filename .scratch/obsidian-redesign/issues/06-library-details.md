@@ -21,4 +21,4 @@ Status: needs-review
 
 ## Comments
 - 2026-11-30: Built the details states. `metadataCoverage` in `LibraryItemDialog.tsx` counts only the details each media type can give: none is unknown, some is partial, all is complete. The dialog says which, and says when the library gives no link, instead of showing an empty field. No link is simulated.
-- Not done: multi-source grouping (see the criterion above), and the availability invariant (a temporary library failure keeps prior availability) is enforced by the existing query, which is not changed here and has no new test.
+- Not done: multi-source grouping (see the criterion above); a decision for the owner is open (open item 24). The availability invariant (a failed or partial sync keeps prior availability) is covered by `TestFailedOrPartialSourceSyncNeverRemovesAnything` and `TestAvailabilityOutlivesASourceThatDropsTheItem`.

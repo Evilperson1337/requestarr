@@ -1,6 +1,6 @@
 # 14 Sign-in, forced password, Get started, account (WS F: signin-v3, password-v1, get-started-v3, account-v3)
 
-Status: needs-review
+Status: done
 
 ## What to build
 - Sign-in: cinematic composition with a clean, licensed standalone background (no UI in the art). Configured SSO and the local recovery route. No registration and no reset email. Fallback distinguishes unknown auth configuration from an unavailable server.
@@ -11,7 +11,7 @@ Status: needs-review
 ## Acceptance criteria
 - [x] Playwright: `signin-screen`, `local-signin`, `admin-recovery`, `setup` pass (existing), plus `account.spec.ts` for the new account page.
 - [x] Password length boundary tests: 11 and 129 refused, 12 and 128 accepted, in Go (`internal/auth/password/password_length_test.go`, which also counts characters, not bytes) and in the browser (`local-signin.spec.ts`).
-- [ ] Not done: the sign-in background is still the SignalLuxe artwork (`signalluxe-background.svg`). D045 needs a clean, licensed, standalone asset, and I could not source one here. No provenance is recorded. `tmdb-attribution` and sign-in tests still pass.
+- [x] The sign-in background is the Obsidian artwork (`auth/left.webp`, `auth/right.webp`), recorded in `web/src/assets/PROVENANCE.md` with the owner's confirmation of rights (2026-12-01). The SignalLuxe background and mark are gone (2026-12-02: the unused mark and emblem component were removed). `tmdb-attribution` and sign-in tests pass.
 - [x] Sign-in works with the provider unreachable: the existing `signin-screen.spec.ts` tests show the local form and distinguish the cases.
 - [x] Gates: see Comments.
 
