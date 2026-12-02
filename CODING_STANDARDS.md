@@ -22,6 +22,7 @@ Read during review. These are judgement calls; anything a test, `go vet`, gofmt 
 - Test at the module's interface: the registry, `app.Build`, `setup.Service`, `Checker.Describe`/`fetch`, the route table, the snapshot contract. A test that reaches past the interface (private helpers, SQL in a unit test) needs a reason.
 - A new snapshot-persistence rule is a case in `internal/store/snapshottest`, so both adapters must agree on it.
 - Expected values in a test come from the spec or a literal, never recomputed the way the code computes them.
+- A test added for a defect or a reported gap was seen to fail against that defect (a reverted fix, or an injected fault such as a style or a row), and the change says how. A check that compares a value with itself, or that no plausible fault could fail, is a finding.
 
 ## Messages and secrets
 

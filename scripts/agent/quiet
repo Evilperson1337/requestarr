@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs a check and keeps its exit code. On success it prints the last lines (the summary); on
+# failure it prints the whole output, so nothing a failure says is cut. Usage:
+#   scripts/agent/quiet make test-integration
+#   QUIET_LINES=5 scripts/agent/quiet npx --prefix web playwright test tests/x.spec.ts
+set -uo pipefail
+[[ $# -gt 0 ]] || { echo 'usage: scripts/agent/quiet <command> [args...]' >&2; exit 2; }
+out="$("$@" 2>&1)"
+code=$?
+if [[ $code -eq 0 ]]; then
+	tail -n "${QUIET_LINES:-3}" <<<"$out"
+	echo "quiet: ok ($*)"
+else
+	printf '%s\n' "$out"
+	echo "quiet: FAILED with exit $code ($*)" >&2
+fi
+exit $code
