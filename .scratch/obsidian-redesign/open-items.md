@@ -64,10 +64,10 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 23. **Request detail view** (`reference/request-detail-v3`): not built. A request is a row of the Requests table;
     there is no detail page that adapts per media type. Ticket 07's build list names it, and no criterion covers it.
-    Needs a decision: build it, or record it as V2.
+    Decided 2026-12-02 (D048): deferred past V1.
 24. **Library grouping across sources** (ticket 06): the Library lists one entry per source (D030). The ticket
     calls grouping the same title across sources an enhancement, to be done only on stable identity evidence.
-    Needs a decision: build it, or record it as V2. Ticket 06 stays `needs-review` until then.
+    Decided 2026-12-02 (D048): deferred past V1. Ticket 06 is done without it.
 25. **Shell differences from the references,** seen in the 2026-12-02 comparison: the page title sits below a
     separate top bar row, where the references put it on the avatar's row; Library shelf arrows are paired with
     Earlier and Later text buttons; search and Filters have no icons; the first nav item reads Request, not Home;

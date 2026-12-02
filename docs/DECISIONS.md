@@ -466,3 +466,12 @@ Accepted (2026-12-01). Resolves open item 7 of `.scratch/obsidian-redesign/open-
 - **Decision:** a Request for a series shows one status for the whole title (as it does now). The reference's partial-season progress bar is not built in V1.
 - **Why:** the library sync records whether a title is present, not which seasons or episodes are present. Per-season progress would need a schema change plus Jellyfin and Plex adapter work, which is more than the V1 scope gains.
 - **Later:** per-season availability is a V2 data change. It needs its own append-only migration, adapter fixtures checked against each upstream API, and an OpenAPI change before any UI.
+
+## D048 — The request detail view and cross-source Library grouping are deferred past V1
+
+Accepted (2026-12-02). Resolves open items 23 and 24 of `.scratch/obsidian-redesign/open-items.md`; amends the build lists of tickets 06 and 07.
+
+- **Request detail view:** a Request stays a row of the Requests table in V1, with its actions in the row. The `request-detail-v3` page that adapts per media type is not built.
+- **Library grouping across Sources:** the Library keeps one entry per Source (D030). The same title in two Sources is two entries. Grouping on stable identity evidence is not built.
+- **Why:** neither is needed for the V1 flows (request, subscribe, see availability, report an Issue). Grouping would also change what an Issue attaches to, since an Issue belongs to one Source's Library item (D030), so it needs its own design rather than a UI-only change.
+- **Later:** each needs its own ticket. Grouping must decide where Issues, Items and per-copy actions live before any code; the detail view needs the per-media-type content defined first.
