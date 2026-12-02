@@ -79,7 +79,7 @@ func (f fakeLibrary) Browse(_ context.Context, q domain.LibraryQuery) (domain.Li
 		return domain.LibraryPage{}, ErrBadLibraryCursor
 	}
 	next := "next"
-	return domain.LibraryPage{Items: []domain.LibraryItem{{ID: "i1", Title: string(q.Type) + "|" + q.Search + "|" + q.Source, MediaType: q.Type}}, NextCursor: &next}, nil
+	return domain.LibraryPage{Items: []domain.LibraryItem{{ID: "i1", Title: string(q.Type) + "|" + q.Search + "|" + q.Source + "|" + string(q.Sort), MediaType: q.Type}}, NextCursor: &next}, nil
 }
 func (f fakeLibrary) Item(_ context.Context, id string) (domain.LibraryItem, error) {
 	if id == "missing" {
@@ -90,7 +90,7 @@ func (f fakeLibrary) Item(_ context.Context, id string) (domain.LibraryItem, err
 
 func TestLibraryBrowseValidatesItsQueryAndPassesItThrough(t *testing.T) {
 	w := libraryRequest("viewer", "/library/items?type=movie&q=arr&source=plex&limit=10", fakeLibrary{})
-	if w.Code != 200 || !strings.Contains(w.Body.String(), `"movie|arr|plex"`) || !strings.Contains(w.Body.String(), `"nextCursor":"next"`) {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"movie|arr|plex|"`) || !strings.Contains(w.Body.String(), `"nextCursor":"next"`) {
 		t.Fatalf("%d %s", w.Code, w.Body.String())
 	}
 	for name, path := range map[string]string{
@@ -100,9 +100,16 @@ func TestLibraryBrowseValidatesItsQueryAndPassesItThrough(t *testing.T) {
 		"limit too big":   "/library/items?type=movie&limit=101",
 		"limit not a num": "/library/items?type=movie&limit=x",
 		"huge search":     "/library/items?type=movie&q=" + strings.Repeat("a", 101),
+		"unknown sort":    "/library/items?type=movie&sort=popularity",
+		"huge cursor":     "/library/items?type=movie&cursor=" + strings.Repeat("a", domain.MaxCursorLength+1),
 	} {
 		if w := libraryRequest("viewer", path, fakeLibrary{}); w.Code != 400 {
 			t.Errorf("%s: %d", name, w.Code)
+		}
+	}
+	for _, sort := range []string{"added", "title", "year"} {
+		if w := libraryRequest("viewer", "/library/items?type=all&sort="+sort, fakeLibrary{}); w.Code != 200 || !strings.Contains(w.Body.String(), `"all|||`+sort+`"`) {
+			t.Errorf("sort %s: %d %s", sort, w.Code, w.Body.String())
 		}
 	}
 	if w := libraryRequest("viewer", "/library/items?type=movie&cursor=bad", fakeLibrary{}); w.Code != 400 || !strings.Contains(w.Body.String(), "invalid_cursor") {

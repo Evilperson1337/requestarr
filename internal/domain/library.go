@@ -138,6 +138,9 @@ type LibraryQuery struct {
 	After string
 }
 
+// MaxCursorLength is the longest cursor the API accepts. Every cursor a store hands out must fit it.
+const MaxCursorLength = 200
+
 // LibrarySort is the order of a Library listing. Each order is keyset-paginated, and a cursor
 // is only valid for the order that produced it.
 type LibrarySort string

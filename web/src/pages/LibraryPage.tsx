@@ -191,8 +191,11 @@ export function LibraryPage({ session }: { session: Session }) {
         <div id="library-filter-panel" className="libraryFilterPanel" hidden={!filtersOpen}>
             <label className="sr-only" htmlFor="library-source">Library</label>
             <select id="library-source" value={source} onChange={event => setSource(event.target.value)}>{sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-            <label className="sr-only" htmlFor="library-sort">Sort</label>
-            <select id="library-sort" value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>{sortOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+            {/* Sort orders a listing; the shelves keep date order (open item 6), so it is offered only where it applies. */}
+            {(view === 'grid' || search) && <>
+                <label className="sr-only" htmlFor="library-sort">Sort</label>
+                <select id="library-sort" value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>{sortOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+            </>}
         </div>
         <div className="displayMenuWrap" ref={displayWrap} onKeyDown={event => { if (event.key === 'Escape' && displayOpen) { event.stopPropagation(); setDisplayOpen(false) } }}>
             <button type="button" className="button secondary" aria-expanded={displayOpen} aria-controls="library-display" onClick={() => setDisplayOpen(value => !value)}>Display <span aria-hidden="true">▾</span></button>

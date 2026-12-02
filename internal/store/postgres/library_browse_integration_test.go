@@ -5,6 +5,7 @@ package postgres
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -181,7 +182,9 @@ func TestBrowseLibrarySortsPageConsistentlyIntegration(t *testing.T) {
 	fixtures := []struct {
 		title string
 		year  int
-	}{{"srt a", 2001}, {"srt b", 2010}, {"srt c", 2010}, {"srt d", 0}, {"srt |pipe", 1999}}
+	}{{"srt a", 2001}, {"srt b", 2010}, {"srt c", 2010}, {"srt d", 0}, {"srt |pipe", 1999},
+		// Library titles are unbounded; a cursor must still fit the API's limit after them.
+		{"srt e " + strings.Repeat("long ", 120), 2005}, {"srt f " + strings.Repeat("é", 1500), 2006}}
 	var items []inventory.Item
 	for i, f := range fixtures {
 		items = append(items, inventory.Item{SourceID: d.ID, SourceItemID: fmt.Sprintf("s%d", i), MediaType: domain.MediaGame, Title: f.title + " " + tag, Year: f.year, AddedAt: base.Add(time.Duration(i) * time.Hour)})
@@ -207,6 +210,9 @@ func TestBrowseLibrarySortsPageConsistentlyIntegration(t *testing.T) {
 			if page.NextCursor == nil {
 				break
 			}
+			if len(*page.NextCursor) > domain.MaxCursorLength {
+				t.Fatalf("%s: cursor is %d characters, the API accepts %d", sort, len(*page.NextCursor), domain.MaxCursorLength)
+			}
 			q.After = *page.NextCursor
 		}
 		if len(paged) != len(whole.Items) {
@@ -230,6 +236,13 @@ func TestBrowseLibrarySortsPageConsistentlyIntegration(t *testing.T) {
 	}
 	if _, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: domain.LibrarySortYear, After: *first.NextCursor}); !errors.Is(err, ErrBadLibraryCursor) {
 		t.Fatalf("a title cursor under the year sort err = %v, want ErrBadLibraryCursor", err)
+	}
+	// A title cursor whose item has gone since the page was listed is refused, not read as the end of the list.
+	if _, err := s.pool.Exec(ctx, `DELETE FROM inventory_items WHERE id=$1::uuid`, first.Items[len(first.Items)-1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "srt", Sort: domain.LibrarySortTitle, After: *first.NextCursor}); !errors.Is(err, ErrBadLibraryCursor) {
+		t.Fatalf("a cursor for a removed item err = %v, want ErrBadLibraryCursor", err)
 	}
 	if _, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Sort: "popularity"}); err == nil {
 		t.Fatal("an unknown sort must be refused")

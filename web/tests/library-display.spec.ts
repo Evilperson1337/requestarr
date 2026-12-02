@@ -93,9 +93,11 @@ test('the sort choice asks the library for that order, and the default is left o
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
     })
     await page.goto('/library')
+    // The shelves keep date order, so the Sort control is not offered there.
+    await page.getByRole('button', { name: 'Filters' }).click()
+    await expect(page.getByLabel('Sort')).toHaveCount(0)
     await page.getByRole('button', { name: 'View all Movies ›' }).click()
     await expect(page.getByRole('list', { name: 'Movies' })).toBeVisible()
-    await page.getByRole('button', { name: 'Filters' }).click()
     await page.getByLabel('Sort').selectOption('title')
     await expect.poll(() => sorts.at(-1)).toBe('title')
     await page.getByLabel('Sort').selectOption('added')

@@ -82,24 +82,25 @@ func isYear(s string) bool {
 }
 
 // libraryOrder is the ORDER BY and keyset condition of one listing order over the derived
-// table d (id, title, year, ..., added). The cursor's value is compared as the typed column.
+// table d (id, title, year, ..., added). The cursor's value is compared as the typed column;
+// cursorID is empty on the first page.
 func libraryOrder(sort domain.LibrarySort, args *[]any, cursorKey, cursorID string) (outer, order string) {
 	switch sort {
 	case domain.LibrarySortTitle:
 		order = "lower(d.title) ASC, d.id::uuid ASC"
-		if cursorKey != "" {
+		if cursorID != "" {
 			*args = append(*args, cursorKey, cursorID)
 			outer = fmt.Sprintf("WHERE (lower(d.title),d.id::uuid) > (lower($%d::text),$%d::uuid)", len(*args)-1, len(*args))
 		}
 	case domain.LibrarySortYear:
 		order = "d.year DESC, d.id::uuid DESC"
-		if cursorKey != "" {
+		if cursorID != "" {
 			*args = append(*args, cursorKey, cursorID)
 			outer = fmt.Sprintf("WHERE (d.year,d.id::uuid) < ($%d::int,$%d::uuid)", len(*args)-1, len(*args))
 		}
 	default:
 		order = "d.added DESC, d.id::uuid DESC"
-		if cursorKey != "" {
+		if cursorID != "" {
 			*args = append(*args, cursorKey, cursorID)
 			outer = fmt.Sprintf("WHERE (d.added,d.id::uuid) < ($%d::timestamptz,$%d::uuid)", len(*args)-1, len(*args))
 		}
@@ -188,6 +189,17 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 			return domain.LibraryPage{}, ErrBadLibraryCursor
 		}
 		cursorKey, cursorID = key, id
+		// A title cursor names only its last item: titles are unbounded, so the title itself is read
+		// back here. A row that has gone since the page was listed is a cursor that no longer applies.
+		if sort == domain.LibrarySortTitle {
+			err := s.pool.QueryRow(ctx, `SELECT title FROM inventory_items WHERE id=$1::uuid`, id).Scan(&cursorKey)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return domain.LibraryPage{}, ErrBadLibraryCursor
+			}
+			if err != nil {
+				return domain.LibraryPage{}, fmt.Errorf("read library cursor: %w", err)
+			}
+		}
 	}
 	outer, order := libraryOrder(sort, &args, cursorKey, cursorID)
 	args = append(args, limit+1)
@@ -220,7 +232,7 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 		var key string
 		switch sort {
 		case domain.LibrarySortTitle:
-			key = last.Title
+			key = "" // read back from the row; see above
 		case domain.LibrarySortYear:
 			key = strconv.Itoa(last.Year)
 		default:

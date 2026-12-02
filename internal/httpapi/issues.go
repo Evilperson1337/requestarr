@@ -147,7 +147,7 @@ func registerIssueRoutes(rt *routeTable, svc IssueService) {
 			apierror.Write(w, r, 400, "invalid_query", "unknown kind")
 			return
 		}
-		if len(query.After) > 200 {
+		if len(query.After) > domain.MaxCursorLength {
 			apierror.Write(w, r, 400, "invalid_cursor", "the cursor is not valid")
 			return
 		}

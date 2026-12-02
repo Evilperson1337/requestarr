@@ -41,7 +41,7 @@ func registerLibraryRoutes(rt *routeTable, library LibraryReader) {
 			apierror.Write(w, r, 400, "invalid_query", "type must be movie, tv, album, game, audiobook or all")
 			return
 		}
-		if _, ok := sources.Lookup(query.Source); query.Source != "" && !ok || len(query.Search) > 100 || len(query.After) > 200 {
+		if _, ok := sources.Lookup(query.Source); query.Source != "" && !ok || len(query.Search) > 100 || len(query.After) > domain.MaxCursorLength {
 			apierror.Write(w, r, 400, "invalid_query", "invalid source, search or cursor")
 			return
 		}
