@@ -2966,7 +2966,10 @@ textarea {
 /* Settings secondary rail (ticket 02): from 1100px the section list is a column beside the content, so a laptop keeps the content wide enough. Narrower screens keep the horizontal list above. */
 @media (min-width: 1100px) {
     .settingsPage { display: grid; grid-template-columns: var(--ra-sidebar-width) minmax(0, 1fr); column-gap: 32px; align-items: start; }
-    .settingsPage > h1 { grid-column: 1 / -1; }
+    /* Row 1 holds the page title over the rail and the breadcrumb over the content (settings-v4); the rail and the
+       content start in row 2. An item without an explicit row would be placed after the rail's 200-row span. */
+    .settingsPage > h1 { grid-column: 1; grid-row: 1; }
+    .settingsPage > .settingsCrumb { grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
     .settingsPage > .settingsTabs { grid-column: 1; grid-row: 2 / span 200; flex-direction: column; flex-wrap: nowrap; position: sticky; top: 16px; margin: 0; }
     .settingsPage > .settingsTabs > .settingsGroup { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
     .settingsPage > :not(h1):not(.settingsTabs) { grid-column: 2; min-width: 0; }
@@ -3322,3 +3325,8 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .requestFilters[hidden] { display: none; }
 .libraryFilterPanel { display: flex; flex-wrap: wrap; gap: 8px; }
 .libraryFilterPanel[hidden] { display: none; }
+
+/* The skip link is off screen until it takes focus, then sits above everything at the top left. */
+.skipLink { position: absolute; left: 8px; top: -64px; z-index: 100; padding: 12px 16px; min-height: 44px; border-radius: 8px; background: var(--accent); color: #17191d; font-weight: 600; text-decoration: none; }
+.skipLink:focus { top: 8px; }
+main:focus { outline: none; }

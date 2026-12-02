@@ -119,3 +119,45 @@ function routeAnswer(url: string) {
     if (path === '/auth/me') return { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' }
     return { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 }
 }
+
+// Ticket 02: which sections each role is offered. The expectations are written out per role, from the
+// roles' documented powers (docs/UI_UX.md, internal/domain/role.go), not derived from the app's own rule.
+const sections = ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'] as const
+const offered: Record<string, readonly string[]> = {
+    viewer: ['Request', 'Library', 'Requests', 'Issues', 'Notifications'],
+    requester: ['Request', 'Library', 'Requests', 'Issues', 'Notifications'],
+    admin: ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
+    superuser: ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
+}
+for (const [role, want] of Object.entries(offered)) {
+    test(`a ${role} is offered exactly the sections the role allows`, async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await openSignedIn(page, role)
+        await page.goto('/library')
+        const nav = page.getByRole('navigation', { name: 'Main navigation' })
+        await expect(nav).toBeVisible()
+        for (const section of sections) {
+            await expect(nav.getByRole('link', { name: section, exact: true }), `${role}: ${section}`).toHaveCount(want.includes(section) ? 1 : 0)
+        }
+        // Get started is for a superuser while the checklist has work left, and for no one else.
+        await expect(nav.getByRole('link', { name: 'Get started' })).toHaveCount(0)
+    })
+}
+
+test('the skip link is the first stop, is hidden until focused, and moves focus to the page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await openSignedIn(page, 'requester')
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
+    const skip = page.getByRole('link', { name: 'Skip to main content' })
+    expect((await skip.boundingBox())!.y).toBeLessThan(0)
+    // A fresh page: nothing has been clicked, so the first Tab goes to the first control in the document.
+    await page.keyboard.press('Tab')
+    await expect(skip).toBeFocused()
+    expect((await skip.boundingBox())!.y).toBeGreaterThanOrEqual(0)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main')).toBeFocused()
+    // The next Tab goes into the page, not back through the navigation.
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true)
+})

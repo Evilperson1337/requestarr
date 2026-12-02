@@ -123,3 +123,18 @@ test('signing out removes the previous account’s shelves and titles from the p
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toHaveCount(0)
     await expect(page.getByText('movie title 1')).toHaveCount(0)
 })
+
+
+test('a library answer without a count shows no count, never "undefined items" or "NaN items"', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv'] } })
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
+        return route.fulfill({ json: { items: [], nextCursor: null } })
+    })
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()
+    await expect(page.getByText('Nothing in Movies yet.')).toBeVisible()
+    await expect(page.locator('main')).not.toContainText(/undefined|NaN/)
+})

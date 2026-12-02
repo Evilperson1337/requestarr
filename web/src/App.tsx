@@ -18,6 +18,17 @@ import { LogsPage } from './pages/LogsPage'
 import { AccountPage } from './pages/AccountPage'
 import { AuthScreen } from './components/AuthScreen'
 
+// The skip link moves focus to the page's own <main>, so a keyboard user passes the navigation. Pages render
+// their own <main>, so it is found when the link is used. Without script the link is a plain anchor to the
+// content wrapper (id="main"), which also tells the accessibility tools that the link has a target.
+function skipToMain(event: { preventDefault: () => void }) {
+    const main = document.querySelector<HTMLElement>('main')
+    if (!main) return
+    event.preventDefault()
+    main.tabIndex = -1
+    main.focus()
+}
+
 export function App() {
     const [session, setSession] = useState<Session | null>(null)
     const [checking, setChecking] = useState(true)
@@ -70,5 +81,5 @@ export function App() {
     if (session?.mustChangePassword) return <ChangePasswordPage session={session} onChanged={() => void refresh()} onSignOut={() => void logout()} />
     // The local sign-in has its own address and is always served, whatever the identity-provider state.
     if (!session) return <SignInPage path={path} onSignedIn={() => void refresh()} error={error} />
-    return <div className="appShell"><SidebarNav session={session} page={page} counts={{ awaitingApproval, openIssues, unread }} checklistVisible={checklistVisible} /><div className="appMain"><section className="appTopBar" aria-label="Account"><AccountMenu session={session} onSignOut={() => void logout()} /></section>{error && <p role="alert" className="shell error">{error}</p>}{page === 'account' ? <AccountPage session={session} /> : page === 'get-started' ? session.capabilities.manageAccess ? <GetStartedPage session={session} onChanged={setChecklistVisible} /> : <main className="shell"><section className="card"><h1>Superuser access required</h1><p>Only a superuser can see the Get started checklist.</p></section></main> : page === 'home' ? <HomePage session={session} onCreated={() => navigate('/requests')} /> : page === 'library' ? <LibraryPage key={`${session.user.id}:${session.user.role}`} session={session} /> : page === 'issues' ? <IssuesPage session={session} onChanged={countIssues} /> : page === 'requests' ? <RequestsPage user={session.user} canManage={session.capabilities.manageRequests} csrfToken={session.csrfToken} onChanged={countAwaiting} /> : page === 'settings' && session.capabilities.manageSystem ? <SettingsPage session={session} /> : page === 'logs' && session.capabilities.manageSystem ? <LogsPage session={session} /> : <NotificationsPage session={session} onChanged={countUnread} />}<footer className="attribution"><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer"><img src={tmdbLogo} alt="The Movie Database (TMDB)" /></a><p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p></footer></div></div>
+    return <div className="appShell"><a className="skipLink" href="#main" onClick={skipToMain}>Skip to main content</a><SidebarNav session={session} page={page} counts={{ awaitingApproval, openIssues, unread }} checklistVisible={checklistVisible} /><div className="appMain" id="main"><section className="appTopBar" aria-label="Account"><AccountMenu session={session} onSignOut={() => void logout()} /></section>{error && <p role="alert" className="shell error">{error}</p>}{page === 'account' ? <AccountPage session={session} /> : page === 'get-started' ? session.capabilities.manageAccess ? <GetStartedPage session={session} onChanged={setChecklistVisible} /> : <main className="shell"><section className="card"><h1>Superuser access required</h1><p>Only a superuser can see the Get started checklist.</p></section></main> : page === 'home' ? <HomePage session={session} onCreated={() => navigate('/requests')} /> : page === 'library' ? <LibraryPage key={`${session.user.id}:${session.user.role}`} session={session} /> : page === 'issues' ? <IssuesPage session={session} onChanged={countIssues} /> : page === 'requests' ? <RequestsPage user={session.user} canManage={session.capabilities.manageRequests} csrfToken={session.csrfToken} onChanged={countAwaiting} /> : page === 'settings' && session.capabilities.manageSystem ? <SettingsPage session={session} /> : page === 'logs' && session.capabilities.manageSystem ? <LogsPage session={session} /> : <NotificationsPage session={session} onChanged={countUnread} />}<footer className="attribution"><a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer"><img src={tmdbLogo} alt="The Movie Database (TMDB)" /></a><p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p></footer></div></div>
 }

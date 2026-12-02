@@ -25,6 +25,9 @@ function LibraryCard({ item, onOpen }: { item: LibraryItem; onOpen: (item: Libra
 }
 
 // One shelf: the first page of one type, a horizontal rail with scroll arrows, and the controls to move it.
+// A page that carries no count (an older or partial answer) reads as unknown: no number is shown, never "undefined items".
+const knownTotal = (page: { total?: unknown }) => typeof page.total === 'number' && Number.isFinite(page.total) ? page.total : null
+
 function ShelfRow({ shelf, index, count, source, onTotal, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; source: string; onTotal: (shelf: Shelf, total: number) => void; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
     const [items, setItems] = useState<LibraryItem[] | null>(null)
     const [total, setTotal] = useState<number | null>(null)
@@ -38,7 +41,7 @@ function ShelfRow({ shelf, index, count, source, onTotal, onMove, onViewAll, onO
         const query = new URLSearchParams({ type: shelf, limit: '24' })
         if (source) query.set('source', source)
         api<Page>(`/library/items?${query}`, { cache: 'no-store', signal: controller.signal })
-            .then(page => { if (!controller.signal.aborted) { setItems(page.items); setTotal(page.total); onTotal(shelf, page.total) } })
+            .then(page => { if (!controller.signal.aborted) { setItems(page.items); const known = knownTotal(page); setTotal(known); if (known !== null) onTotal(shelf, known) } })
             .catch(() => { if (!controller.signal.aborted) setFailed(true) })
         return () => controller.abort()
     }, [shelf, attempt, source])
@@ -164,7 +167,7 @@ export function LibraryPage({ session }: { session: Session }) {
         try {
             const page = await api<Page>(`/library/items?${params}`, { cache: 'no-store' })
             if (mine !== generation.current) return
-            setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor); setTotal(page.total)
+            setItems(current => cursor ? [...current, ...page.items] : page.items); setNext(page.nextCursor); setTotal(knownTotal(page))
         } catch (e) { if (mine === generation.current) setError(e instanceof Error ? e.message : 'The library could not be loaded.') }
         finally { if (mine === generation.current) setLoading(false) }
     }, [type, search, source, sort, view])

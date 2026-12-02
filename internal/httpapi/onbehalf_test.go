@@ -115,3 +115,22 @@ func TestCreateRequestOnBehalfSubscribesThePersonToAnExistingRequest(t *testing.
 		t.Fatalf("status=%d subs=%#v body=%s", code, b.subs, body)
 	}
 }
+
+// Ticket 04: every dialog submits to the one create-request endpoint, and a second request for an item that
+// already has one joins it (200, the original request, nothing new created) rather than making a second.
+func TestSecondRequestForTheSameItemJoinsTheExistingOne(t *testing.T) {
+	payload := `{"catalogId":"` + behalfCatalog + `","platforms":{"any":true}}`
+
+	first := &behalfBackend{}
+	rec := approvalCall(t, &approvalBackend{Repository: first}, "requester", http.MethodPost, "/requests", payload)
+	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), `"Created":true`) || len(first.created) != 1 {
+		t.Fatalf("first request: status=%d created=%d body=%s, want 201, created, one request", rec.Code, len(first.created), rec.Body.String())
+	}
+
+	joined := &behalfBackend{existing: domain.Request{ID: "existing-request", CatalogItemID: behalfCatalog, RequestedBy: behalfPerson, Status: domain.RequestRequested}}
+	rec = approvalCall(t, &approvalBackend{Repository: joined}, "requester", http.MethodPost, "/requests", payload)
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"Created":false`) || !strings.Contains(body, "existing-request") || len(joined.created) != 0 {
+		t.Fatalf("second request: status=%d created=%d body=%s, want 200, not created, the existing request", rec.Code, len(joined.created), body)
+	}
+}
