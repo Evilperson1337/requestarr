@@ -136,7 +136,11 @@ func registerIssueRoutes(rt *routeTable, svc IssueService) {
 	})
 	rt.handle("GET /issues", accessSession, func(w http.ResponseWriter, r *http.Request, user auth.User) {
 		q := r.URL.Query()
-		query := domain.IssueQuery{Status: domain.IssueStatus(q.Get("status")), Kind: domain.IssueKind(q.Get("kind")), MediaType: domain.MediaType(q.Get("mediaType")), After: q.Get("cursor")}
+		query := domain.IssueQuery{LibraryItemID: q.Get("libraryItemId"), Status: domain.IssueStatus(q.Get("status")), Kind: domain.IssueKind(q.Get("kind")), MediaType: domain.MediaType(q.Get("mediaType")), After: q.Get("cursor")}
+		if query.LibraryItemID != "" && !validUUID(query.LibraryItemID) {
+			apierror.Write(w, r, 400, "invalid_query", "invalid library item ID")
+			return
+		}
 		switch query.Status {
 		case "", domain.IssueOpen, domain.IssueInProgress, domain.IssueResolved, domain.IssueClosed:
 		default:

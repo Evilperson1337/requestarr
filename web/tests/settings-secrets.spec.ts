@@ -6,6 +6,27 @@ const secretList = [
     ['navidrome_password', 'Navidrome password'], ['jellyfin_api_key', 'Jellyfin API key'], ['plex_token', 'Plex token'], ['romm_token', 'RomM token'],
 ]
 
+test('stored credentials shows sources and filters entries needing attention', async ({ page }) => {
+    await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: [
+            { name: 'plex_token', label: 'Plex token', envVar: 'PLEX_TOKEN', configured: true, source: 'stored', unreadable: false, pendingRestart: false },
+            { name: 'jellyfin_api_key', label: 'Jellyfin API key', envVar: 'JELLYFIN_KEY', configured: true, source: 'stored secret unreadable', unreadable: true, pendingRestart: false },
+        ] } })
+        if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
+        return route.fulfill({ json: { items: [], nextCursor: null, connections: [], users: [], sources: [] } })
+    })
+    await page.goto('/settings?tab=credentials')
+    const table = page.getByRole('region', { name: 'Integration Credentials' })
+    await expect(table).toContainText('Plex token')
+    await expect(table).toContainText('Unreadable')
+    await page.getByRole('button', { name: 'Needs Attention (1)' }).click()
+    await expect(table).toContainText('Jellyfin API key')
+    await expect(table).not.toContainText('Plex token')
+    await expect(table.getByRole('link', { name: 'View Settings' })).toHaveAttribute('href', '/settings?tab=libraries#group-libraries')
+})
+
 test('Settings exposes a field for every stored secret', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
@@ -18,7 +39,7 @@ test('Settings exposes a field for every stored secret', async ({ page }) => {
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
         return route.fulfill({ json: { configured: false, enabled: false } })
     })
-    // Every credential sits in its integration's card, behind its Set up button, on the page for that area.
+    // Every credential sits in its integration's card, behind its Set Up button, on the page for that area.
     const pages: [string, number, string[]][] = [
         ['libraries', 4, ['Jellyfin API key', 'Plex token', 'RomM token', 'Navidrome password']],
         ['metadata', 2, ['TMDb read token', 'IGDB client secret']],
@@ -26,10 +47,14 @@ test('Settings exposes a field for every stored secret', async ({ page }) => {
     ]
     for (const [area, count, labels] of pages) {
         await page.goto(`/settings?tab=${area}`)
-        const buttons = page.getByRole('button', { name: 'Set up' })
+        const buttons = page.getByRole('button', { name: 'Set Up' })
         await expect(buttons).toHaveCount(count)
-        for (let i = count - 1; i >= 0; i--) await buttons.nth(i).click()
-        for (const label of labels) await expect(page.getByLabel(label).first()).toBeVisible()
+        for (let i = 0; i < count; i++) {
+            await buttons.nth(i).click()
+            const dialog = page.getByRole('dialog')
+            await expect(dialog.getByLabel(labels[i]).first()).toBeVisible()
+            await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+        }
     }
 })
 
@@ -54,29 +79,48 @@ async function mockIgdb(page: import('@playwright/test').Page, igdb: { clientId:
     return puts
 }
 
-test('the IGDB client ID is a live field beside the IGDB secret and saves with the CSRF token', async ({ page }) => {
+test('the IGDB Client ID is a live field beside the IGDB secret and saves with the CSRF token', async ({ page }) => {
     const puts = await mockIgdb(page, { clientId: 'twitch-old', fromEnvironment: false })
     await page.goto('/settings?tab=metadata')
     const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
-    await card.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
-    const field = card.getByLabel('IGDB client ID')
+    await card.getByRole('button', { name: /Hide Settings|Set Up/ }).first().click()
+    const field = card.getByLabel('IGDB Client ID')
     await expect(field).toHaveValue('twitch-old')
     await expect(card.getByLabel('IGDB client secret')).toBeVisible()
     await field.fill('twitch-new')
-    await card.getByRole('button', { name: 'Save IGDB client ID' }).click()
+    await card.getByRole('button', { name: 'Save IGDB Client ID' }).click()
     await expect(card.getByRole('status')).toContainText('saved and applied')
     expect(puts).toEqual([{ body: { clientId: 'twitch-new' }, csrf: 'csrf' }])
 })
 
-test('an IGDB client ID set by the environment is shown read-only', async ({ page }) => {
+test('Cancel confirms before discarding unsaved metadata credentials and the IGDB Client ID', async ({ page }) => {
+    const puts = await mockIgdb(page, { clientId: 'twitch-old', fromEnvironment: false })
+    await page.goto('/settings?tab=metadata')
+    const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
+    await card.getByRole('button', { name: /^(Settings|Set Up)$/ }).click()
+    await card.getByLabel('IGDB Client ID').fill('twitch-draft')
+    await card.getByRole('button', { name: 'Cancel' }).click()
+    await expect(card.getByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeVisible()
+    await card.getByRole('button', { name: 'Keep Editing' }).click()
+    await card.getByLabel('IGDB client secret').fill('secret-draft')
+    await card.getByRole('button', { name: 'Cancel' }).click()
+    await card.getByRole('button', { name: 'Discard Changes' }).click()
+    await card.getByRole('button', { name: 'Set Up' }).click()
+    await expect(card.getByLabel('IGDB Client ID')).toHaveValue('twitch-old')
+    await expect(card.getByLabel('IGDB client secret')).toHaveValue('')
+    expect(puts).toEqual([])
+    await expect(page.getByText('secret-draft')).toHaveCount(0)
+})
+
+test('an IGDB Client ID set by the environment is shown read-only', async ({ page }) => {
     const puts = await mockIgdb(page, { clientId: 'from-env', fromEnvironment: true })
     await page.goto('/settings?tab=metadata')
     const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
-    await card.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
-    await expect(card.getByLabel('IGDB client ID')).toHaveValue('from-env')
-    await expect(card.getByLabel('IGDB client ID')).toBeDisabled()
+    await card.getByRole('button', { name: /Hide Settings|Set Up/ }).first().click()
+    await expect(card.getByLabel('IGDB Client ID')).toHaveValue('from-env')
+    await expect(card.getByLabel('IGDB Client ID')).toBeDisabled()
     await expect(card.getByText('REQUESTARR_IGDB_CLIENT_ID')).toBeVisible()
-    await expect(card.getByRole('button', { name: 'Save IGDB client ID' })).toBeDisabled()
+    await expect(card.getByRole('button', { name: 'Save IGDB Client ID' })).toBeDisabled()
     expect(puts).toEqual([])
 })
 
@@ -104,7 +148,7 @@ test('the metadata and notification secrets say saved and applied, with no resta
     await page.goto('/settings?tab=metadata')
     await expect(page.getByText('apply after a restart')).toHaveCount(0)
     const tmdb = page.getByRole('listitem').filter({ hasText: 'TMDB' }).first()
-    await tmdb.getByRole('button', { name: /Hide settings|Set up/ }).first().click()
+    await tmdb.getByRole('button', { name: /Hide Settings|Set Up/ }).first().click()
     await expect(tmdb.getByText('applies at once')).toBeVisible()
     await tmdb.getByLabel('TMDb read token').fill('a-token')
     await tmdb.getByRole('button', { name: /^Save/ }).first().click()
@@ -133,13 +177,13 @@ test('clearing a stored value asks first, and cancelling keeps the value', async
         return route.fulfill({ json: { configured: false, enabled: false } })
     })
     await page.goto('/settings?tab=metadata')
-    await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click()
+    await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set Up/ }).click()
     page.once('dialog', dialog => void dialog.dismiss())
-    await page.getByRole('button', { name: 'Clear stored value', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).first().click()
     await page.waitForTimeout(300)
     expect(cleared).toBe(false)
     page.once('dialog', dialog => { expect(dialog.message()).toContain('cannot be shown again'); void dialog.accept() })
-    await page.getByRole('button', { name: 'Clear stored value', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).first().click()
     await expect.poll(() => cleared).toBe(true)
 })
 

@@ -56,7 +56,7 @@ test('entries are grouped by day and the Unread count is exact', async ({ page }
 test('All shows everything and Unread shows only what is still unread', async ({ page }) => {
     await open(page, [entry('a', 'Arrival is available', false), entry('b', 'Dune was approved', true)])
     await page.goto('/notifications')
-    await expect(page.getByRole('button', { name: 'All notifications', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'All Notifications', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect(await titles(page)).toEqual(['Arrival is available', 'Dune was approved'])
     await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.getByRole('button', { name: /^Unread/ })).toHaveAttribute('aria-pressed', 'true')
@@ -64,14 +64,14 @@ test('All shows everything and Unread shows only what is still unread', async ({
     expect(await titles(page)).toEqual(['Arrival is available'])
 })
 
-test('Mark all read clears every unread entry, says how many, and disables itself', async ({ page }) => {
+test('Mark All Read clears every unread entry, says how many, and disables itself', async ({ page }) => {
     const state = await open(page, [entry('a', 'Arrival', false), entry('b', 'Dune', false), entry('c', 'Old', true)])
     await page.goto('/notifications')
-    const all = page.getByRole('button', { name: 'Mark all read' })
+    const all = page.getByRole('button', { name: 'Mark All Read' })
     await all.click()
     await expect(page.getByRole('status').filter({ hasText: '2 marked read.' })).toBeVisible()
     await expect(all).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Mark read' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Mark Read' })).toHaveCount(0)
     expect(state.readAll).toBe(1)
 })
 
@@ -80,7 +80,7 @@ test('in the Unread view, marking one entry read removes it from the list', asyn
     await page.goto('/notifications')
     await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.locator('.feedList li')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Mark read' }).first().click()
+    await page.getByRole('button', { name: 'Mark Read' }).first().click()
     await expect(page.locator('.feedList li')).toHaveCount(1)
     expect(await titles(page)).toEqual(['Dune'])
 })
@@ -90,7 +90,7 @@ test('an empty Unread view says there is nothing unread, not that there are no n
     await page.goto('/notifications')
     await page.getByRole('button', { name: /^Unread/ }).click()
     await expect(page.getByRole('heading', { name: 'No unread notifications.' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Mark all read' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Mark All Read' })).toBeDisabled()
 })
 
 test('only links inside the app are shown as links', async ({ page }) => {
@@ -104,7 +104,7 @@ test('only links inside the app are shown as links', async ({ page }) => {
 test('the notifications page has no accessibility violations', async ({ page }) => {
     await open(page, [entry('a', 'Arrival', false)])
     await page.goto('/notifications')
-    await expect(page.getByRole('button', { name: 'Mark all read' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Mark All Read' })).toBeEnabled()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 })
@@ -142,12 +142,12 @@ test('timestamps read as relative times for recent notices and dates for older o
 })
 
 // On phones the action sits under the text, and the text keeps its width.
-test('on a phone the Mark read action sits under the notice text, not beside it', async ({ page }) => {
+test('on a phone the Mark Read action sits under the notice text, not beside it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await open(page, [entry('a', 'Arrival is available', false)])
     await page.goto('/notifications')
     const body = await page.locator('.feedBody').boundingBox()
-    const action = await page.getByRole('button', { name: 'Mark read' }).boundingBox()
+    const action = await page.getByRole('button', { name: 'Mark Read' }).boundingBox()
     expect(body && action).toBeTruthy()
     expect(body!.width).toBeGreaterThan(200)
     expect(action!.y).toBeGreaterThanOrEqual(body!.y + body!.height - 2)

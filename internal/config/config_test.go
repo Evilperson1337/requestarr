@@ -2,6 +2,7 @@ package config
 
 import (
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -34,7 +35,7 @@ func TestFromEnvDefaults(t *testing.T) {
 		TMDBReadToken: "tmdb-token", IGDBClientID: "igdb-client", IGDBClientSecret: "igdb-secret",
 	}
 
-	if got != want {
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("FromEnv() = %#v, want %#v", got, want)
 	}
 	if err := got.Validate(); err != nil {

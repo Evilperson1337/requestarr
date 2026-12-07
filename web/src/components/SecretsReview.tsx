@@ -38,18 +38,18 @@ export function SecretsReview({ csrfToken, onRequestError }: { csrfToken: string
     const shadowed = secrets.filter(s => s.source === 'stored (shadowed by environment)')
     const unreadable = secrets.filter(s => s.unreadable)
     const pending = secrets.filter(s => s.pendingRestart)
-    return <section aria-label="Stored secrets review">
-        <h3>Stored secrets</h3>
+    return <section aria-label="Stored Secrets Review">
+        <h3>Stored Secrets</h3>
         {error && <p role="alert" className="error">{error}</p>}
         {shadowed.map(s => <div key={s.name} role="status" className="errorBox">
             <p>{s.label}: the stored value is shadowed by the environment variable <code>{s.envVar}</code> and is not used. If that variable is removed, the stored value takes effect after a restart.</p>
-            <button className="button secondary" type="button" disabled={busy} aria-label={`Clear stored ${s.label}`} onClick={() => void clear(s.name, s.label)}>Clear stored value</button>
+            <button className="button secondary" type="button" disabled={busy} aria-label={`Clear stored ${s.label}`} onClick={() => void clear(s.name, s.label)}>Clear Stored Value</button>
         </div>)}
         {unreadable.map(s => <div key={s.name} role="alert" className="errorBox"><p>{s.label}: stored secret unreadable. Enter it again or restore <code>REQUESTARR_SECRETS_KEY</code>.</p></div>)}
         {pending.length > 0 && <>
             <p>These changes apply after Requestarr restarts.</p>
-            <ul aria-label="Saved, pending restart">{pending.map(s => <li key={s.name}>{s.label}</li>)}</ul>
+            <ul aria-label="Saved, Pending Restart">{pending.map(s => <li key={s.name}>{s.label}</li>)}</ul>
         </>}
-        {overview && !shadowed.length && !unreadable.length && !pending.length && <p>{secrets.some(s => s.configured) ? 'Stored secrets are in effect.' : 'No secrets are stored.'}</p>}
+        {overview && !shadowed.length && !unreadable.length && !pending.length && <p>{secrets.some(s => s.configured) ? 'Stored Secrets are in effect.' : 'No secrets are stored.'}</p>}
     </section>
 }

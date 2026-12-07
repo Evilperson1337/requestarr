@@ -23,10 +23,13 @@ type Config struct {
 	devLogsInvalid  bool
 	// dbPartsProblem is why REQUESTARR_DB_* could not be turned into DatabaseURL.
 	// It names variables only, never values.
-	dbPartsProblem    string
-	Environment       string
-	HTTPAddr          string
-	PublicURL         string
+	dbPartsProblem string
+	Environment    string
+	HTTPAddr       string
+	PublicURL      string
+	// DevAllowedOrigins is an explicit, development-only list of extra browser
+	// origins accepted by the CSRF origin check. Origins never include paths.
+	DevAllowedOrigins []string
 	LogLevelRaw       string
 	DatabaseURL       string
 	OIDCIssuer        string
@@ -76,6 +79,7 @@ func FromEnv() Config {
 		Environment:       env("REQUESTARR_ENV", "development"),
 		HTTPAddr:          env("REQUESTARR_HTTP_ADDR", ":8080"),
 		PublicURL:         env("REQUESTARR_PUBLIC_URL", "http://localhost:8080"),
+		DevAllowedOrigins: commaSeparated(os.Getenv("REQUESTARR_DEV_ALLOWED_ORIGINS")),
 		LogLevelRaw:       env("REQUESTARR_LOG_LEVEL", "info"),
 		DatabaseURL:       env("REQUESTARR_DATABASE_URL", ""),
 		OIDCIssuer:        os.Getenv("REQUESTARR_OIDC_ISSUER"),
@@ -284,6 +288,26 @@ func (c Config) Validate() error {
 	if c.PublicURL == "" || !validPublicURL(c.PublicURL) {
 		problems = append(problems, "REQUESTARR_PUBLIC_URL must be an absolute http(s) origin without path, credentials, query, or fragment")
 	}
+	if len(c.DevAllowedOrigins) > 0 {
+		if c.Environment != "development" {
+			problems = append(problems, "REQUESTARR_DEV_ALLOWED_ORIGINS is only supported in development")
+		}
+		public, publicErr := url.Parse(c.PublicURL)
+		if publicErr == nil && public.Scheme != "http" {
+			problems = append(problems, "REQUESTARR_DEV_ALLOWED_ORIGINS requires an http REQUESTARR_PUBLIC_URL")
+		}
+		for _, origin := range c.DevAllowedOrigins {
+			if !validHTTPOrigin(origin) {
+				problems = append(problems, "each REQUESTARR_DEV_ALLOWED_ORIGINS entry must be an absolute http origin without credentials, path, query, or fragment")
+				break
+			}
+			allowed, _ := url.Parse(origin)
+			if publicErr == nil && public.Scheme == "http" && allowed.Port() != public.Port() {
+				problems = append(problems, "REQUESTARR_DEV_ALLOWED_ORIGINS entries must use the same port as REQUESTARR_PUBLIC_URL")
+				break
+			}
+		}
+	}
 	if c.Environment == "" || c.Environment == "development" {
 		// Empty Environment is retained for direct Config construction in tests;
 		// FromEnv always assigns an explicit environment.
@@ -326,6 +350,21 @@ func (c Config) Validate() error {
 func validPublicURL(raw string) bool {
 	u, err := url.Parse(raw)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.User == nil && (u.Path == "" || u.Path == "/") && u.RawQuery == "" && u.Fragment == ""
+}
+
+func validHTTPOrigin(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "http" && u.Host != "" && u.User == nil && u.Path == "" && u.RawQuery == "" && u.Fragment == ""
+}
+
+func commaSeparated(raw string) []string {
+	var values []string
+	for _, value := range strings.Split(raw, ",") {
+		if value = strings.TrimSpace(value); value != "" {
+			values = append(values, value)
+		}
+	}
+	return values
 }
 
 func (c Config) LogLevel() slog.Level {

@@ -4,6 +4,7 @@ import { api, type SearchLocal, type SearchResult } from './api'
 export type SearchState = { status: 'idle' | 'loading' | 'done' | 'error' | 'limited'; query: string; results: SearchResult[]; hasMore?: boolean; error: string }
 
 export const searchTypeLabels: Record<string, string> = { movie_tv: 'Movies & TV', album: 'Albums', song: 'Songs', game: 'Games', audiobook: 'Audiobooks' }
+const searchTypeOrder = ['movie_tv', 'album', 'song', 'game', 'audiobook']
 // Types that search as you type; the slower providers wait for Enter.
 export const typeaheadTypes = new Set(['movie_tv', 'game'])
 // Slower, rate-limited providers wait for Enter or the Search button. The hint
@@ -56,7 +57,12 @@ export function useSearchTypes(requested = '') {
     useEffect(() => {
         const controller = new AbortController()
         api<{ types: string[] }>('/search/types', { signal: controller.signal, cache: 'no-store' })
-            .then(result => { if (!controller.signal.aborted) setTypes(Array.isArray(result?.types) ? result.types.filter(type => type in searchTypeLabels) : []) })
+            .then(result => {
+                if (!controller.signal.aborted) {
+                    const available = new Set(Array.isArray(result?.types) ? result.types.filter(type => type in searchTypeLabels) : [])
+                    setTypes(searchTypeOrder.filter(type => available.has(type)))
+                }
+            })
             .catch(() => undefined)
         return () => controller.abort()
     }, [])

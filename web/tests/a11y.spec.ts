@@ -22,7 +22,7 @@ async function mockApp(page: Page) {
             '/admin/checklist': { dismissed: false, visible: true, items: [
                 { key: 'libraries', title: 'Connect a media library', required: true, done: false, detail: 'Connect Jellyfin, Plex, Navidrome, RomM or Audiobookshelf.' },
                 { key: 'metadata', title: 'Add a metadata provider', required: true, done: true },
-                { key: 'notifications', title: 'Set up notifications', required: false, done: false, detail: 'Optional. Without Apprise, people only see availability inside Requestarr.' },
+                { key: 'notifications', title: 'Set Up Notifications', required: false, done: false, detail: 'Optional. Without Apprise, people only see availability inside Requestarr.' },
                 { key: 'people', title: 'Review who can do what', required: false, done: true },
             ] },
             '/admin/settings/igdb': { clientId: 'twitch-client', fromEnvironment: false },
@@ -44,15 +44,15 @@ async function audit(page: Page) {
 }
 
 const pages: { name: string; open: (page: Page) => Promise<void> }[] = [
-    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Request Something' })).toBeVisible() } },
+    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Search Media' })).toBeVisible() } },
     { name: 'Request preview dialog', open: async page => {
         await page.goto('/'); await page.getByPlaceholder('Search or paste a link…').fill('https://www.igdb.com/games/outer-wilds')
         await page.getByRole('button', { name: 'Preview' }).click(); await expect(page.getByRole('dialog')).toBeVisible() } },
     { name: 'Requests', open: async page => { await page.goto('/requests'); await expect(page.getByRole('heading', { name: 'Arrival', exact: true })).toBeVisible() } },
     { name: 'Notifications', open: async page => { await page.goto('/notifications'); await expect(page.getByText('Arrival is available')).toBeVisible() } },
-    { name: 'Settings', open: async page => { await page.goto('/settings'); await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); await page.getByRole('button', { name: 'Set up' }).click(); await expect(page.getByLabel('Address')).toBeVisible() } },
+    { name: 'Settings', open: async page => { await page.goto('/settings'); await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); await page.getByRole('button', { name: 'Set Up' }).click(); await expect(page.getByLabel('Address')).toBeVisible() } },
     { name: 'Settings · Activity', open: async page => { await page.goto('/settings'); await page.getByRole('button', { name: 'Activity', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Recent errors' })).toBeVisible() } },
-    { name: 'Get started', open: async page => { await page.goto('/get-started'); await expect(page.getByRole('heading', { name: 'Get started', level: 1 })).toBeVisible(); await expect(page.getByRole('region', { name: 'Required' })).toBeVisible() } },
+    { name: 'Get Started', open: async page => { await page.goto('/get-started'); await expect(page.getByRole('heading', { name: 'Get Started', level: 1 })).toBeVisible(); await expect(page.getByRole('region', { name: 'Required' })).toBeVisible() } },
 ]
 
 for (const size of widths) {

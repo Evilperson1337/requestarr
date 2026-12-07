@@ -36,7 +36,7 @@ async function open(page: Page, c: (typeof cases)[number], searches: URL[] = [])
 }
 
 for (const c of cases) {
-    for (const close of ['Escape', 'Close preview']) {
+    for (const close of ['Escape', 'Close Preview']) {
         test(`closing a ${c.type} preview with ${close} returns focus to the result row`, async ({ page }) => {
             await open(page, c)
             await page.getByPlaceholder(box).fill(c.title)
@@ -53,13 +53,14 @@ for (const c of cases) {
     }
 }
 
-test('the hero text names the search types offered and the paste path', async ({ page }) => {
+test('the search panel stays focused on search and provides a labeled paste path', async ({ page }) => {
     await open(page, cases[0])
-    const hero = page.locator('.hero > p').first()
-    for (const word of ['movie or show', 'album', 'song', 'game', 'audiobook', 'paste']) await expect(hero).toContainText(word)
+    await expect(page.getByRole('heading', { name: 'Search Media' })).toBeVisible()
+    await expect(page.getByLabel('Search by name, or paste a supported link or audiobook ASIN')).toBeVisible()
+    await expect(page.locator('.providers')).toHaveCount(0)
 })
 
-test('the hero text only offers search for the types the server has', async ({ page }) => {
+test('search choices only include types the server has configured', async ({ page }) => {
     await page.route('**/api/v1/**', async route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
         if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
@@ -67,10 +68,10 @@ test('the hero text only offers search for the types the server has', async ({ p
         return route.fulfill({ json: { items: [], nextCursor: null } })
     })
     await page.goto('/')
-    const hero = page.locator('.hero > p').first()
-    await expect(hero).toContainText('game')
-    await expect(hero).not.toContainText('movie')
-    await expect(hero).not.toContainText('album')
+    const choices = page.getByRole('radiogroup', { name: 'Search For' })
+    await expect(choices).toContainText('Games')
+    await expect(choices).not.toContainText('Movies & TV')
+    await expect(choices).not.toContainText('Album')
 })
 
 test('Include singles & EPs lives in the URL: set, reloaded, and restored by Back and Forward', async ({ page }) => {

@@ -139,6 +139,10 @@ func TestLibraryDiagnosticContentTypes(t *testing.T) {
 						if code != setup.CheckOK || err != nil {
 							t.Fatalf("result = %s, %v", code, err)
 						}
+					} else if status == http.StatusUnauthorized || status == http.StatusForbidden {
+						if code != setup.CheckAuthentication || err != nil {
+							t.Fatalf("result = %s, %v; want authentication failure", code, err)
+						}
 					} else if code != setup.CheckUnavailable || err == nil || err.Error() != "setup connection check failed" {
 						t.Fatalf("result = %s, %v", code, err)
 					}

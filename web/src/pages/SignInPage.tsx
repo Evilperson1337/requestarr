@@ -28,18 +28,18 @@ export function SignInPage({ path, onSignedIn, error }: { path: string; onSigned
     if (options === undefined) return <main className="shell narrowShell" aria-busy="true"><p role="status">Loading sign-in options…</p></main>
     if (oidc) return <AuthScreen start>
         <p className="authEyebrow">Your shared media library</p>
-        <h1>Sign in to Requestarr</h1>
+        <h1>Sign In To Requestarr</h1>
         <p className="authLead">{about}</p>
         <MediaKinds />
         {error && <p role="alert" className="error">{error}</p>}
         <a className="button authCta" href="/api/v1/auth/login">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
-            Sign in with {provider}
+            Sign In With {provider}
         </a>
         <p className="authOr">or</p>
         <PasswordDisclosure onSignedIn={onSignedIn} />
     </AuthScreen>
-    return <LocalSignInPage onSignedIn={onSignedIn} heading="Sign in to Requestarr" intro={about}
+    return <LocalSignInPage onSignedIn={onSignedIn} heading="Sign In To Requestarr" intro={about}
         sso={options === null ? provider : undefined}
         notice={options === null ? <p role="status">Could not check which sign-in options are available, so the administrator form is shown.</p> : undefined} />
 }

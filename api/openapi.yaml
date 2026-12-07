@@ -1080,6 +1080,7 @@ paths:
       operationId: listIssues
       summary: Issues (administrators see all, everyone else the ones they reported)
       parameters:
+        - { in: query, name: libraryItemId, schema: { type: string, format: uuid }, description: Filter to one library copy. }
         - { in: query, name: status, schema: { type: string, enum: [open, in_progress, resolved, closed] } }
         - { in: query, name: kind, schema: { $ref: '#/components/schemas/IssueKind' } }
         - { in: query, name: mediaType, schema: { type: string, enum: [movie, tv, album, song, game, audiobook] } }
@@ -1231,6 +1232,7 @@ paths:
         - { in: query, name: type, required: true, description: "A media type, or all for a search across every type (the search and paging are the same)", schema: { type: string, enum: [movie, tv, album, game, audiobook, all] } }
         - { in: query, name: q, description: Case-insensitive title search (100 characters at most), schema: { type: string, maxLength: 100 } }
         - { in: query, name: source, description: A Source kind slug, schema: { type: string, enum: [jellyfin, plex, romm, navidrome, audiobookshelf] } }
+        - { in: query, name: issuesOnly, description: Only entries with at least one open Issue, schema: { type: boolean, default: false } }
         - { in: query, name: sort, description: "added (newest added first, the default), title (A to Z) or year (newest release first). A cursor is only valid for the sort that produced it.", schema: { type: string, enum: [added, title, year], default: added } }
         - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 48 } }
         - { in: query, name: cursor, description: The nextCursor of the previous page, schema: { type: string } }
@@ -1387,16 +1389,23 @@ paths:
     post:
       x-required-role: superuser
       operationId: testLibraryConnection
-      summary: Probe a Source with its current address and credentials (superuser only)
+      summary: Probe a Source with its current or unsaved address and credentials (superuser only)
       description: >-
         An explicit check of this exact Source: one short read-only request, the same probe the
-        library checks use. The message never contains a credential. Requires CSRF and a
-        same-origin Origin header.
+        library checks use. With no body it checks the saved configuration. An optional draft
+        body checks the editor values without saving them; environment-owned values continue to
+        take precedence. Credentials are never returned or logged. Requires CSRF and a same-origin
+        Origin header.
       parameters:
         - in: header
           name: X-CSRF-Token
           required: true
           schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibraryConnectionTestDraft' }
       responses:
         '200':
           description: Result of the probe
@@ -2025,7 +2034,7 @@ components:
       required: [mediaType, provider, providerId, ref, title]
       description: A pointer to a provider item, not a catalog item. Nothing here is stored.
       properties:
-        mediaType: { type: string, enum: [movie, tv, album, song, game, audiobook] }
+        mediaType: { type: string, enum: [movie, tv, album, game, audiobook] }
         provider: { type: string }
         providerId: { type: string }
         ref: { type: string, description: "A value the same provider's resolver accepts (for TMDB, https://www.themoviedb.org/movie/<id> or /tv/<id>)" }
@@ -2189,7 +2198,7 @@ components:
         id: { type: string, format: uuid }
         title: { type: string }
         year: { type: integer }
-        mediaType: { type: string, enum: [movie, tv, album, game, audiobook] }
+        mediaType: { type: string, enum: [movie, tv, album, song, game, audiobook] }
         source: { type: string, description: The library's name }
         sourceKind: { type: string, enum: [jellyfin, plex, romm, navidrome, audiobookshelf] }
         addedAt: { type: string, format: date-time }
@@ -2197,6 +2206,10 @@ components:
         artworkUrl: { type: string }
         link: { type: string, format: uri, description: Opens the item in its media server; present only when safe }
         openIssues: { type: integer, minimum: 0 }
+        copies:
+          type: array
+          description: Source-specific copies of this canonical Library item; present on browse results
+          items: { $ref: '#/components/schemas/LibraryCopy' }
         details:
           type: object
           additionalProperties: false
@@ -2209,6 +2222,19 @@ components:
             runtimeMinutes: { type: integer, minimum: 1 }
         tracks: { type: array, description: An album's tracks when its library reports them (single-item reads only), items: { type: object, required: [id, title], properties: { id: { type: string, format: uuid, description: The track's Library item id; a report's part names it }, title: { type: string }, disc: { type: integer }, position: { type: integer } } } }
         issueKinds: { type: array, description: The kinds of Issue that can be reported about this item, items: { type: object, required: [kind, label], properties: { kind: { $ref: '#/components/schemas/IssueKind' }, label: { type: string } } } }
+    LibraryCopy:
+      type: object
+      additionalProperties: false
+      required: [id, source, sourceKind, addedAt, openIssues]
+      properties:
+        id: { type: string, format: uuid, description: The source-specific Library item id; Issues attach to this copy }
+        source: { type: string }
+        sourceKind: { type: string, enum: [jellyfin, plex, romm, navidrome, audiobookshelf] }
+        addedAt: { type: string, format: date-time }
+        detail: { type: string }
+        artworkUrl: { type: string }
+        link: { type: string, format: uri, description: Opens this copy in its media server; present only when safe }
+        openIssues: { type: integer, minimum: 0 }
     LibraryConnectionSave:
       type: object
       additionalProperties: false
@@ -2219,6 +2245,16 @@ components:
         credentials:
           type: object
           description: New credential values keyed by secret name (for example plex_token). Write-only; names left out keep their saved value.
+          additionalProperties: { type: string, minLength: 1, maxLength: 4096 }
+    LibraryConnectionTestDraft:
+      type: object
+      additionalProperties: false
+      properties:
+        url: { type: string, maxLength: 2048, description: Draft http or https address. Omit to use the current address }
+        username: { type: string, maxLength: 256, description: Draft username for Navidrome }
+        credentials:
+          type: object
+          description: Write-only draft credentials. They are used for this probe and never saved.
           additionalProperties: { type: string, minLength: 1, maxLength: 4096 }
     LibraryConnection:
       type: object

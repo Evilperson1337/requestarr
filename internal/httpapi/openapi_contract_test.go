@@ -169,7 +169,7 @@ func jsonKeys(t *testing.T, v any) []string {
 func TestOpenAPILibrarySchemasMatchTheGoTypes(t *testing.T) {
 	details := domain.LibraryDetails{Synopsis: "s", Rating: 1, ContentRating: "R", Genres: []string{"g"}, RuntimeMinutes: 1}
 	item := domain.LibraryItem{ID: "i", Title: "t", Year: 1, MediaType: domain.MediaMovie, Source: "s", SourceKind: "plex", AddedAt: time.Now(), Detail: "d", ArtworkURL: "a", Link: "l",
-		OpenIssues: 1, IssueKinds: []domain.IssueKindOption{{}}, Details: &details, Tracks: []domain.LibraryTrack{{}}}
+		OpenIssues: 1, IssueKinds: []domain.IssueKindOption{{}}, Details: &details, Tracks: []domain.LibraryTrack{{}}, Copies: []domain.LibraryCopy{{ID: "copy", Source: "s", SourceKind: "plex", AddedAt: time.Now(), OpenIssues: 1}}}
 	for name, c := range map[string]struct {
 		got    any
 		schema []string
@@ -187,5 +187,11 @@ func TestOpenAPILibrarySchemasMatchTheGoTypes(t *testing.T) {
 func TestOpenAPISaveLibraryConnectionRequestListsTheCombinedFields(t *testing.T) {
 	if got := strings.Join(specProperties(t, "LibraryConnectionSave"), ","); got != "credentials,url,username" {
 		t.Fatalf("LibraryConnectionSave properties = %s", got)
+	}
+}
+
+func TestOpenAPITestLibraryConnectionDocumentsDraftValues(t *testing.T) {
+	if got := strings.Join(specProperties(t, "LibraryConnectionTestDraft"), ","); got != "credentials,url,username" {
+		t.Fatalf("LibraryConnectionTestDraft properties = %s", got)
 	}
 }

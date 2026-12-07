@@ -77,6 +77,9 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 		q.Set("Recursive", "true")
 		q.Set("IncludeItemTypes", "Movie,Series")
 		q.Set("Fields", "ProviderIds,ProductionYear,Overview,Genres")
+		q.Set("EnableImages", "true")
+		q.Set("EnableImageTypes", "Primary")
+		q.Set("ImageTypeLimit", "1")
 		q.Set("StartIndex", strconv.Itoa(offset))
 		q.Set("Limit", strconv.Itoa(pageSize))
 		u.RawQuery = q.Encode()
@@ -84,7 +87,7 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 		if err != nil {
 			return inventory.Snapshot{}, fmt.Errorf("create Jellyfin request")
 		}
-		req.Header.Set("X-Emby-Token", c.apiKey)
+		req.Header.Set("Authorization", fmt.Sprintf("MediaBrowser Token=%q", c.apiKey))
 		req.Header.Set("User-Agent", userAgent)
 		resp, err := c.http.Do(req)
 		if err != nil {
@@ -112,6 +115,7 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 				Name        string            `json:"Name"`
 				Year        int               `json:"ProductionYear"`
 				ProviderIDs map[string]string `json:"ProviderIds"`
+				ImageTags   map[string]string `json:"ImageTags"`
 				// What Jellyfin says about the item. Runtime ticks are 100 nanoseconds each.
 				Overview        string   `json:"Overview"`
 				Genres          []string `json:"Genres"`
@@ -151,10 +155,11 @@ func (c *Client) Snapshot(ctx context.Context) (inventory.Snapshot, error) {
 				ids["tmdb"] = tmdb
 			}
 			details := domain.LibraryDetails{Synopsis: raw.Overview, Rating: raw.CommunityRating, ContentRating: raw.OfficialRating, Genres: raw.Genres}
+			artworkRef := primaryArtworkRef(raw.ID, raw.ImageTags["Primary"])
 			if raw.RunTimeTicks > 0 && raw.RunTimeTicks < 1<<50 {
 				details.RuntimeMinutes = int((raw.RunTimeTicks + 300_000_000) / 600_000_000)
 			}
-			all = append(all, inventory.Item{SourceID: c.sourceID, SourceItemID: raw.ID, MediaType: media, Title: raw.Name, Year: raw.Year, ExternalIDs: ids, Details: details.Clean(), LastSeenAt: time.Now().UTC(), ExternalURL: c.baseURL + "/web/index.html#!/details?id=" + url.QueryEscape(raw.ID)})
+			all = append(all, inventory.Item{SourceID: c.sourceID, SourceItemID: raw.ID, MediaType: media, Title: raw.Name, Year: raw.Year, ExternalIDs: ids, ArtworkRef: artworkRef, Details: details.Clean(), LastSeenAt: time.Now().UTC(), ExternalURL: c.baseURL + "/web/index.html#!/details?id=" + url.QueryEscape(raw.ID)})
 		}
 		if offset+len(result.Items) == total {
 			return inventory.Snapshot{SourceID: c.sourceID, Items: all, Complete: true, ObservedAt: time.Now().UTC()}, nil

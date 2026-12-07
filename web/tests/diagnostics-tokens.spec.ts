@@ -52,13 +52,13 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await context.grantPermissions(['clipboard-read', 'clipboard-write'])
         await page.setViewportSize({ width: size.width, height: size.height })
         const calls = await open(page)
-        await page.goto('/logs')
+        await page.goto('/logs?tab=tokens')
         const list = page.getByRole('region', { name: 'Diagnostics token list' })
         await expect(list.getByRole('row')).toHaveCount(2)
         await expect(list.getByRole('row').nth(1)).toContainText('old laptop')
         await axe(page); await noOverflow(page)
 
-        await page.getByLabel('Token name').fill('  my agent  ')
+        await page.getByLabel('Token Name').fill('  my agent  ')
         await page.getByLabel('Lifetime').selectOption('90')
         await page.getByRole('button', { name: 'Create token' }).click()
 
@@ -73,7 +73,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         expect(calls.find(c => c.method === 'POST')).toEqual({ path: '/admin/diagnostics-tokens', method: 'POST', body: { name: 'my agent', lifetimeDays: 90 }, csrf: 'csrf' })
         await axe(page); await noOverflow(page)
 
-        await once.getByRole('button', { name: 'Copy token' }).click()
+        await once.getByRole('button', { name: 'Copy Token' }).click()
         await expect(once.getByRole('status')).toHaveText('Token copied.')
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(VALUE)
 
@@ -97,18 +97,30 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
 
 test('revoking the token whose value is on screen clears the value', async ({ page }) => {
     await open(page)
-    await page.goto('/logs')
-    await page.getByLabel('Token name').fill('temp')
+    await page.goto('/logs?tab=tokens')
+    await page.getByLabel('Token Name').fill('temp')
     await page.getByRole('button', { name: 'Create token' }).click()
     await expect(page.getByText(VALUE)).toBeVisible()
     await page.getByRole('button', { name: 'Revoke temp' }).click()
     await expect(page.getByText(VALUE)).toHaveCount(0)
 })
 
+test('switching from diagnostic tokens to server logs clears the one-time value', async ({ page }) => {
+    await open(page)
+    await page.goto('/logs?tab=tokens')
+    await page.getByLabel('Token Name').fill('temp')
+    await page.getByRole('button', { name: 'Create token' }).click()
+    await expect(page.getByText(VALUE)).toBeVisible()
+    await page.getByRole('button', { name: 'Server Logs', exact: true }).click()
+    await expect(page.getByText(VALUE)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Diagnostics Tokens', exact: true }).click()
+    await expect(page.getByText(VALUE)).toHaveCount(0)
+})
+
 test('an admin has no diagnostics tokens card and makes no request for them', async ({ page }) => {
     const calls = await open(page, 'admin')
     await page.goto('/logs')
-    await expect(page.getByRole('heading', { name: 'Diagnostics tokens' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Diagnostics Tokens' })).toHaveCount(0)
     expect(calls).toEqual([])
 })
 
@@ -122,8 +134,8 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         test(`a create answered ${failure.status} shows an alert and no token at ${size.name} width`, async ({ page }) => {
             await page.setViewportSize({ width: size.width, height: size.height })
             await open(page, 'superuser', { createFails: failure })
-            await page.goto('/logs')
-            await page.getByLabel('Token name').fill('my agent')
+            await page.goto('/logs?tab=tokens')
+            await page.getByLabel('Token Name').fill('my agent')
             await page.getByRole('button', { name: 'Create token' }).click()
             await expect(page.getByRole('alert').filter({ hasText: failure.message })).toBeVisible()
             await expect(page.getByRole('group', { name: /New token/ })).toHaveCount(0)
@@ -134,8 +146,8 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
     test(`Create is disabled at the active limit and says why at ${size.name} width`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height })
         await open(page, 'superuser', { tokens: [1, 2, 3, 4, 5].map(farFuture) })
-        await page.goto('/logs')
-        await page.getByLabel('Token name').fill('one more')
+        await page.goto('/logs?tab=tokens')
+        await page.getByLabel('Token Name').fill('one more')
         await expect(page.getByRole('button', { name: 'Create token' })).toBeDisabled()
         await expect(page.getByText('Revoke a token to make another.')).toBeVisible()
         await axe(page); await noOverflow(page)
@@ -145,7 +157,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await page.setViewportSize({ width: size.width, height: size.height })
         const listFails = { on: true }
         await open(page, 'superuser', { listFails })
-        await page.goto('/logs')
+        await page.goto('/logs?tab=tokens')
         const alert = page.getByRole('alert').filter({ hasText: 'could not complete the diagnostics token request' })
         await expect(alert).toBeVisible()
         await axe(page); await noOverflow(page)
@@ -159,7 +171,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
     test(`an expired token shows the Expired badge at ${size.name} width`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height })
         await open(page, 'superuser', { tokens: [{ ...existing, expiresAt: '2020-01-01T00:00:00Z' }, farFuture(1)] })
-        await page.goto('/logs')
+        await page.goto('/logs?tab=tokens')
         const rows = page.getByRole('region', { name: 'Diagnostics token list' }).getByRole('row')
         await expect(rows.nth(1)).toContainText('Expired')
         await expect(rows.nth(2)).not.toContainText('Expired')
@@ -169,8 +181,8 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
     test(`the new token value disappears when another page is opened and back at ${size.name} width`, async ({ page }) => {
         await page.setViewportSize({ width: size.width, height: size.height })
         await open(page)
-        await page.goto('/logs')
-        await page.getByLabel('Token name').fill('temp')
+        await page.goto('/logs?tab=tokens')
+        await page.getByLabel('Token Name').fill('temp')
         await page.getByRole('button', { name: 'Create token' }).click()
         await expect(page.getByText(VALUE)).toBeVisible()
         await axe(page); await noOverflow(page)
@@ -179,7 +191,8 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await expect(page.getByText(VALUE)).toHaveCount(0)
         await openNav(page)
         await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Logs' }).click()
-        await expect(page.getByRole('heading', { name: 'Diagnostics tokens' })).toBeVisible()
+        await page.getByRole('button', { name: 'Diagnostics Tokens', exact: true }).click()
+        await expect(page.getByRole('heading', { name: 'Diagnostics Tokens' })).toBeVisible()
         await expect(page.getByText(VALUE)).toHaveCount(0)
         expect(await page.content()).not.toContain(VALUE)
         await axe(page); await noOverflow(page)

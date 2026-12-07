@@ -88,7 +88,7 @@ test('the Library page has an Audiobooks tab with square covers and no issue but
     expect(asked).toContain('audiobook')
     await expect(page.locator('.railCover.square')).toHaveCount(1)
     await page.getByRole('button', { name: /Project Hail Mary/ }).click()
-    await expect(page.getByRole('button', { name: 'Report an issue' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Report An Issue' })).toHaveCount(0)
 })
 
 test('the audiobook cover keeps its 1:1 square ratio', async ({ page }) => {

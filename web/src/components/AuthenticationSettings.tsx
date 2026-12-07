@@ -30,7 +30,7 @@ export function AuthenticationSettings({ session, onRequestError }: { session: S
     }
     return <section className="integrationGroup" aria-labelledby="group-authentication">
         <div className="groupHead"><h2 id="group-authentication">Authentication</h2><p>How people sign in. Everyone except the local administrator signs in through your OpenID Connect provider. Changes apply at once, without a restart.</p></div>
-        <div className="settingsTabs" role="tablist" aria-label="Authentication sections" onKeyDown={keyboard}>
+        <div className="settingsTabs" role="tablist" aria-label="Authentication Sections" onKeyDown={keyboard}>
             {authTabs.map(([key, label]) => <button key={key} ref={element => { tabRefs.current[key] = element }} type="button" role="tab" id={`auth-tab-${key}`} className="settingsTab" aria-selected={tab === key} aria-controls={`auth-panel-${key}`} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}>{label}</button>)}
         </div>
         <ul className="integrations authCards">
@@ -43,7 +43,7 @@ export function AuthenticationSettings({ session, onRequestError }: { session: S
 function describe(state: AuthenticationState): { label: string; line: string; tone: Tone } {
     const name = state.effective.providerName || 'your provider'
     switch (state.state) {
-        case 'not_configured': return { label: 'Not configured', line: 'OIDC is not configured. Everyone signs in with the local administrator.', tone: 'off' }
+        case 'not_configured': return { label: 'Not Configured', line: 'OIDC is not configured. Everyone signs in with the local administrator.', tone: 'off' }
         case 'environment_incomplete': return { label: 'Incomplete', line: 'OIDC is not active: the environment configuration is incomplete.', tone: 'warn' }
     }
     if (state.working) return { label: state.readOnly ? 'On · set by environment' : `On · ${name}`, line: 'OIDC is on and a provider is active. This shows the last discovery, not a live check.', tone: 'on' }
@@ -63,7 +63,7 @@ function groupsChanged(g: GroupFields, saved: OIDCSettings) {
     return was.on !== now.assignRolesFromGroups || was.claim !== (now.groupsClaim || defaultGroups.claim) || was.owner !== (now.ownerGroup || defaultGroups.owner) || was.admin !== (now.adminGroup || defaultGroups.admin) || was.user !== (now.userGroup || defaultGroups.user) || was.viewer !== (now.viewerGroup || defaultGroups.viewer)
 }
 
-// "Assign roles from groups": the groups in the person's ID token decide their role at sign-in.
+// "Assign Roles From Groups": the groups in the person's ID token decide their role at sign-in.
 function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups: GroupFields; onChange: (g: GroupFields) => void; locked: boolean }) {
     const set = (patch: Partial<GroupFields>) => onChange({ ...groups, ...patch })
     const help = `${id}-groups-help`
@@ -73,8 +73,8 @@ function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups:
         <p className="fieldHelp">{note}</p>
     </div>
     return <fieldset className="field wide authGroups" aria-describedby={help}>
-        <legend>Assign roles from groups</legend>
-        <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign roles from groups</span></label>
+        <legend>Assign Roles From Groups</legend>
+        <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles From Groups</span></label>
         <p id={help} className="fieldHelp">{locked ? 'Set by environment. Group role mapping is not used while the environment configures OIDC.' : 'Off by default. When on, the groups in a person\u2019s ID token set their role every time they sign in, and can raise or lower it. Turning this on can change roles at the next sign-in. Someone in no mapped group keeps their role. Names ignore letter case and one leading slash. Groups are read from the ID token only: in Keycloak, add a Group Membership mapper (claim name groups) with Add to ID token on. Settings, Logs shows what each sign-in decided.'}</p>
         <div className="authFields">
             {text('claim', 'Group claim', 'The ID token claim that lists groups. A dotted name reads inside the token, for example realm_access.roles for Keycloak realm roles.')}
@@ -162,7 +162,7 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
         })
     }
     async function copyRedirect() {
-        try { await navigator.clipboard.writeText(state!.redirectUri); setCopied('Redirect address copied.') }
+        try { await navigator.clipboard.writeText(state!.redirectUri); setCopied('Redirect Address copied.') }
         catch { setCopied('Could not copy. Select the redirect address and copy it.') }
     }
     const keyHelp = `${id}-key`, secretHelp = `${id}-secret`
@@ -174,10 +174,10 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
         <div aria-live="polite" className="authMessages">
             {locked && <p className="authNotice"><strong>Set by environment.</strong> These values come from REQUESTARR_OIDC_* variables and cannot be changed here. Change them in your deployment and restart Requestarr.</p>}
             {state.ignored.length > 0 && <div className="authNotice warn">
-                <p><strong>Saved settings are ignored.</strong> Environment variables are set, so they replace the saved settings as one unit.</p>
+                <p><strong>Saved settings are ignored.</strong> Environment Variables are set, so they replace the saved settings as one unit.</p>
                 <p>Ignored: {state.ignored.join(', ')}.</p>
                 <p>{state.differing.length ? `Differs from the environment: ${state.differing.join(', ')}.` : 'The saved values are the same values as the environment, but they are still ignored.'}</p>
-                <button type="button" className="button secondary" disabled={!!busy} onClick={discard}>Discard saved settings</button>
+                <button type="button" className="button secondary" disabled={!!busy} onClick={discard}>Discard Saved Settings</button>
             </div>}
             {state.missing.length > 0 && <div role="alert" className="errorBox"><p>The environment configuration is incomplete, and saved settings cannot fill the gaps. Set:</p><ul>{state.missing.map(name => <li key={name}><code>{name}</code></li>)}</ul></div>}
             {missingKey && <p id={keyHelp} className="authNotice warn">REQUESTARR_SECRETS_KEY is not configured, so a client secret cannot be stored. Set the master key in your deployment. The local administrator can still sign in.</p>}
@@ -190,7 +190,7 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
         <form className="authForm" onSubmit={save} noValidate>
             <div className="authFields">
                 <div role="tabpanel" id="auth-panel-oidc" aria-labelledby="auth-tab-oidc" className="authTabPanel" hidden={tab === 'groups'}>
-                <div className="field"><label htmlFor={`${id}-name`}>Provider name</label><input id={`${id}-name`} value={providerName} readOnly={locked} maxLength={100} autoComplete="off" onChange={e => setProviderName(e.target.value)} /><p className="fieldHelp">Shown on the sign-in button.</p></div>
+                <div className="field"><label htmlFor={`${id}-name`}>Provider Name</label><input id={`${id}-name`} value={providerName} readOnly={locked} maxLength={100} autoComplete="off" onChange={e => setProviderName(e.target.value)} /><p className="fieldHelp">Shown on the sign-in button.</p></div>
                 <div className="field"><label htmlFor={`${id}-client`}>Client ID</label><input id={`${id}-client`} value={clientId} readOnly={locked} maxLength={512} autoComplete="off" spellCheck={false} onChange={e => setClientId(e.target.value)} /></div>
                 <div className="field wide"><label htmlFor={`${id}-issuer`}>Issuer</label><input id={`${id}-issuer`} type="url" inputMode="url" placeholder="https://" value={issuer} readOnly={locked} maxLength={2048} autoComplete="off" spellCheck={false} onChange={e => setIssuer(e.target.value)} /><p className="fieldHelp">The address of your provider, such as a Keycloak realm.</p></div>
                 <div className="field wide"><label htmlFor={`${id}-scopes`}>Scopes</label><input id={`${id}-scopes`} value={scopes} readOnly={locked} maxLength={1024} autoComplete="off" spellCheck={false} aria-describedby={`${id}-scopes-help`} onChange={e => setScopes(e.target.value)} /><p id={`${id}-scopes-help`} className="fieldHelp">{locked ? 'Set by environment.' : 'Separate with spaces. openid is always requested. Add groups so the provider can send the groups a person belongs to.'}</p></div>
@@ -199,11 +199,11 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
                 <GroupRoleFields id={id} groups={groups} onChange={setGroups} locked={locked} />
                 </div>
                 <div role="tabpanel" id="auth-panel-oidc-secret" aria-labelledby="auth-tab-oidc" className="authTabPanel" hidden={tab === 'groups'}>
-                <div className="field wide"><label htmlFor={`${id}-secret`}>Client secret</label><input id={`${id}-secret`} type="password" value={secret} disabled={locked || !state.canSaveSecret} maxLength={4096} autoComplete="new-password" aria-describedby={`${secretHelp}${missingKey ? ` ${keyHelp}` : ''}`} onChange={e => setSecret(e.target.value)} /><p id={secretHelp} className="fieldHelp">{secretText}</p></div>
+                <div className="field wide"><label htmlFor={`${id}-secret`}>Client Secret</label><input id={`${id}-secret`} type="password" value={secret} disabled={locked || !state.canSaveSecret} maxLength={4096} autoComplete="new-password" aria-describedby={`${secretHelp}${missingKey ? ` ${keyHelp}` : ''}`} onChange={e => setSecret(e.target.value)} /><p id={secretHelp} className="fieldHelp">{secretText}</p></div>
                 </div>
             </div>
-            <div className="field"><label htmlFor={`${id}-redirect`}>Redirect address</label>
-                <div className="authCopy"><input id={`${id}-redirect`} readOnly value={state.redirectUri} aria-describedby={`${id}-redirect-help`} onFocus={e => e.currentTarget.select()} /><button className="button secondary" type="button" onClick={() => void copyRedirect()}>Copy redirect address</button></div>
+            <div className="field"><label htmlFor={`${id}-redirect`}>Redirect Address</label>
+                <div className="authCopy"><input id={`${id}-redirect`} readOnly value={state.redirectUri} aria-describedby={`${id}-redirect-help`} onFocus={e => e.currentTarget.select()} /><button className="button secondary" type="button" onClick={() => void copyRedirect()}>Copy Redirect Address</button></div>
                 <p id={`${id}-redirect-help`} className="fieldHelp">Add this to your provider as a valid redirect URI.</p>
                 <p role="status" className="authOk">{copied}</p></div>
             <div className="draftActions">

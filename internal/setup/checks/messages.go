@@ -52,7 +52,10 @@ func describe(target setup.Target, code setup.CheckCode) string {
 		}
 		return "Set the listed environment variables and restart Requestarr before checking this connection."
 	case setup.CheckAuthentication:
-		return "TMDB rejected the credential (HTTP 401 or 403). Use the API Read Access Token from TMDB API settings, not the v3 API key. Paste only the token, without a Bearer prefix, save it, and check again."
+		if target == setup.TargetTMDB {
+			return "TMDB rejected the credential (HTTP 401 or 403). Use the API Read Access Token from TMDB API settings, not the v3 API key. Paste only the token, without a Bearer prefix, save it, and check again."
+		}
+		return "The service or a proxy rejected the connection (HTTP 401 or 403). Check the credential, its permissions, and any proxy authentication."
 	case setup.CheckIncomplete:
 		return "Complete this step's required non-secret fields before checking the connection."
 	}

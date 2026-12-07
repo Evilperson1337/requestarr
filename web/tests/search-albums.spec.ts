@@ -51,7 +51,7 @@ test('Albums is offered as a type and does not search while typing, only on Ente
     expect(searches[0].searchParams.get('singles')).toBeNull()
     // Type, artist and year are in the row; the live region announces the count.
     await expect(results.getByRole('button', { name: /The Dark Side of the Moon.*1973.*Album · Pink Floyd/ })).toBeVisible()
-    await expect(page.getByRole('status')).toContainText('1 result for dark side')
+    await expect(page.getByRole('status')).toContainText('1 match · Albums')
     await expect(page.getByPlaceholder(box)).toBeFocused()
 })
 

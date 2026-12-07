@@ -86,7 +86,7 @@ func (s *Service) Get(ctx context.Context) (Result, error) {
 	items := []Item{
 		libraries(overview),
 		metadata(overview),
-		{Key: Notifications, Title: "Set up notifications", Done: providerOn(overview, "apprise"),
+		{Key: Notifications, Title: "Set Up Notifications", Done: providerOn(overview, "apprise"),
 			Detail: doneDetail(providerOn(overview, "apprise"), "Optional. Without Apprise, people only see availability inside Requestarr.")},
 		{Key: People, Title: "Review who can do what", Done: reviewed,
 			Detail: doneDetail(reviewed, "Optional. New people start as viewers and every request waits for approval until you change the default role or the approval policy.")},

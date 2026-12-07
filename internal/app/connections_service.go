@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/httpapi"
 	"github.com/evilperson1337/requestarr/internal/jobs"
 	"github.com/evilperson1337/requestarr/internal/secrets"
 	"github.com/evilperson1337/requestarr/internal/setup"
+	"github.com/evilperson1337/requestarr/internal/setup/checks"
 	"github.com/evilperson1337/requestarr/internal/sources"
 )
 
@@ -26,6 +28,10 @@ type connectionWriter interface {
 type connectionChecker interface {
 	Check(context.Context, setup.Target, setup.Settings) (setup.CheckCode, error)
 	Describe(context.Context, setup.Target, setup.CheckCode) string
+}
+
+type draftChecker interface {
+	WithSecrets(setup.SecretSources) *checks.Checker
 }
 
 // connectionsService is where an administrator manages library Sources after
@@ -170,6 +176,38 @@ func (s *connectionsService) RemoveConnection(ctx context.Context, slug string) 
 }
 
 func (s *connectionsService) TestConnection(ctx context.Context, slug string) (httpapi.ConnectionTest, error) {
+	return s.testConnection(ctx, slug, nil, nil)
+}
+
+// TestConnectionDraft probes the values currently in the editor. It never saves
+// them; an environment-owned address or credential remains authoritative.
+func (s *connectionsService) TestConnectionDraft(ctx context.Context, slug string, c sources.Connection, credentials map[secrets.Name]string) (httpapi.ConnectionTest, error) {
+	return s.testConnection(ctx, slug, &c, credentials)
+}
+
+type draftSecretSource struct {
+	base   setup.SecretSources
+	values map[secrets.Name]string
+}
+
+func (draftSecretSource) String() string   { return "app.draftSecretSource{[redacted]}" }
+func (draftSecretSource) GoString() string { return "app.draftSecretSource{[redacted]}" }
+func (draftSecretSource) LogValue() slog.Value {
+	return slog.StringValue("app.draftSecretSource{[redacted]}")
+}
+
+func (d draftSecretSource) Resolve(ctx context.Context, name secrets.Name) (secrets.Resolved, error) {
+	resolved, err := d.base.Resolve(ctx, name)
+	if err != nil || resolved.Source == secrets.SourceEnvironment {
+		return resolved, err
+	}
+	if value := d.values[name]; value != "" {
+		return secrets.Resolved{Value: value, Source: secrets.SourceStored}, nil
+	}
+	return resolved, nil
+}
+
+func (s *connectionsService) testConnection(ctx context.Context, slug string, draft *sources.Connection, credentials map[secrets.Name]string) (httpapi.ConnectionTest, error) {
 	kind, ok := sources.Lookup(slug)
 	if !ok {
 		return httpapi.ConnectionTest{}, httpapi.ErrUnknownSource
@@ -179,7 +217,38 @@ func (s *connectionsService) TestConnection(ctx context.Context, slug string) (h
 		return httpapi.ConnectionTest{}, err
 	}
 	cfg := b.Config
+	if draft != nil {
+		if draft.Slug != "" && draft.Slug != slug {
+			return httpapi.ConnectionTest{}, sources.ErrInvalidConnection
+		}
+		if draft.URL != "" {
+			if b.Connections[slug].FromEnvironment {
+				return httpapi.ConnectionTest{}, httpapi.ErrSetByEnvironment
+			}
+			draft.Slug = slug
+			if err := draft.Validate(); err != nil {
+				return httpapi.ConnectionTest{}, err
+			}
+			*cfg.LibraryURL(slug) = draft.URL
+		}
+		if _, takesUsername := kind.Credential(sources.RoleUsername); takesUsername && draft.Username != "" {
+			if strings.TrimSpace(draft.Username) != draft.Username || len(draft.Username) > 256 || strings.ContainsAny(draft.Username, "\x00\r\n") {
+				return httpapi.ConnectionTest{}, sources.ErrInvalidConnection
+			}
+			*cfg.LibraryCredential(slug, sources.RoleUsername) = draft.Username
+		}
+	}
 	source := setup.SourceSettings{Enabled: true, URL: *cfg.LibraryURL(slug), MediaTypes: kind.DefaultMediaTypes()}
+	draftValues := make(map[secrets.Name]string, len(credentials))
+	for name, value := range credentials {
+		if !kindHasSecret(kind, name) {
+			return httpapi.ConnectionTest{}, httpapi.ErrUnknownCredential
+		}
+		if err := secrets.ValidateValue(value); err != nil {
+			return httpapi.ConnectionTest{}, err
+		}
+		draftValues[name] = value
+	}
 	if token, ok := kind.Credential(sources.RoleToken); ok {
 		source.TokenEnv = token.Env
 	}
@@ -192,12 +261,23 @@ func (s *connectionsService) TestConnection(ctx context.Context, slug string) (h
 	var settings setup.Settings
 	*settings.Libraries.Source(slug) = source
 	target := setup.LibraryTarget(slug)
-	code, _ := s.checker.Check(ctx, target, settings)
-	if code == setup.CheckOK {
-		// The checker's generic success text talks about draft settings, which is not what this is.
-		return httpapi.ConnectionTest{OK: true, Code: string(code), Message: kind.Name + " answered with the saved address and credentials."}, nil
+	checker := s.checker
+	if len(draftValues) > 0 {
+		withDraft, ok := s.checker.(draftChecker)
+		if !ok {
+			return httpapi.ConnectionTest{}, errors.New("draft connection testing is unavailable")
+		}
+		checker = withDraft.WithSecrets(draftSecretSource{base: b.Secrets, values: draftValues})
 	}
-	return httpapi.ConnectionTest{OK: false, Code: string(code), Message: s.checker.Describe(ctx, target, code)}, nil
+	code, _ := checker.Check(ctx, target, settings)
+	if code == setup.CheckOK {
+		message := kind.Name + " answered with the saved address and credentials."
+		if draft != nil {
+			message = kind.Name + " answered. The current form values were not saved."
+		}
+		return httpapi.ConnectionTest{OK: true, Code: string(code), Message: message}, nil
+	}
+	return httpapi.ConnectionTest{OK: false, Code: string(code), Message: checker.Describe(ctx, target, code)}, nil
 }
 
 // reloadingSecrets applies a new credential at once instead of waiting for a

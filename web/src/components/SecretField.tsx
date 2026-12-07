@@ -7,13 +7,13 @@ import { api, ApiError, type SecretStatus, type SecretsOverview } from '../api'
 //
 // With `entry` the field sits inside a larger form: the form owns the typed value
 // and submits it together with its other fields, so this field has no Save button
-// of its own (it keeps "Clear stored value").
+// of its own (it keeps "Clear Stored Value").
 // The server saved the value but could not rebuild the running providers from it.
 function notApplied(e: unknown) { return e instanceof ApiError && e.code === 'settings_not_applied' }
 
 export type SecretEntry = { value: string; onChange: (value: string) => void; disabled?: boolean }
 
-export function SecretField({ name, label, csrfToken, onRequestError, appliesImmediately, onChanged, entry }: { name: string; label: string; csrfToken: string; onRequestError?: (error: unknown) => void; appliesImmediately?: boolean; onChanged?: () => void; entry?: SecretEntry }) {
+export function SecretField({ name, label, csrfToken, onRequestError, appliesImmediately, onChanged, onDraftChange, entry }: { name: string; label: string; csrfToken: string; onRequestError?: (error: unknown) => void; appliesImmediately?: boolean; onChanged?: () => void; onDraftChange?: (dirty: boolean) => void; entry?: SecretEntry }) {
     const id = useId()
     const [overview, setOverview] = useState<SecretsOverview | null>(null)
     const [ownValue, setValue] = useState('')
@@ -41,6 +41,7 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
         setBusy(true); setError(''); setNotice('')
         const submitted = value
         setValue('') // never keep the secret in the page after submit
+        onDraftChange?.(false)
         try {
             await api<void>(`/admin/secrets/${name}`, { method: 'PUT', body: JSON.stringify({ value: submitted }) }, csrfToken)
             setNotice(appliesImmediately ? `${label} saved and applied.` : `${label} saved. It applies after Requestarr restarts.`)
@@ -70,11 +71,11 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
         <input id={id} type="password" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} maxLength={4096}
             value={value} disabled={disabled || busy || !!entry?.disabled} aria-describedby={`${id}-help`}
             placeholder={status?.configured ? 'Saved. Enter a new value to replace it' : ''}
-            onChange={event => entry ? entry.onChange(event.target.value) : setValue(event.target.value)}
+            onChange={event => { if (entry) entry.onChange(event.target.value); else { setValue(event.target.value); onDraftChange?.(event.target.value !== '') } }}
             onKeyDown={event => { if (!entry && event.key === 'Enter') { event.preventDefault(); void save() } }} />
         <div className="draftActions">
             {!entry && <button className="button secondary" type="button" disabled={disabled || busy || !value} onClick={() => void save()}>Save {label}</button>}
-            {status && (status.source !== 'none' && status.source !== 'environment') && <button className="button secondary" type="button" disabled={busy || !!entry?.disabled} onClick={() => void clear()}>Clear stored value</button>}
+            {status && (status.source !== 'none' && status.source !== 'environment') && <button className="button secondary" type="button" disabled={busy || !!entry?.disabled} onClick={() => void clear()}>Clear Stored Value</button>}
         </div>
         <p id={`${id}-help`}>
             {name === 'tmdb_read_token' && <>Use the API Read Access Token from TMDB API settings, not the v3 API key. Paste only the token, without a Bearer prefix. </>}
@@ -82,7 +83,7 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
                 ? <>Saving secrets here is turned off. Set <code>REQUESTARR_SECRETS_KEY</code> (32 bytes as 64 hex characters or base64) on the server and restart, or set <code>{status?.envVar ?? 'the environment variable'}</code> there instead.</>
                 : <>The value is stored encrypted and never shown again, and {appliesImmediately ? 'applies at once' : 'applies after a restart'}. An environment value always wins.</>}
         </p>
-        {status && <p>Status: {status.unreadable ? 'stored secret unreadable. Enter it again or restore REQUESTARR_SECRETS_KEY' : status.configured ? 'configured' : 'not configured'} · Source: {status.source}{status.pendingRestart ? ' · Saved, pending restart' : ''}</p>}
+        {status && <p>Status: {status.unreadable ? 'Stored Secret Unreadable. Enter It Again Or Restore REQUESTARR_SECRETS_KEY' : status.configured ? 'Configured' : 'Not Configured'} · Source: {status.source === 'environment' ? 'Environment' : status.source === 'stored' ? 'Stored' : status.source === 'stored (shadowed by environment)' ? 'Environment Override' : status.source === 'stored secret unreadable' ? 'Unreadable' : 'None'}{status.pendingRestart ? ' · Saved, Pending Restart' : ''}</p>}
         <div aria-live="polite">{notice && <p role="status">{notice}</p>}</div>
         {error && <p role="alert" className="error">{error}</p>}
     </div>

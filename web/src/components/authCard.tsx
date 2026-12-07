@@ -23,7 +23,7 @@ export function LoadingCard({ title, error, onRetry }: { title: string; error: s
     const id = useId()
     return <li className="integration" aria-labelledby={`${id}-load`}>
         <h3 id={`${id}-load`} className="authLoadingTitle">{title}</h3>
-        {error ? <div role="alert" className="errorBox"><p>{error}</p><button type="button" className="button secondary" onClick={onRetry}>Try again</button></div> : <p role="status">Loading…</p>}
+        {error ? <div role="alert" className="errorBox"><p>{error}</p><button type="button" className="button secondary" onClick={onRetry}>Try Again</button></div> : <p role="status">Loading…</p>}
     </li>
 }
 

@@ -55,7 +55,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     const [busy, setBusy] = useState(false)
     // The exact unread count across the whole inbox, not just the entries listed here.
     const [unread, setUnread] = useState<number | null>(null)
-    // The server time of the latest listing. Mark all read is bounded by it, so an entry that arrives
+    // The server time of the latest listing. Mark All Read is bounded by it, so an entry that arrives
     // after the list was shown stays unread.
     const listedAt = useRef<string | null>(null)
     const load = useCallback((which: Filter) => {
@@ -70,7 +70,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
     useEffect(() => { void load(filter) }, [filter, load])
     useEffect(() => { countUnread() }, [countUnread])
     // Entries of the chosen category, grouped by the day they arrived, newest first within each group.
-    // The chips filter the loaded list; the unread count and Mark all read still cover the whole inbox.
+    // The chips filter the loaded list; the unread count and Mark All Read still cover the whole inbox.
     const shown = useMemo(() => (items ?? []).filter(item => !category || item.category === category), [items, category])
     const groups = useMemo(() => {
         const now = new Date()
@@ -106,9 +106,9 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
         <h1>Notifications</h1>
         <p className="fieldHelp">Updates on your requests, library and reported issues.</p>
         <div className="row" role="group" aria-label="Show">
-            <Button variant={filter === 'all' ? 'primary' : 'secondary'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All notifications</Button>
+            <Button variant={filter === 'all' ? 'primary' : 'secondary'} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All Notifications</Button>
             <Button variant={filter === 'unread' ? 'primary' : 'secondary'} aria-pressed={filter === 'unread'} onClick={() => setFilter('unread')}>{unread === null ? 'Unread' : `Unread (${unread})`}</Button>
-            <Button variant="secondary" onClick={() => void markAll()} disabled={busy || items === null || !unreadShown}>Mark all read</Button>
+            <Button variant="secondary" onClick={() => void markAll()} disabled={busy || items === null || !unreadShown}>Mark All Read</Button>
         </div>
         <div className="row" role="group" aria-label="Category">
             {categories.map(([key, label]) => <Button key={key || 'all'} variant={category === key ? 'primary' : 'secondary'} aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</Button>)}
@@ -116,7 +116,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {items === null && <Skeleton label="Loading notifications" />}
-        {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No unread notifications." /> : <EmptyState title="No notifications yet." />)}
+        {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No Unread Notifications." /> : <EmptyState title="No Notifications Yet." />)}
         {items !== null && items.length > 0 && shown.length === 0 && <EmptyState title={emptyTitle(category, filter)} />}
         {items !== null && groups.map(([group, list]) => <section key={group} className="feedGroup" aria-labelledby={`feed-${group.toLowerCase()}`}>
             <h2 id={`feed-${group.toLowerCase()}`} className="feedGroupTitle">{group}</h2>
@@ -131,7 +131,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
                     {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}
                     <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString()}>{relativeTime(item.createdAt, new Date())}</time>
                 </div>
-                {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark read</Button>}
+                {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark Read</Button>}
             </li>)}</ul>
         </section>)}
     </section></main>

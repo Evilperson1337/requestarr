@@ -80,15 +80,15 @@ function DevelopmentLogsForAdmin({ enabled, onRequestError }: { enabled?: boolea
         if (next) void refresh()
         else clear()
     }}>
-        <summary>Development connection logs</summary>
+        <summary>Development Connection Logs</summary>
         {open && <>
             <p>Development-only connection diagnostics, not server or Docker logs. At most 200 records, oldest first. Restarting Requestarr clears this history. Records do not mean a runtime integration has been activated.</p>
             <p>Re-run a setup connection check to record new diagnostics, then refresh here. Reading this panel does not call providers. Nothing is saved in browser storage.</p>
-            <button className="button secondary" disabled={loading} onClick={() => void refresh()}>Refresh logs</button>
+            <button className="button secondary" disabled={loading} onClick={() => void refresh()}>Refresh Logs</button>
             <div role="status" aria-live="polite">{loading ? 'Loading development connection logs…' : loaded ? `${entries.length} connection records.` : ''}</div>
             {error && <p role="alert" className="error">{error}</p>}
             {loaded && entries.length === 0 && <p>No connection diagnostics recorded yet. Run a setup connection check, then refresh.</p>}
-            {entries.length > 0 && <div className="table-wrap" role="region" aria-label="Development connection records" tabIndex={0}><table>
+            {entries.length > 0 && <div className="table-wrap" role="region" aria-label="Development Connection Records" tabIndex={0}><table>
                 <caption>Recent connection checks (oldest first)</caption>
                 <thead><tr>{['Sequence', 'Time', 'Target', 'Stage', 'Outcome', 'Code', 'HTTP status', 'Duration'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                 <tbody>{entries.map(entry => <tr key={entry.seq}>

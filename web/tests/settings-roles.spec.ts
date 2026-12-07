@@ -40,11 +40,11 @@ const mainNav = (page: Page) => page.getByRole('navigation', { name: 'Main navig
 test('an admin sees Activity, Matches and Users and neither Integrations nor Authentication', async ({ page }) => {
     const asked = await openSettings(page, 'admin')
     // Rail order follows the groups: Access (Users) before Operations (Activity, Matches).
-    expect(await tabNames(page)).toEqual(['Users', 'Approval policies', 'Activity', 'Matches'])
-    await expect(page.getByRole('button', { name: 'Media libraries' })).toHaveCount(0)
+    expect(await tabNames(page)).toEqual(['Users', 'Approval Policies', 'Activity', 'Matches'])
+    await expect(page.getByRole('button', { name: 'Media Libraries' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Authentication' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Media libraries' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Recent sync runs' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Media Libraries' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Sync history' })).toBeVisible()
     // Nothing a superuser alone may read is asked for.
     expect(asked.filter(path => /secrets|library-connections|settings\/authentication|settings\/igdb|checklist/.test(path))).toEqual([])
 })
@@ -57,7 +57,7 @@ test('an admin asking for the Integrations tab by link lands on Activity', async
 test('an admin has Settings in the navigation but no Get started entry', async ({ page }) => {
     await openSettings(page, 'admin')
     await expect(mainNav(page).getByRole('link', { name: 'Settings' })).toBeVisible()
-    await expect(mainNav(page).getByRole('link', { name: 'Get started' })).toHaveCount(0)
+    await expect(mainNav(page).getByRole('link', { name: 'Get Started' })).toHaveCount(0)
 })
 
 test('an admin who opens Get started by address is told it is for the superuser', async ({ page }) => {
@@ -68,9 +68,9 @@ test('an admin who opens Get started by address is told it is for the superuser'
 
 test('a superuser sees every tab and Get started', async ({ page }) => {
     await openSettings(page, 'superuser')
-    expect(await tabNames(page)).toEqual(['Media libraries', 'Metadata providers', 'Notification delivery', 'Authentication', 'Users', 'Approval policies', 'Activity', 'Matches'])
-    await expect(mainNav(page).getByRole('link', { name: 'Get started' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Media libraries' })).toBeVisible()
+    expect(await tabNames(page)).toEqual(['Media Libraries', 'Metadata Providers', 'Notification Delivery', 'Authentication', 'Users', 'Approval Policies', 'Stored Credentials', 'Activity', 'Matches'])
+    await expect(mainNav(page).getByRole('link', { name: 'Get Started' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Media Libraries' })).toBeVisible()
 })
 
 for (const [name, size] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {

@@ -20,11 +20,11 @@ export function RequesterPicker({ session, value, onChange, disabled }: { sessio
     }, [allowed, session.user.id])
     if (!allowed) return null
     return <div className="field requesterPicker">
-        <label htmlFor={id}>Request for</label>
+        <label htmlFor={id}>Request For</label>
         <select id={id} value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
             <option value="">Myself</option>
             {people.map(person => <option key={person.id} value={person.id}>{person.displayName || person.email || person.id}</option>)}
         </select>
-        <p className="fieldHelp">{failed ? 'The list of people could not be loaded.' : 'Choose a person to make them the requester. They are notified of its progress.'}</p>
+        <p className="fieldHelp">{failed ? 'The list of people could not be loaded.' : 'The selected person receives updates.'}</p>
     </div>
 }

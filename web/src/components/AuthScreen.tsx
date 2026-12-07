@@ -31,7 +31,7 @@ export function AuthScreen({ children, start = false }: { children: ReactNode; s
 }
 
 export function MediaKinds() {
-    return <ul className="authKinds" aria-label="What you can request">
+    return <ul className="authKinds" aria-label="What You Can Request">
         {kinds.map(kind => <li key={kind.name}><svg {...icon}>{kind.glyph}</svg>{kind.name}</li>)}
     </ul>
 }

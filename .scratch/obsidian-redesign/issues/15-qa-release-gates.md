@@ -10,8 +10,8 @@ Runs after tickets 01–14. Each ticket also meets its own gates.
 - [x] Reduced motion: the skeleton animation is off when reduced motion is requested (`qa-sweep.spec.ts`).
 - [x] 200% zoom: at 640px CSS width, six main routes and the sign-in screen reflow with no horizontal scrolling (`zoom.spec.ts`). Landscape (844x390) is in the sweep.
 - [x] Side-by-side review against the references is recorded in `.scratch/obsidian-redesign/reference-review.md`: one row per screen, with each remaining difference and whether it stays.
-- [ ] Not done: no independent review by a separate agent. The side-by-side record above is the author's own review.
-- [x] Provenance: `web/src/assets/PROVENANCE.md` lists every bundled asset with its source. The sign-in background and the unused SignalLuxe mark are recorded as unverified, not as licensed.
+- [ ] Independent review: a separate agent reviewed the redesign and its findings are recorded in `open-items.md`. Real artwork, a screen-reader pass and the full keyboard path through every dialog's inner controls remain unchecked.
+- [x] Provenance: `web/src/assets/PROVENANCE.md` records the bundled assets and the owner's confirmation of rights to ship the sign-in artwork.
 - [x] Reproduction commands (below).
 
 ## Comments
@@ -20,3 +20,4 @@ Runs after tickets 01–14. Each ticket also meets its own gates.
 - Open before release: independent review, the 200% zoom check, focus tests for the remaining dialogs, and provenance for the sign-in background and logos.
 - 2026-11-30: Closed the release gaps: zoom check (`zoom.spec.ts`), change-role focus test, and `PROVENANCE.md`. The sweep's mock moved to `superuser-mock.ts` so both specs share it. Full web suite: 517 passed.
 - Still open before release: the independent review, and replacing the unverified SignalLuxe background and mark with licensed or original artwork.
+- 2026-12-03: The independent review has taken place, and its findings are recorded in `open-items.md`. The remaining review coverage is listed in item 21. The owner confirmed rights to the sign-in artwork; the unused SignalLuxe assets were removed.

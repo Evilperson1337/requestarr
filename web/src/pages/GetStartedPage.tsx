@@ -47,6 +47,9 @@ export function GetStartedPage({ session, onChanged }: { session: Session; onCha
     }
 
     const group = (required: boolean) => checklist?.items.filter(item => item.required === required) ?? []
+    const requiredItems = group(true)
+    const completedRequired = requiredItems.filter(item => item.done).length
+    const nextRequired = requiredItems.find(item => !item.done)
     const section = (label: string, required: boolean, intro: string) => <section aria-labelledby={`checklist-${label}`}>
         <h2 id={`checklist-${label}`}>{label}</h2>
         <p>{intro}</p>
@@ -58,15 +61,16 @@ export function GetStartedPage({ session, onChanged }: { session: Session; onCha
         </li>)}</ul>
     </section>
     return <main className="shell checklist">
-        <h1>Get started</h1>
+        <h1>Get Started</h1>
         <p>Requestarr is signed in and ready. These steps are worked out from how the instance is set up right now; each one opens the part of Settings that applies it.</p>
-        {error && <div role="alert" className="errorBox"><p>{error}</p><button type="button" className="button secondary" onClick={() => void load()}>Try again</button></div>}
+        {error && <div role="alert" className="errorBox"><p>{error}</p><button type="button" className="button secondary" onClick={() => void load()}>Try Again</button></div>}
         {!checklist && !error && <p role="status">Loading the checklist…</p>}
         {checklist && <>
             {checklist.dismissed && <p role="status">This checklist was dismissed. It stays here for reference.</p>}
+            {!checklist.dismissed && <div className="checkWelcome"><div><h2>Welcome To Requestarr.</h2><p>Connect your library and metadata providers to make media searchable and show what you already have.</p>{nextRequired && <a className="button" href={targets[nextRequired.key]} onClick={followLink}>Continue Setup</a>}</div><div className="checkProgress"><strong>{completedRequired} of {requiredItems.length}</strong><span>Required steps complete</span><progress value={completedRequired} max={requiredItems.length || 1} aria-label="Required Setup Progress" /></div></div>}
             {section('Required', true, 'Without these, people cannot search or see what you already have.')}
             {section('Optional', false, 'Worth a look, but Requestarr works without them.')}
-            {!checklist.dismissed && <div className="checkActions"><button type="button" className="button secondary" disabled={busy} onClick={() => void dismiss()}>Dismiss checklist</button></div>}
+            {!checklist.dismissed && <div className="checkActions"><button type="button" className="button secondary" disabled={busy} onClick={() => void dismiss()}>Dismiss Checklist</button></div>}
         </>}
     </main>
 }

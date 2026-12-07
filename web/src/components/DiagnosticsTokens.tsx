@@ -60,7 +60,7 @@ export function DiagnosticsTokens({ csrfToken, onRequestError }: { csrfToken: st
 
     const now = Date.now()
     const active = (tokens ?? []).filter(token => new Date(token.expiresAt).getTime() > now).length
-    return <SettingsSection title="Diagnostics tokens" description={<>A token lets a tool you run, such as <code>scripts/agent/requestarr-diag.sh</code>, read this server&apos;s logs, status, job runs and where each credential comes from, and nothing else: it cannot change anything, see people or requests, or read a secret. It stops working when it expires, when you revoke it, or when you stop being a superuser who can sign in. Up to {maxActive} may be active at once.</>}>
+    return <SettingsSection title="Diagnostics Tokens" description={<>A token lets a tool you run, such as <code>scripts/agent/requestarr-diag.sh</code>, read this server&apos;s logs, status, job runs and where each credential comes from, and nothing else: it cannot change anything, see people or requests, or read a secret. It stops working when it expires, when you revoke it, or when you stop being a superuser who can sign in. Up to {maxActive} may be active at once.</>}>
         <div aria-live="polite" className="authMessages">
             {error && <p role="alert" className="errorBox">{error}</p>}
             {notice && <p role="status" className="authOk">{notice}</p>}
@@ -70,22 +70,22 @@ export function DiagnosticsTokens({ csrfToken, onRequestError }: { csrfToken: st
             <p><code className="oneTime">{created.value}</code></p>
             <p>This is the only time the token is shown. It is not stored and cannot be shown again; if you lose it, revoke it and make another. It expires {when(created.token.expiresAt)}.</p>
             <div className="draftActions">
-                <button type="button" className="button secondary" onClick={() => void copy()}>Copy token</button>
+                <button type="button" className="button secondary" onClick={() => void copy()}>Copy Token</button>
                 <button type="button" className="button" onClick={() => { setCreated(null); setCopied('') }}>I have saved the token</button>
             </div>
             <p role="status" className="authOk">{copied}</p>
         </div>}
         <form className="authForm" onSubmit={create}>
             <div className="authFields">
-                <div className="field"><label htmlFor={`${id}-name`}>Token name</label><input id={`${id}-name`} type="text" maxLength={80} required autoComplete="off" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. my laptop" /></div>
+                <div className="field"><label htmlFor={`${id}-name`}>Token Name</label><input id={`${id}-name`} type="text" maxLength={80} required autoComplete="off" value={name} onChange={e => setName(e.target.value)} placeholder="E.g. My Laptop" /></div>
                 <div className="field"><label htmlFor={`${id}-days`}>Lifetime</label><select id={`${id}-days`} value={days} onChange={e => setDays(Number(e.target.value))}>{lifetimes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
             </div>
             <div className="draftActions"><button className="button" type="submit" disabled={!!busy || name.trim() === '' || active >= maxActive}>{busy === 'create' ? 'Creating…' : 'Create token'}</button>{active >= maxActive && <span className="fieldHelp">Revoke a token to make another.</span>}</div>
         </form>
         {loadError && <p role="alert" className="errorBox">{loadError} <button type="button" className="button secondary" onClick={() => void load()}>Retry</button></p>}
         {tokens && tokens.length === 0 && <p>No diagnostics tokens.</p>}
-        {tokens && tokens.length > 0 && <div className="table-wrap" role="region" aria-label="Diagnostics token list" tabIndex={0}><table>
-            <thead><tr><th scope="col">Name</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col">Action</th></tr></thead>
+        {tokens && tokens.length > 0 && <div className="table-wrap" role="region" aria-label="Diagnostics Token List" tabIndex={0}><table>
+            <thead><tr><th scope="col">Name</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Last Used</th><th scope="col">Action</th></tr></thead>
             <tbody>{tokens.map(token => <tr key={token.id}>
                 <td>{token.name}</td>
                 <td><time dateTime={token.createdAt}>{when(token.createdAt)}</time></td>

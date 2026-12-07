@@ -39,7 +39,7 @@ test('the admin nav counts requests waiting and opens them filtered', async ({ p
     await page.goto('/library')
     const link = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /^Requests/ })
     await expect(link).toContainText('3')
-    await expect(link.getByLabel('3 waiting for approval')).toBeVisible()
+    await expect(link.getByLabel('3 requests awaiting approval')).toBeVisible()
     await link.click()
     await expect(page).toHaveURL(/\/requests\?status=requested$/)
     await expect(page.getByRole('button', { name: 'Requested', exact: true })).toHaveAttribute('aria-pressed', 'true')

@@ -11,7 +11,7 @@ const length = (seconds?: number) => (seconds ? `${Math.floor(seconds / 60)}:${S
 type Props<T> = { items: T[]; existing?: Selection; noun: string; onChange: (selection: Selection, valid: boolean) => void }
 
 function Mode({ whole, setWhole, wholeLabel, partLabel, id }: { whole: boolean; setWhole: (whole: boolean) => void; wholeLabel: string; partLabel: string; id: string }) {
-    return <div className="pickMode" role="radiogroup" aria-label="What to request">
+    return <div className="pickMode" role="radiogroup" aria-label="What To Request">
         <label><input type="radio" name={id} checked={whole} onChange={() => setWhole(true)} /> {wholeLabel}</label>
         <label><input type="radio" name={id} checked={!whole} onChange={() => setWhole(false)} /> {partLabel}</label>
     </div>
@@ -28,12 +28,12 @@ export function TrackPicker({ items, existing, noun, onChange }: Props<Track>) {
     const open = items.filter(t => !have.has(t.id))
     function toggle(id: string) { setPicked(current => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next }) }
     return <fieldset className="picker">
-        <legend>What to request</legend>
+        <legend>What To Request</legend>
         <Mode id="track-mode" whole={whole} setWhole={setWhole} wholeLabel={`Whole ${noun}`} partLabel="Choose tracks" />
         {!whole && <>
             <div className="pickActions">
                 <span role="status">{picked.size} of {open.length} selected</span>
-                <button type="button" className="linkButton" onClick={() => setPicked(new Set(open.map(t => t.id)))}>Select all</button>
+                <button type="button" className="linkButton" onClick={() => setPicked(new Set(open.map(t => t.id)))}>Select All</button>
                 <button type="button" className="linkButton" onClick={() => setPicked(new Set())}>Clear</button>
             </div>
             <ul className="pickList" aria-label="Tracks">{items.map(t => <li key={t.id}>
@@ -82,12 +82,12 @@ export function SeasonPicker({ items, existing, noun, onChange }: Props<Season>)
     }
     const count = seasons.size + episodes.size
     return <fieldset className="picker">
-        <legend>What to request</legend>
+        <legend>What To Request</legend>
         <Mode id="season-mode" whole={whole} setWhole={setWhole} wholeLabel={`Whole ${noun}`} partLabel="Choose seasons or episodes" />
         {!whole && <>
             <div className="pickActions">
                 <span role="status">{count === 0 ? 'Nothing selected' : `${seasons.size} ${seasons.size === 1 ? 'season' : 'seasons'}, ${episodes.size} ${episodes.size === 1 ? 'episode' : 'episodes'}`}</span>
-                <button type="button" className="linkButton" onClick={() => { setSeasons(new Set(items.filter(s => !haveSeason.has(s.number)).map(s => s.number))); setEpisodes(new Set()) }}>Select all</button>
+                <button type="button" className="linkButton" onClick={() => { setSeasons(new Set(items.filter(s => !haveSeason.has(s.number)).map(s => s.number))); setEpisodes(new Set()) }}>Select All</button>
                 <button type="button" className="linkButton" onClick={() => { setSeasons(new Set()); setEpisodes(new Set()) }}>Clear</button>
             </div>
             <ul className="pickList" aria-label="Seasons">{items.map(season => {

@@ -44,6 +44,54 @@ func scanLibraryItem(row pgx.Row, extra ...any) (domain.LibraryItem, error) {
 	return it, nil
 }
 
+type libraryCopyWire struct {
+	ID         string    `json:"id"`
+	Source     string    `json:"source"`
+	SourceKind string    `json:"sourceKind"`
+	AddedAt    time.Time `json:"addedAt"`
+	Detail     string    `json:"detail"`
+	HasArt     bool      `json:"hasArt"`
+	Link       string    `json:"link"`
+	OpenIssues int       `json:"openIssues"`
+}
+
+func scanGroupedLibraryItem(row pgx.Row) (domain.LibraryItem, error) {
+	var it domain.LibraryItem
+	var hasArt bool
+	var added time.Time
+	var link string
+	var open int64
+	var rawCopies []byte
+	if err := row.Scan(&it.ID, &it.Title, &it.Year, &it.MediaType, &it.Source, &it.SourceKind, &added, &it.Detail, &hasArt, &link, &open, &rawCopies); err != nil {
+		return domain.LibraryItem{}, err
+	}
+	it.AddedAt, it.OpenIssues, it.IssueKinds = added.UTC(), int(open), domain.IssueKindOptions(it.MediaType)
+	if hasArt {
+		it.ArtworkURL = "/api/v1/library/items/" + it.ID + "/artwork"
+	}
+	if safeLibraryLink(link) {
+		it.Link = link
+	}
+	var copies []libraryCopyWire
+	if err := json.Unmarshal(rawCopies, &copies); err != nil {
+		return domain.LibraryItem{}, fmt.Errorf("decode library copies: %w", err)
+	}
+	for _, copy := range copies {
+		c := domain.LibraryCopy{ID: copy.ID, Source: copy.Source, SourceKind: copy.SourceKind, AddedAt: copy.AddedAt.UTC(), Detail: copy.Detail, OpenIssues: copy.OpenIssues}
+		if copy.HasArt {
+			c.ArtworkURL = "/api/v1/library/items/" + c.ID + "/artwork"
+			if c.ID == it.ID || it.ArtworkURL == "" {
+				it.ArtworkURL = c.ArtworkURL
+			}
+		}
+		if safeLibraryLink(copy.Link) {
+			c.Link = copy.Link
+		}
+		it.Copies = append(it.Copies, c)
+	}
+	return it, nil
+}
+
 // encodeLibraryCursor names the last entry of a page: its order, its sort value and its id.
 func encodeLibraryCursor(sort domain.LibrarySort, key, id string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(string(sort) + "|" + key + "|" + id))
@@ -130,9 +178,10 @@ func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
-// BrowseLibrary lists one media type of what the enabled Sources hold now, newest
-// added first. Only items in a Source's latest complete snapshot count, and one
-// title in two libraries of the same Source is one entry.
+// BrowseLibrary lists canonical titles in the enabled Sources' latest complete
+// snapshots, newest added first. Shared identity is preferred; exact media type,
+// title and year connect copies when one or more Sources lack that identity.
+// One Source contributes at most one copy to a canonical title.
 func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domain.LibraryPage, error) {
 	switch q.Type {
 	case domain.MediaMovie, domain.MediaTV, domain.MediaAlbum, domain.MediaGame, domain.MediaAudiobook, domain.LibraryAllTypes:
@@ -161,14 +210,61 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 		args = append(args, "%"+escapeLike(strings.ToLower(search))+"%")
 		where = append(where, fmt.Sprintf("lower(i.title) LIKE $%d", len(args)))
 	}
-	// The total counts the same entries without the cursor or the page limit.
-	var total int
-	countQuery := `SELECT count(*) FROM (
-		SELECT DISTINCT ON (i.source_id,lower(i.title),COALESCE(i.year,0)) i.id
+	if q.IssuesOnly {
+		where = append(where, `EXISTS (SELECT 1 FROM issues iss WHERE iss.inventory_item_id=i.id AND iss.status IN ('open','in_progress'))`)
+	}
+	// Reduce same-Source duplicate rows first. Prefer a stable identity when a
+	// title/year bucket has one; when identity is absent on one or more copies,
+	// use exact normalized media type, title and year. Conflicting identities in
+	// the same title/year bucket remain separate.
+	identityKey := `COALESCE(
+			(SELECT 'catalog:'||e.catalog_item_id::text FROM availability_evidence e WHERE e.source_id=i.source_id AND e.source_item_id=i.source_item_id ORDER BY e.observed_at DESC LIMIT 1),
+			NULLIF('tmdb:'||COALESCE(i.external_ids->>'tmdb',''),'tmdb:'),
+			NULLIF('imdb:'||COALESCE(i.external_ids->>'imdb',''),'imdb:'),
+			NULLIF('tvdb:'||COALESCE(i.external_ids->>'tvdb',''),'tvdb:'),
+			NULLIF('musicbrainz:'||COALESCE(i.external_ids->>'mbid',''),'musicbrainz:'),
+			NULLIF('musicbrainz:'||COALESCE(i.external_ids->>'musicbrainz',''),'musicbrainz:'),
+			NULLIF('musicbrainz-release:'||COALESCE(i.external_ids->>'musicbrainz-release',''),'musicbrainz-release:'),
+			NULLIF('igdb:'||COALESCE(i.external_ids->>'igdb',''),'igdb:'),
+			NULLIF('audible:'||COALESCE(i.external_ids->>'audible',''),'audible:'))`
+	titleYearKey := `CASE WHEN COALESCE(i.year,0)=0 THEN 'unknown-year:'||i.id::text ELSE 'title:'||i.media_type||':'||lower(btrim(i.title))||':'||i.year::text END`
+	candidateColumns := `i.id::text AS id,i.title AS title,COALESCE(i.year,0) AS year,i.media_type AS media_type,
+		src.name AS name,src.kind AS kind,COALESCE(i.added_at,i.first_seen_at) AS added,i.detail AS detail,
+		i.artwork_ref<>'' AS has_art,COALESCE(i.external_url,'') AS link,
+		(SELECT count(*) FROM issues iss WHERE iss.inventory_item_id=i.id AND iss.status IN ('open','in_progress')) AS open_issues,
+		` + identityKey + ` AS identity_key,` + titleYearKey + ` AS title_year_key`
+	candidateRows := `SELECT DISTINCT ON (i.source_id,i.media_type,lower(i.title),COALESCE(i.year,0),` + identityKey + `) ` + candidateColumns + `
 		FROM inventory_items i JOIN library_sources src ON src.id=i.source_id AND src.enabled
 		WHERE ` + strings.Join(where, " AND ") + `
-		ORDER BY i.source_id,lower(i.title),COALESCE(i.year,0)
-	) d`
+		ORDER BY i.source_id,i.media_type,lower(i.title),COALESCE(i.year,0),` + identityKey + `,COALESCE(i.added_at,i.first_seen_at) DESC`
+	identityBuckets := `SELECT title_year_key,count(DISTINCT identity_key) AS identity_count,min(identity_key) AS only_identity,
+		COALESCE(bool_or(n.identity_count>1),false) AS identity_conflict
+		FROM candidate_rows r LEFT JOIN (
+			SELECT title_year_key,split_part(identity_key,':',1) AS identity_namespace,count(DISTINCT identity_key) AS identity_count
+			FROM candidate_rows WHERE identity_key IS NOT NULL GROUP BY title_year_key,split_part(identity_key,':',1)
+		) n USING (title_year_key) GROUP BY title_year_key`
+	candidates := `SELECT r.*,CASE WHEN b.identity_count=1 THEN b.only_identity
+		WHEN b.identity_conflict THEN COALESCE(r.identity_key,r.title_year_key)
+		ELSE r.title_year_key END AS canonical_key
+		FROM candidate_rows r JOIN identity_buckets b USING (title_year_key)`
+	ctePrefix := `WITH candidate_rows AS (` + candidateRows + `), identity_buckets AS (` + identityBuckets + `), candidates AS (` + candidates + `)`
+	groupBy := `media_type,canonical_key`
+	grouped := `SELECT
+		(array_agg(id::uuid ORDER BY added DESC,id::uuid))[1]::text AS id,
+		(array_agg(title ORDER BY added DESC,id::uuid))[1] AS title,
+		(array_agg(year ORDER BY added DESC,id::uuid))[1] AS year,media_type,
+		(array_agg(name ORDER BY added DESC,id::uuid))[1] AS name,
+		(array_agg(kind ORDER BY added DESC,id::uuid))[1] AS kind,
+		max(added) AS added,
+		(array_agg(detail ORDER BY added DESC,id::uuid))[1] AS detail,
+		bool_or(has_art) AS has_art,
+		(array_agg(link ORDER BY added DESC,id::uuid))[1] AS link,
+		sum(open_issues)::bigint AS open_issues,
+		jsonb_agg(jsonb_build_object('id',id,'source',name,'sourceKind',kind,'addedAt',added,'detail',detail,'hasArt',has_art,'link',link,'openIssues',open_issues) ORDER BY name,id) AS copies
+		FROM candidates GROUP BY ` + groupBy
+	// The total counts canonical titles, before the cursor or page limit.
+	var total int
+	countQuery := ctePrefix + ` SELECT count(*) FROM (SELECT 1 FROM candidates GROUP BY ` + groupBy + `) d`
 	if err := s.pool.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
 		return domain.LibraryPage{}, fmt.Errorf("count library items: %w", err)
 	}
@@ -203,12 +299,8 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 	}
 	outer, order := libraryOrder(sort, &args, cursorKey, cursorID)
 	args = append(args, limit+1)
-	query := `SELECT * FROM (
-		SELECT DISTINCT ON (i.source_id,lower(i.title),COALESCE(i.year,0)) ` + libraryItemColumns + `
-		FROM inventory_items i JOIN library_sources src ON src.id=i.source_id AND src.enabled
-		WHERE ` + strings.Join(where, " AND ") + `
-		ORDER BY i.source_id,lower(i.title),COALESCE(i.year,0),COALESCE(i.added_at,i.first_seen_at) DESC
-	) d(id,title,year,media_type,name,kind,added,detail,has_art,link,open_issues) ` + outer + `
+	query := ctePrefix + `, grouped AS (` + grouped + `)
+	SELECT * FROM grouped d ` + outer + `
 	ORDER BY ` + order + ` LIMIT $` + fmt.Sprint(len(args))
 	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -217,7 +309,7 @@ func (s *Store) BrowseLibrary(ctx context.Context, q domain.LibraryQuery) (domai
 	defer rows.Close()
 	page := domain.LibraryPage{Items: []domain.LibraryItem{}, Total: total}
 	for rows.Next() {
-		it, err := scanLibraryItem(rows)
+		it, err := scanGroupedLibraryItem(rows)
 		if err != nil {
 			return domain.LibraryPage{}, fmt.Errorf("scan library item: %w", err)
 		}

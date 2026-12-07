@@ -36,6 +36,6 @@ export function LocalSignInForm({ onSignedIn }: { onSignedIn: () => void }) {
             <input required type="password" maxLength={1024} autoComplete="current-password" autoFocus value={password} onChange={e => setPassword(e.target.value)} />
         </label>
         {error && <p role="alert" className="errorBox">{error}</p>}
-        <button className="button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button className="button" disabled={busy}>{busy ? 'Signing in…' : 'Sign In'}</button>
     </form>
 }

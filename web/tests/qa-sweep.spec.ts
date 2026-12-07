@@ -16,6 +16,8 @@ const routes = ['/', '/library', '/requests', '/issues', '/notifications', '/acc
 
 for (const size of viewports) for (const route of routes) {
     test(`${route} at ${size.name} has no serious axe violations and no horizontal overflow`, async ({ page }) => {
+        const pageErrors: string[] = []
+        page.on('pageerror', error => pageErrors.push(error.message))
         await page.setViewportSize({ width: size.width, height: size.height })
         await mockSuperuser(page)
         await page.goto(route)
@@ -23,6 +25,7 @@ for (const size of viewports) for (const route of routes) {
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
         const serious = results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}: ${v.help}`)
         expect(serious).toEqual([])
+        expect(pageErrors).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     })
 }

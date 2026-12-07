@@ -13,6 +13,110 @@ import (
 	"github.com/evilperson1337/requestarr/internal/inventory"
 )
 
+func TestBrowseLibraryGroupsCopiesAndKeepsIssuesSourceSpecificIntegration(t *testing.T) {
+	ctx, s, _ := integrationStore(t)
+	plex := inventory.Descriptor{ID: newUUID(), Kind: "plex", Name: "Plex grouping fixture", MediaTypes: []domain.MediaType{domain.MediaMovie}}
+	jellyfin := inventory.Descriptor{ID: newUUID(), Kind: "jellyfin", Name: "Jellyfin grouping fixture", MediaTypes: []domain.MediaType{domain.MediaMovie}}
+	tag := newUUID()[:8]
+	title := func(name string) string { return "grp " + name + " " + tag }
+	fixtureName := func(name string) string { return strings.TrimPrefix(strings.TrimSuffix(name, " "+tag), "grp ") }
+	observed := time.Now().UTC()
+	plexItems := []inventory.Item{
+		{SourceID: plex.ID, SourceItemID: "no-id", MediaType: domain.MediaMovie, Title: title("No IDs"), Year: 2020, ExternalURL: "https://plex.example.test/no-id"},
+		{SourceID: plex.ID, SourceItemID: "different-id-kind", MediaType: domain.MediaMovie, Title: title("No Shared ID"), Year: 2021, ExternalIDs: map[string]string{"tmdb": "42"}, ExternalURL: "https://plex.example.test/different-id-kind"},
+		{SourceID: plex.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Old Catalog Title"), Year: 2018, ExternalIDs: map[string]string{"tmdb": "9001"}},
+		{SourceID: plex.ID, SourceItemID: "edition-a", MediaType: domain.MediaMovie, Title: title("Distinct Editions"), Year: 2019, ExternalIDs: map[string]string{"tmdb": "111"}},
+	}
+	jellyfinItems := []inventory.Item{
+		{SourceID: jellyfin.ID, SourceItemID: "no-id", MediaType: domain.MediaMovie, Title: title("No IDs"), Year: 2020, ExternalURL: "https://jellyfin.example.test/no-id"},
+		{SourceID: jellyfin.ID, SourceItemID: "different-id-kind", MediaType: domain.MediaMovie, Title: title("No Shared ID"), Year: 2021, ExternalIDs: map[string]string{"imdb": "tt42"}, ExternalURL: "https://jellyfin.example.test/different-id-kind"},
+		{SourceID: jellyfin.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Current Catalog Title"), Year: 2022, ExternalIDs: map[string]string{"tmdb": "9001"}},
+		{SourceID: jellyfin.ID, SourceItemID: "edition-b", MediaType: domain.MediaMovie, Title: title("Distinct Editions"), Year: 2019, ExternalIDs: map[string]string{"tmdb": "222"}},
+	}
+	for _, fixture := range []struct {
+		descriptor inventory.Descriptor
+		items      []inventory.Item
+		url        string
+	}{{plex, plexItems, "https://plex.example.test"}, {jellyfin, jellyfinItems, "https://jellyfin.example.test"}} {
+		if err := s.PersistSnapshot(ctx, fixture.descriptor, fixture.url, inventory.Snapshot{SourceID: fixture.descriptor.ID, Complete: true, ObservedAt: observed, Items: fixture.items}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	page, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaMovie, Search: tag, Limit: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.Total != 5 || len(page.Items) != 5 {
+		t.Fatalf("canonical titles = %d, got %d entries: %+v", page.Total, len(page.Items), page.Items)
+	}
+	byTitle := make(map[string]domain.LibraryItem, len(page.Items))
+	for _, item := range page.Items {
+		byTitle[fixtureName(item.Title)] = item
+	}
+	for _, name := range []string{"No IDs", "No Shared ID", "Old Catalog Title"} {
+		item := byTitle[name]
+		if len(item.Copies) != 2 {
+			t.Fatalf("%s item = %+v, want one Plex and one Jellyfin copy", name, item)
+		}
+	}
+	var sharedIdentityGroup bool
+	for _, item := range page.Items {
+		name := fixtureName(item.Title)
+		if (name == "Current Catalog Title" || name == "Old Catalog Title") && len(item.Copies) == 2 {
+			sharedIdentityGroup = true
+		}
+	}
+	if !sharedIdentityGroup {
+		t.Fatalf("shared catalog identity did not group title variations: %+v", page.Items)
+	}
+	if byTitle["Distinct Editions"].ID == "" || len(byTitle["Distinct Editions"].Copies) != 1 {
+		t.Fatalf("Plex edition was merged across conflicting TMDb IDs: %+v", byTitle["Distinct Editions"])
+	}
+	var editionEntries int
+	for _, item := range page.Items {
+		if fixtureName(item.Title) == "Distinct Editions" {
+			editionEntries++
+			if len(item.Copies) != 1 {
+				t.Fatalf("conflicting edition entry has copies: %+v", item)
+			}
+		}
+	}
+	if editionEntries != 2 {
+		t.Fatalf("conflicting stable IDs produced %d entries, want 2", editionEntries)
+	}
+
+	var jellyfinCopy string
+	for _, copy := range byTitle["No Shared ID"].Copies {
+		if copy.SourceKind == "jellyfin" {
+			jellyfinCopy = copy.ID
+		}
+	}
+	if jellyfinCopy == "" {
+		t.Fatalf("grouped title has no Jellyfin copy: %+v", byTitle["No Shared ID"].Copies)
+	}
+	userID := integrationUser(t, ctx, s)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO issues(id,inventory_item_id,kind,part,part_key,status,created_by,created_at,updated_at) VALUES($1,$2,'missing','{}','', 'open',$3,now(),now())`, newUUID(), jellyfinCopy, userID); err != nil {
+		t.Fatal(err)
+	}
+	withIssue, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaMovie, Search: title("No Shared ID"), Limit: 100})
+	if err != nil || len(withIssue.Items) != 1 || withIssue.Items[0].OpenIssues != 1 {
+		t.Fatalf("grouped Issue summary = %+v, err %v", withIssue, err)
+	}
+	copyIssues := map[string]int{}
+	for _, copy := range withIssue.Items[0].Copies {
+		copyIssues[copy.SourceKind] = copy.OpenIssues
+	}
+	if copyIssues["plex"] != 0 || copyIssues["jellyfin"] != 1 {
+		t.Fatalf("Issue count escaped its source copy: %v", copyIssues)
+	}
+
+	filtered, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaMovie, Search: title("No Shared ID"), Source: "plex", Limit: 100})
+	if err != nil || len(filtered.Items) != 1 || len(filtered.Items[0].Copies) != 1 || filtered.Items[0].Copies[0].SourceKind != "plex" {
+		t.Fatalf("source filter did not restrict copies: %+v, err %v", filtered, err)
+	}
+}
+
 func TestBrowseLibraryFiltersPagesAndHidesWhatLeftIntegration(t *testing.T) {
 	ctx, s, _ := integrationStore(t)
 	d := inventory.Descriptor{ID: newUUID(), Kind: "romm", Name: "Browse fixture", MediaTypes: []domain.MediaType{domain.MediaGame, domain.MediaMovie}}
@@ -48,6 +152,24 @@ func TestBrowseLibraryFiltersPagesAndHidesWhatLeftIntegration(t *testing.T) {
 	every, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.LibraryAllTypes, Search: "bfx", Limit: 100})
 	if err != nil || every.Total < all.Total {
 		t.Fatalf("an all-types search must find at least the games: %d against %d, err %v", every.Total, all.Total, err)
+	}
+	var issueTarget string
+	for _, item := range all.Items {
+		if item.Title == "bfx Quest 4" {
+			issueTarget = item.ID
+			break
+		}
+	}
+	if issueTarget == "" {
+		t.Fatal("fixture issue target was not listed")
+	}
+	userID := integrationUser(t, ctx, s)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO issues(id,inventory_item_id,kind,part,part_key,status,created_by,created_at,updated_at) VALUES($1,$2,'missing','{}','', 'open',$3,now(),now())`, newUUID(), issueTarget, userID); err != nil {
+		t.Fatal(err)
+	}
+	withIssues, err := s.BrowseLibrary(ctx, domain.LibraryQuery{Type: domain.MediaGame, Search: "bfx", IssuesOnly: true, Limit: 100})
+	if err != nil || withIssues.Total != 1 || len(withIssues.Items) != 1 || withIssues.Items[0].ID != issueTarget || withIssues.Items[0].OpenIssues != 1 {
+		t.Fatalf("issues-only filter = %+v err %v", withIssues, err)
 	}
 	var titles []string
 	seen := map[string]bool{}

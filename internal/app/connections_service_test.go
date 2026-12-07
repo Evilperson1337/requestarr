@@ -3,11 +3,15 @@ package app
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/evilperson1337/requestarr/internal/httpapi"
 	"github.com/evilperson1337/requestarr/internal/secrets"
+	"github.com/evilperson1337/requestarr/internal/setup"
+	"github.com/evilperson1337/requestarr/internal/setup/checks"
 	"github.com/evilperson1337/requestarr/internal/sources"
 )
 
@@ -70,6 +74,32 @@ func TestAddressAndCredentialAreSavedAndAppliedOnce(t *testing.T) {
 		if string(row.Ciphertext) == plexTokenProbe {
 			t.Fatal("the credential reached the store unsealed")
 		}
+	}
+}
+
+func TestDraftConnectionProbeUsesFormValuesWithoutSavingThem(t *testing.T) {
+	const draftToken = "draft-plex-token"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/library/sections" || r.Header.Get("X-Plex-Token") != draftToken {
+			t.Errorf("probe request path=%q token=%q", r.URL.Path, r.Header.Get("X-Plex-Token"))
+		}
+		w.Header().Set("Content-Type", "application/xml")
+		_, _ = w.Write([]byte(`<MediaContainer/>`))
+	}))
+	defer server.Close()
+
+	repo := &savingRepo{mutableRepo: &mutableRepo{conns: map[string]sources.Connection{}}}
+	svc, rig := newConnectionsRig(t, repo, hexKeyA)
+	svc.checker = checks.New(checks.Config{Runtime: setup.Runtime{Development: true}, Secrets: svc.secrets, Client: server.Client()})
+	result, err := svc.TestConnectionDraft(context.Background(), "plex", sources.Connection{Slug: "plex", URL: server.URL}, map[secrets.Name]string{secrets.PlexToken: draftToken})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.OK || result.Code != string(setup.CheckOK) {
+		t.Fatalf("draft probe result = %+v", result)
+	}
+	if repo.saves != 0 || len(repo.conns) != 0 || len(repo.rows) != 0 || rig.built != 0 {
+		t.Fatalf("draft probe changed saved state: saves=%d connections=%v secrets=%d builds=%d", repo.saves, repo.conns, len(repo.rows), rig.built)
 	}
 }
 

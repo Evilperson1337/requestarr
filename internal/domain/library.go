@@ -74,7 +74,19 @@ func (d LibraryDetails) Empty() bool {
 	return d.Synopsis == "" && d.Rating == 0 && d.ContentRating == "" && len(d.Genres) == 0 && d.RuntimeMinutes == 0
 }
 
-// LibraryItem is one thing a Source holds, as the Library page lists and opens it.
+// LibraryCopy is one Source's copy of a canonical Library item.
+type LibraryCopy struct {
+	ID         string    `json:"id"`
+	Source     string    `json:"source"`
+	SourceKind string    `json:"sourceKind"`
+	AddedAt    time.Time `json:"addedAt"`
+	Detail     string    `json:"detail,omitempty"`
+	ArtworkURL string    `json:"artworkUrl,omitempty"`
+	Link       string    `json:"link,omitempty"`
+	OpenIssues int       `json:"openIssues"`
+}
+
+// LibraryItem is one canonical title as the Library page lists and opens it.
 type LibraryItem struct {
 	ID         string    `json:"id"`
 	Title      string    `json:"title"`
@@ -96,6 +108,8 @@ type LibraryItem struct {
 	Details *LibraryDetails `json:"details,omitempty"`
 	// Tracks lists an album's tracks, when its library reports them. Only a single item has them.
 	Tracks []LibraryTrack `json:"tracks,omitempty"`
+	// Copies are the Source-specific inventory entries for this canonical title.
+	Copies []LibraryCopy `json:"copies,omitempty"`
 }
 
 // LibraryTrack is one track of an album a Source holds.
@@ -131,6 +145,8 @@ type LibraryQuery struct {
 	Search string
 	// Source is a Source kind slug such as "plex"; empty means all.
 	Source string
+	// IssuesOnly limits the listing to items with an open or in-progress Issue.
+	IssuesOnly bool
 	// Sort orders the listing; empty means LibrarySortAdded.
 	Sort  LibrarySort
 	Limit int

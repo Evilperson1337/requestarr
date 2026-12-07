@@ -231,6 +231,15 @@ func TestIssueListDetailAndCountsRespectWhoIsAskingIntegration(t *testing.T) {
 	if n, _ := svc.OpenCount(ctx, mineActor); n != 1 {
 		t.Fatalf("my open count = %d", n)
 	}
+	otherItem := libraryItem(t, ctx, s, "other-"+newUUID()[:8], domain.MediaMovie)
+	other, err := svc.Report(ctx, issues.ReportInput{Actor: mineActor, ItemID: otherItem, Kind: domain.IssueVideo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	filtered, err := svc.List(ctx, mineActor, domain.IssueQuery{Limit: 100, LibraryItemID: item})
+	if err != nil || !has(filtered, a.Issue.ID) || has(filtered, b.Issue.ID) || has(filtered, other.Issue.ID) {
+		t.Fatalf("item filter must respect item and reporter access: %v", err)
+	}
 	// Pages are stable and do not repeat.
 	first, _ := svc.List(ctx, adminActor, domain.IssueQuery{Limit: 1})
 	if first.NextCursor == nil || len(first.Items) != 1 {

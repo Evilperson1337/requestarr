@@ -72,10 +72,10 @@ test('a superuser grants requesters movies with a reason, and the save names the
 test('a person can be added and removed, and a viewer is never offered', async ({ page }) => {
     const state = await openSettings(page, 'superuser', empty)
     await page.goto('/settings?tab=approvals')
-    const picker = page.getByLabel('Add a person')
-    await expect(picker.locator('option')).toHaveText(['Choose a person', 'Ana', 'Cy'])
+    const picker = page.getByLabel('Add a Person')
+    await expect(picker.locator('option')).toHaveText(['Choose a Person', 'Ana', 'Cy'])
     await picker.selectOption('u-ana')
-    await page.getByRole('button', { name: 'Add user' }).click()
+    await page.getByRole('button', { name: 'Add User' }).click()
     await page.getByRole('button', { name: 'Edit Ana' }).click()
     await page.getByRole('checkbox', { name: 'Ana Audiobook' }).check()
     await page.getByLabel('Reason for this change (recorded in the audit log)').fill('Ana runs the audiobook queue')

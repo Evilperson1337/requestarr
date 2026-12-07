@@ -71,22 +71,22 @@ export function ServerLogs({ onRequestError }: { onRequestError: (error: unknown
     const needle = filter.trim().toLowerCase()
     const shown = entries.filter(entry => !needle || entry.message.toLowerCase().includes(needle) || entry.attrs.some(a => `${a.key}=${a.value}`.toLowerCase().includes(needle))).reverse()
 
-    return <SettingsSection title="Server logs" description={<>The most recent {capacity || 1000} records the server wrote, newest first, kept in memory only: a restart clears them. They are the same lines the container writes to its standard output, at the level set by <code>REQUESTARR_LOG_LEVEL</code> (set it to <code>debug</code> for more detail). Credentials, group names and search text are never logged.</>}>
+    return <SettingsSection title="Server Logs" description={<>The most recent {capacity || 1000} records the server wrote, newest first, kept in memory only: a restart clears them. They are the same lines the container writes to its standard output, at the level set by <code>REQUESTARR_LOG_LEVEL</code> (set it to <code>debug</code> for more detail). Credentials, group names and search text are never logged.</>}>
         <div className="logControls">
             <label className="field">Show<select value={level} onChange={event => setLevel(event.target.value as Level)}>{levels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className="field">Filter<input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="e.g. romm, sign-in, failed" /></label>
-            <label className="logFollow"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />Follow new records</label>
+            <label className="field">Filter<input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="E.g. RomM, Sign-In, Failed" /></label>
+            <label className="logFollow"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />Follow New Records</label>
             <button type="button" className="button secondary" disabled={loading} onClick={() => void load(false)}>Refresh</button>
         </div>
         <p role="status" aria-live="polite">{loading ? 'Loading server logs…' : loaded ? `${shown.length} of ${entries.length} records shown.` : ''}</p>
         {error && <p role="alert" className="error">{error}</p>}
         {held.length > 0 && <div className="logHeld"><Button variant="secondary" onClick={closeInspection}>Show {held.length} new {held.length === 1 ? 'record' : 'records'}</Button><span className="fieldHelp">Held while you read a record. Closing the record shows them.</span></div>}
-        {inspected && <section className="logDetail" aria-label="Record details"><h3>Record details</h3>
+        {inspected && <section className="logDetail" aria-label="Record Details"><h3>Record Details</h3>
             <dl><dt>Time</dt><dd><time dateTime={inspected.time}>{new Date(inspected.time).toLocaleString()}</time></dd><dt>Level</dt><dd>{inspected.level}</dd><dt>Message</dt><dd>{inspected.message}</dd>
             {inspected.attrs.map((a, i) => <Fragment key={i}><dt>{a.key}</dt><dd>{a.value}</dd></Fragment>)}</dl>
-            <Button variant="secondary" onClick={closeInspection}>Close record</Button></section>}
+            <Button variant="secondary" onClick={closeInspection}>Close Record</Button></section>}
         {loaded && entries.length === 0 && <p>No records at this level yet.</p>}
-        {shown.length > 0 && <div className="table-wrap logTable" role="region" aria-label="Server log records" tabIndex={0}><table>
+        {shown.length > 0 && <div className="table-wrap logTable" role="region" aria-label="Server Log Records" tabIndex={0}><table>
             <thead><tr><th scope="col">Time</th><th scope="col">Level</th><th scope="col">Message</th><th scope="col">Details</th><th scope="col"><span className="sr-only">Record</span></th></tr></thead>
             <tbody>{shown.map(entry => <tr key={entry.seq}>
                 <td><time dateTime={entry.time}>{new Date(entry.time).toLocaleString()}</time></td>

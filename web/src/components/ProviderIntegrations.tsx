@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { OperationalStatus } from '../api'
 import { IntegrationCard } from './IntegrationCard'
 import { SecretField } from './SecretField'
@@ -14,14 +15,16 @@ const needs: Record<string, { logo: string; secret?: string; label?: string; hel
 }
 
 export function ProviderIntegrations({ providers, keys, csrfToken, onRequestError, onChanged }: { providers: Provider[]; keys: string[]; csrfToken: string; onRequestError: (error: unknown) => void; onChanged?: () => void }) {
+    const [drafts, setDrafts] = useState<Record<string, boolean>>({})
+    const setDraft = (key: string, dirty: boolean) => setDrafts(current => ({ ...current, [key]: dirty }))
     const shown = keys.map(key => providers.find(provider => provider.key === key)).filter((provider): provider is Provider => !!provider)
     return <ul className="integrations">{shown.map(provider => {
         const spec = needs[provider.key] ?? { logo: provider.key }
         const configured = provider.configured
-        const status = provider.note ? provider.note : provider.key === 'musicbrainz' ? 'Ready' : configured ? 'Configured' : 'Not configured'
-        return <IntegrationCard key={provider.key} slug={spec.logo} name={provider.name} status={status} tone={provider.note ? 'warn' : configured ? 'on' : 'off'} configurable={!!spec.secret} meta={spec.help} setUp={!!spec.secret && !configured}>
-            {provider.key === 'igdb' && <IgdbClientId csrfToken={csrfToken} onRequestError={onRequestError} onChanged={onChanged} />}
-            {spec.secret && <SecretField name={spec.secret} label={spec.label ?? spec.secret} csrfToken={csrfToken} onRequestError={onRequestError} appliesImmediately onChanged={onChanged} />}
+        const status = provider.note ? provider.note : provider.key === 'musicbrainz' ? 'Ready' : configured ? 'Configured' : 'Not Configured'
+        return <IntegrationCard key={provider.key} slug={spec.logo} name={provider.name} status={status} tone={provider.note ? 'warn' : configured ? 'on' : 'off'} configurable={!!spec.secret} meta={spec.help} setUp={!!spec.secret && !configured} modalEditor isDirty={drafts[provider.key] ?? false} onEditorClose={() => setDraft(provider.key, false)}>
+            {provider.key === 'igdb' && <IgdbClientId csrfToken={csrfToken} onRequestError={onRequestError} onChanged={onChanged} onDraftChange={dirty => setDraft(provider.key, dirty)} />}
+            {spec.secret && <SecretField name={spec.secret} label={spec.label ?? spec.secret} csrfToken={csrfToken} onRequestError={onRequestError} appliesImmediately onChanged={onChanged} onDraftChange={dirty => setDraft(provider.key, dirty)} />}
         </IntegrationCard>
     })}</ul>
 }

@@ -1,20 +1,20 @@
 # Obsidian redesign: open items (2026-12-01)
 
-Status: the redesign work stops here. Everything below is either a decision for the owner, a change
+Status: the owner has resumed a screen-by-screen comparison against the approved HTML prototypes. Treat the audit below as a work list, not as a completion record. Everything below is either a decision for the owner, a change
 that needs an API or data change first, or a remaining visual gap. The author's table is in
 `reference-review.md`; the independent review (read-only, against the same references) is summarised
 under "Corrections to the author's review". Where the two disagree, this file says so.
 
 ## Decisions the owner must make
 
-1. **Brand mark, tagline and sign-in copy.** Resolved on 2026-12-01: the sign-in page uses the reference's gold "R" mark, no tagline, and the reference's wording and left-aligned card. The app's own sidebar mark is unchanged.
+1. **Brand mark, tagline and sign-in copy.** Resolved on 2026-12-01: the sign-in page uses the reference's gold "R" mark, no tagline, and the reference's wording and left-aligned card. The sidebar also uses the gold "R" mark.
    2. **Sign-in background artwork licence.** Resolved: the owner confirmed on 2026-12-01 that they have the
    rights to ship the bundled WebP files (`web/src/assets/PROVENANCE.md`).
 3. **Admin disclosure label.** Decided on 2026-12-01: keep "Administrator sign-in", as the reference says.
 4. **App shell.** Decided on 2026-12-01: the shell follows the reference. The sidebar is full height on
    desktop with Workspace and Administration groups. The top bar holds the avatar only; Notifications is
    in the sidebar and on the phone bottom bar, so the bell was removed as a duplicate. On phones a bottom
-   bar holds Request, Library, Requests, Notifications and More, and More opens the drawer for the rest.
+   bar holds Home, Library, Requests, Notifications and More, and More opens the drawer for the rest.
    The sidebar and phone top bar use the gold "R" mark, as the sign-in page does.
 
 ## Needs an API or data change first
@@ -64,15 +64,18 @@ under "Corrections to the author's review". Where the two disagree, this file sa
 
 23. **Request detail view** (`reference/request-detail-v3`): not built. A request is a row of the Requests table;
     there is no detail page that adapts per media type. Ticket 07's build list names it, and no criterion covers it.
-    Decided 2026-12-02 (D048): deferred past V1.
-24. **Library grouping across sources** (ticket 06): the Library lists one entry per source (D030). The ticket
-    calls grouping the same title across sources an enhancement, to be done only on stable identity evidence.
-    Decided 2026-12-02 (D048): deferred past V1. Ticket 06 is done without it.
-25. **Shell differences from the references,** seen in the 2026-12-02 comparison: the page title sits below a
-    separate top bar row, where the references put it on the avatar's row; Library shelf arrows are paired with
-    Earlier and Later text buttons; search and Filters have no icons; the first nav item reads Request, not Home;
-    the active rail item is a bordered pill. None blocks use. Fixed in the same pass: the Settings title no
-    longer sits below the whole rail, and a Library answer without a count shows no count.
+    Superseded 2026-12-03 by D049: the owner authorized the request-detail dialog, which uses the existing shared request data.
+24. **Library grouping across sources** (ticket 06): resolved 2026-12-06 by D050. One canonical title groups
+    shared catalog/provider identities, with exact normalized media type, title and year as a fallback when
+    copies have no common identity. Conflicting IDs from the same namespace remain separate. Each Source copy
+    keeps its own link and Issue target.
+25. **Shell differences from the references:** the Home nav item now reads Home, and the desktop search screen has
+    the Home / Search breadcrumb. Library shelf arrows are paired with Earlier and Later only in reorder mode.
+    Filter controls use the reference's sliders icon, and the Library search field has a magnifier. The other
+    page-title rows and active rail styling still need a fresh comparison. The bell is intentionally omitted
+    from the top bar by the owner's decision; unread counts remain on the navigation items.
+    None blocks use. A Settings title that sat below the whole rail and a Library count that could show
+    "undefined items" were fixed earlier.
 
 ## Corrections to the author's review
 
@@ -93,8 +96,8 @@ under "Corrections to the author's review". Where the two disagree, this file sa
     Notifications and Matches empty states say so in words. Still not covered: real artwork (the checks use
     placeholders), a screen-reader pass (axe only, no assistive technology), and the full keyboard path
     through every dialog's inner controls.
-22. **Tickets 01–14** are still `needs-review`. Their acceptance criteria were met for the work done;
-    the items above are the honest remainder.
+22. **Tickets 01–14** are `done`; the Library grouping deferral in D048 was superseded by D050. The request-detail deferral was superseded by D049.
+    Ticket 15 remains `needs-review` for the coverage gaps in item 21.
 
 ## Where things are
 

@@ -6,7 +6,7 @@ Status: done
 - Details dialog per media type with source-specific metadata and access links. Exact copy for each issue state.
 - Per-copy actions. Technical detail is collapsed by default.
 - Distinguish unknown metadata from partial coverage.
-- Multi-source grouping is an enhancement: group only on stable identity evidence. Editions and platforms are never merged.
+- Multi-source grouping follows D050: prefer shared catalog/provider identity; fall back to exact normalized media type, title and year when copies have no common identity. Conflicting IDs from the same namespace remain separate.
 
 ## Rules
 - Access link shown only when the library source provides a URL. When absent, no simulated access.
@@ -20,7 +20,7 @@ Status: done
 
 ## Comments
 - 2026-11-30: Built the details states. `metadataCoverage` in `LibraryItemDialog.tsx` counts only the details each media type can give: none is unknown, some is partial, all is complete. The dialog says which, and says when the library gives no link, instead of showing an empty field. No link is simulated.
-- Not done: multi-source grouping (see the criterion above); deferred by D048 (open item 24). The availability invariant (a failed or partial sync keeps prior availability) is covered by `TestFailedOrPartialSourceSyncNeverRemovesAnything` and `TestAvailabilityOutlivesASourceThatDropsTheItem`.
+- Multi-source grouping (open item 24) is implemented under D050. Each grouped title retains per-Source links and Issue actions; Issue records remain attached to their original inventory item under D030. The availability invariant (a failed or partial sync keeps prior availability) is covered by `TestFailedOrPartialSourceSyncNeverRemovesAnything` and `TestAvailabilityOutlivesASourceThatDropsTheItem`.
 
 ## Deferred
-- Multi-source grouping (the last line of "What to build"): deferred past V1 by D048. The Library lists one entry per source, as D030 says.
+- No remaining deferrals for this ticket.

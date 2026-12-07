@@ -12,7 +12,7 @@ export function LocalSignInPage({ onSignedIn, heading = 'Administrator sign-in',
         {notice}
         <p className="authLead">Sign in as the local administrator. Everyone else signs in through the organization account.</p>
         <LocalSignInForm onSignedIn={onSignedIn} />
-        {sso && <a className="button secondary authSso" href="/api/v1/auth/login">Sign in with {sso}</a>}
+        {sso && <a className="button secondary authSso" href="/api/v1/auth/login">Sign In With {sso}</a>}
         {backToOptions && <p className="authAlt"><a href="/" onClick={followLink}>Back to the sign-in options</a></p>}
     </AuthScreen>
 }

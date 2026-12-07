@@ -28,7 +28,7 @@ func libraryFixture(kind string) (setup.Target, setup.LibrariesSettings, string,
 	case "jellyfin":
 		source.TokenEnv = setup.JellyfinAPIKeyEnv
 		libs.Jellyfin = source
-		return setup.TargetJellyfin, libs, `{"ServerName":"t"}`, func(r *http.Request) string { return r.Header.Get("X-Emby-Token") }
+		return setup.TargetJellyfin, libs, `{"ServerName":"t"}`, func(r *http.Request) string { return r.Header.Get("Authorization") }
 	case "plex":
 		source.TokenEnv = setup.PlexTokenEnv
 		libs.Plex = source
@@ -45,7 +45,7 @@ func TestLibraryCheckUsesTheResolvedStoredCredential(t *testing.T) {
 		secret secrets.Name
 		want   string
 	}{
-		{"jellyfin", secrets.JellyfinAPIKey, "stored-value"},
+		{"jellyfin", secrets.JellyfinAPIKey, `MediaBrowser Token="stored-value"`},
 		{"plex", secrets.PlexToken, "stored-value"},
 		{"romm", secrets.RommToken, "Bearer stored-value"},
 	} {

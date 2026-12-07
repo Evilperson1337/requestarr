@@ -21,6 +21,7 @@ type fakeIssues struct {
 	err    error
 	joined bool
 	got    *issues.ReportInput
+	query  domain.IssueQuery
 }
 
 func (f *fakeIssues) ReportIssue(_ context.Context, in issues.ReportInput) (issues.ReportResult, error) {
@@ -28,6 +29,7 @@ func (f *fakeIssues) ReportIssue(_ context.Context, in issues.ReportInput) (issu
 	return issues.ReportResult{Issue: domain.Issue{ID: "i1", Title: "Arrival", Kind: in.Kind, Status: domain.IssueOpen, CreatedAt: time.Unix(1700000000, 0)}, Joined: f.joined}, f.err
 }
 func (f *fakeIssues) ListIssues(_ context.Context, a issues.Actor, q domain.IssueQuery) (domain.IssuePage, error) {
+	f.query = q
 	if q.After == "bad" {
 		return domain.IssuePage{}, issues.ErrBadCursor
 	}
@@ -88,7 +90,10 @@ func TestIssueListFiltersAndTransitionsRespectRoles(t *testing.T) {
 	if w := issueRequest(f, "viewer", "GET", "/issues?status=open", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "viewer|open") {
 		t.Fatalf("list: %d %s", w.Code, w.Body.String())
 	}
-	for name, path := range map[string]string{"status": "/issues?status=maybe", "kind": "/issues?kind=gibberish", "limit": "/issues?limit=0"} {
+	if w := issueRequest(f, "viewer", "GET", "/issues?libraryItemId="+matrixItemID, ""); w.Code != 200 || f.query.LibraryItemID != matrixItemID {
+		t.Fatalf("item filter: %d, %q", w.Code, f.query.LibraryItemID)
+	}
+	for name, path := range map[string]string{"status": "/issues?status=maybe", "kind": "/issues?kind=gibberish", "limit": "/issues?limit=0", "library item": "/issues?libraryItemId=bad"} {
 		if w := issueRequest(f, "viewer", "GET", path, ""); w.Code != 400 {
 			t.Errorf("%s: %d", name, w.Code)
 		}

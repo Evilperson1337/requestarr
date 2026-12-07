@@ -8,12 +8,15 @@ import { capabilitiesFor } from './capabilities'
 
 const base = { addedAt: '2026-01-01T00:00:00Z', openIssues: 0, issueKinds: [] as { kind: string; label: string }[], sourceKind: 'plex', source: 'Plex' }
 
-async function openDetails(page: Page, type: string, item: Record<string, unknown>, detail?: Record<string, unknown>) {
-    await page.route('**/api/v1/**', route => {
+async function openDetails(page: Page, type: string, item: Record<string, unknown>, detail?: Record<string, unknown>, detailDelayMs = 0) {
+    await page.route('**/api/v1/**', async route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
         if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: [type] } })
-        if (path === `/library/items/${item.id}`) return route.fulfill({ json: detail ?? item })
+        if (path === `/library/items/${item.id}`) {
+            if (detailDelayMs) await new Promise(resolve => setTimeout(resolve, detailDelayMs))
+            return route.fulfill({ json: detail ?? item })
+        }
         if (path === '/library/items') return route.fulfill({ json: { items: [item], nextCursor: null } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
@@ -30,8 +33,13 @@ test('a movie with complete details shows no gap notice and an Open in link to i
     const movie = { ...base, id: 'm1', title: 'Arrival', mediaType: 'movie', year: 2016, link: 'https://plex.example/web#!/m1', details: fullDetails }
     const dialog = await openDetails(page, 'movie', movie)
     await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
-    await expect(dialog.getByRole('link', { name: /Open in Plex/ })).toHaveAttribute('href', 'https://plex.example/web#!/m1')
+    await expect(dialog.getByRole('link', { name: /Open In Plex/ })).toHaveAttribute('href', 'https://plex.example/web#!/m1')
+    await expect(dialog.locator('.libOpen .providerLogo')).toHaveCSS('filter', 'none')
     await expect(dialog.getByText('doesn’t give a link')).toHaveCount(0)
+    await expect(dialog.getByText('Library / Movie')).toBeVisible()
+    await dialog.getByText('Source Details').click()
+    await expect(dialog.getByText('Item ID')).toBeVisible()
+    await expect(dialog.locator('.libPresence')).toContainText('In Your Library')
 })
 
 test('a movie whose library gives no link says so and shows no Open in link', async ({ page }) => {
@@ -46,7 +54,9 @@ test('a series with only some details says the library has some, not all', async
     const dialog = await openDetails(page, 'tv', show)
     const note = dialog.locator('[data-coverage]')
     await expect(note).toHaveAttribute('data-coverage', 'partial')
-    await expect(note).toContainText('has some details for this title, not all of them')
+    await expect(note).toContainText('Some details are missing from Plex')
+    await expect(dialog.getByRole('heading', { name: 'Series Coverage' })).toBeVisible()
+    await expect(dialog.getByText(/Presence does not establish complete coverage/)).toBeVisible()
 })
 
 test('a game with no details says the library has none yet, which differs from partial', async ({ page }) => {
@@ -54,21 +64,49 @@ test('a game with no details says the library has none yet, which differs from p
     const dialog = await openDetails(page, 'game', game)
     const note = dialog.locator('[data-coverage]')
     await expect(note).toHaveAttribute('data-coverage', 'unknown')
-    await expect(note).toContainText('We don’t have details for this title from RomM yet.')
+    await expect(note).toContainText('Not supplied by RomM')
+    const cover = await dialog.locator('.libCover').boundingBox()
+    expect(cover?.width && cover.height ? cover.width / cover.height : 0).toBeCloseTo(2 / 3, 4)
+})
+
+test('a detail fetch says it is loading instead of saying details are missing, then shows the result', async ({ page }) => {
+    const movie = { ...base, id: 'm-loading', title: 'Arrival', mediaType: 'movie', year: 2016 }
+    const dialog = await openDetails(page, 'movie', movie, { ...movie, details: fullDetails }, 1000)
+    await expect(dialog.getByRole('status')).toHaveText('Loading details from Plex…')
+    await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
+    await expect(dialog.getByText('Not supplied by this library source.')).toHaveCount(0)
+    await expect(dialog.getByText(fullDetails.synopsis)).toBeVisible()
 })
 
 test('an audiobook with a runtime but no synopsis is partial and offers no report, because it has no issue kinds', async ({ page }) => {
     const book = { ...base, id: 'b1', title: 'Project Hail Mary', mediaType: 'audiobook', year: 2021, source: 'Audiobookshelf', sourceKind: 'audiobookshelf', link: 'https://abs.example/b1', details: { runtimeMinutes: 970 } }
     const dialog = await openDetails(page, 'audiobook', book)
     await expect(dialog.locator('[data-coverage]')).toHaveAttribute('data-coverage', 'partial')
-    await expect(dialog.getByRole('button', { name: 'Report an issue' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Report An Issue' })).toHaveCount(0)
+    await expect(dialog.getByText('Issue reporting is not supported for this media type.')).toBeVisible()
+    await expect(dialog.getByRole('region', { name: 'Synopsis' })).toContainText('Not supplied by this library source.')
 })
 
-test('an album with genres and a rating is complete, and a report offers its kinds', async ({ page }) => {
+test('an album with genres and a rating shows its tracks, and a report offers its kinds', async ({ page }) => {
     const album = { ...base, id: 'al1', title: 'Kid A', mediaType: 'album', year: 2000, source: 'Navidrome', sourceKind: 'navidrome', link: 'https://nav.example/al1', issueKinds: [{ kind: 'wrong_tracks', label: 'Wrong tracks' }], details: { genres: ['Electronic'], rating: 8.1 } }
-    const dialog = await openDetails(page, 'album', album)
+    const tracks = [
+        { id: 't1', title: 'Everything in Its Right Place', disc: 1, position: 1 },
+        { id: 't2', title: 'Kid A', disc: 1, position: 2 },
+        { id: 't3', title: 'The National Anthem', disc: 1, position: 3 },
+        { id: 't4', title: 'How to Disappear Completely', disc: 1, position: 4 },
+        { id: 't5', title: 'Treefingers', disc: 1, position: 5 },
+        { id: 't6', title: 'Optimistic', disc: 1, position: 6 },
+        { id: 't7', title: 'In Limbo', disc: 1, position: 7 },
+    ]
+    const dialog = await openDetails(page, 'album', album, { ...album, tracks })
     await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Report an issue' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Report An Issue' })).toBeVisible()
+    const trackList = dialog.getByRole('region', { name: 'Tracks · Disc 1' })
+    await expect(trackList.getByRole('heading', { name: 'Tracks · Disc 1' })).toBeVisible()
+    await expect(trackList.getByRole('listitem')).toHaveCount(5)
+    await expect(trackList.getByRole('button', { name: 'Show all 7 tracks' })).toBeVisible()
+    await trackList.getByRole('button', { name: 'Show all 7 tracks' }).click()
+    await expect(trackList.getByRole('listitem')).toHaveCount(7)
 })
 
 test('the details dialog has no accessibility violations', async ({ page }) => {

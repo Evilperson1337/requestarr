@@ -68,6 +68,10 @@ type ConnectionsService interface {
 	TestConnection(ctx context.Context, slug string) (ConnectionTest, error)
 }
 
+type ConnectionDraftTester interface {
+	TestConnectionDraft(context.Context, string, sources.Connection, map[secrets.Name]string) (ConnectionTest, error)
+}
+
 func registerConnectionRoutes(rt *routeTable, service ConnectionsService) {
 	admin := func(pattern string, next func(http.ResponseWriter, *http.Request, string)) {
 		rt.handle(pattern, accessSuperuser, func(w http.ResponseWriter, r *http.Request, user auth.User) {
@@ -143,7 +147,34 @@ func registerConnectionRoutes(rt *routeTable, service ConnectionsService) {
 		writeJSON(w, 200, removed)
 	})
 	admin("POST /admin/library-connections/{slug}/test", func(w http.ResponseWriter, r *http.Request, _ string) {
-		result, err := service.TestConnection(r.Context(), r.PathValue("slug"))
+		var result ConnectionTest
+		var err error
+		if r.ContentLength == 0 {
+			result, err = service.TestConnection(r.Context(), r.PathValue("slug"))
+		} else {
+			r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+			decoder := json.NewDecoder(r.Body)
+			decoder.DisallowUnknownFields()
+			var in struct {
+				URL         string            `json:"url"`
+				Username    string            `json:"username"`
+				Credentials map[string]string `json:"credentials"`
+			}
+			if decoder.Decode(&in) != nil || requireJSONEOF(decoder) != nil {
+				apierror.Write(w, r, 400, "invalid_connection_input", "provide one JSON object with optional url, username and credentials")
+				return
+			}
+			tester, ok := service.(ConnectionDraftTester)
+			if !ok {
+				apierror.Write(w, r, 501, "draft_test_unavailable", "testing unsaved connection values is unavailable")
+				return
+			}
+			credentials := make(map[secrets.Name]string, len(in.Credentials))
+			for name, value := range in.Credentials {
+				credentials[secrets.Name(name)] = value
+			}
+			result, err = tester.TestConnectionDraft(r.Context(), r.PathValue("slug"), sources.Connection{Slug: r.PathValue("slug"), URL: in.URL, Username: in.Username}, credentials)
+		}
 		if err != nil {
 			fail(w, r, err)
 			return

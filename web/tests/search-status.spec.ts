@@ -53,12 +53,12 @@ test('badges are readable without colour: text and an icon, with no colour-only 
     expect(report.violations).toEqual([])
 })
 
-test('clicking an already-requested result opens the usual modal with Notify Me, View request and Add to request', async ({ page }) => {
+test('clicking an already-requested result opens the usual modal with Notify Me, View Request and Add to request', async ({ page }) => {
     await openHome(page)
     await page.getByRole('list', { name: 'Search results' }).getByRole('button', { name: /Requested Show/ }).click()
     const dialog = page.getByRole('dialog', { name: /Requested Show/ })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Notify Me' })).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'View request' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Add to request' })).toBeVisible()
 })

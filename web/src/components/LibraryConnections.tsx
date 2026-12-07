@@ -5,16 +5,18 @@ import { SecretField } from './SecretField'
 
 type Source = OperationalStatus['sources'][number]
 
-function summary(c: LibraryConnection): { text: string; tone: Tone } {
-    if (c.active) return { text: c.urlFromEnvironment ? `Syncing · address set by ${c.urlEnv}` : 'Syncing', tone: 'on' }
-    if (c.url && c.missing.length) return { text: `Off · needs ${c.missing.join(' and ')}`, tone: 'warn' }
-    if (c.urlFromEnvironment) return { text: `Off · address set by ${c.urlEnv}`, tone: 'warn' }
-    return { text: 'Not set up', tone: 'off' }
+function summary(c: LibraryConnection, source: Source | undefined, test: ConnectionTest | null): { text: string; tone: Tone } {
+    if (test && !test.ok) return { text: 'Connection failed', tone: 'warn' }
+    if (c.active && source?.lastRun?.status === 'failed') return { text: 'Sync failed', tone: 'warn' }
+    if (c.active) return { text: c.urlFromEnvironment ? `Configured · Address Set By ${c.urlEnv}` : 'Configured', tone: 'on' }
+    if (c.url && c.missing.length) return { text: `Off · Needs ${c.missing.join(' and ')}`, tone: 'warn' }
+    if (c.urlFromEnvironment) return { text: `Off · Address Set By ${c.urlEnv}`, tone: 'warn' }
+    return { text: 'Not Set Up', tone: 'off' }
 }
 
 const when = (value: string | null | undefined) => (value ? new Date(value).toLocaleString() : 'Never')
 
-function Connection({ connection, source, syncing, onSync, csrfToken, reload, onRequestError }: { connection: LibraryConnection; source?: Source; syncing: boolean; onSync: (slug: string) => void; csrfToken: string; reload: () => Promise<void>; onRequestError: (error: unknown) => void }) {
+function Connection({ connection, source, syncing, syncDisabled, onSync, csrfToken, reload, onRequestError }: { connection: LibraryConnection; source?: Source; syncing: boolean; syncDisabled: boolean; onSync: (slug: string) => void; csrfToken: string; reload: () => Promise<void>; onRequestError: (error: unknown) => void }) {
     const id = useId()
     const [url, setURL] = useState(connection.url)
     const [username, setUsername] = useState(connection.username)
@@ -51,27 +53,39 @@ function Connection({ connection, source, syncing, onSync, csrfToken, reload, on
         void run('remove', async () => { await api<LibraryConnection>(base, { method: 'DELETE' }, csrfToken); await reload(); setNotice(`${connection.name} removed.`) }, `${connection.name} could not be removed.`)
     }
     function probe() {
-        void run('test', async () => { setTest(await api<ConnectionTest>(`${base}/test`, { method: 'POST' }, csrfToken)) }, `${connection.name} could not be tested.`)
+        const credentials = Object.fromEntries(typed)
+        void run('test', async () => {
+            setTest(await api<ConnectionTest>(`${base}/test`, { method: 'POST', body: JSON.stringify({ url: locked ? undefined : url.trim(), username: connection.takesUsername ? username.trim() : undefined, credentials }) }, csrfToken))
+        }, `${connection.name} could not be tested.`)
     }
+    const discardDraft = useCallback(() => {
+        setURL(connection.url)
+        setUsername(connection.username)
+        setSecrets({})
+        setTest(null)
+        setError('')
+        setNotice('')
+    }, [connection.url, connection.username])
     const dirty = (addressDirty && !locked) || typed.length > 0
-    const { text, tone } = summary(connection)
+    const { text, tone } = summary(connection, source, test)
+    const syncStatus = source?.lastRun?.status === 'succeeded' ? 'Succeeded' : source?.lastRun?.status === 'failed' ? 'Failed' : source?.lastRun?.status === 'running' ? 'Running' : 'Not Run Yet'
     const meta = connection.active && source
-        ? <>Last sync {when(source.lastRun?.startedAt)} · {source.lastRun?.status ?? 'not run yet'}{source.lastSuccessAt ? <> · last success {when(source.lastSuccessAt)}</> : null}{source.lastError ? <> · <span className="error">{source.lastError}</span></> : null}</>
+        ? <>Last Sync {when(source.lastRun?.startedAt)} · {syncStatus}{source.lastSuccessAt ? <> · Last Success {when(source.lastSuccessAt)}</> : null}{source.lastError ? <> · <span className="error">{source.lastError}</span></> : null}</>
         : undefined
-    const sync = connection.active ? <button className="button secondary" type="button" aria-label={`Sync ${connection.name} now`} disabled={syncing} onClick={() => onSync(connection.slug)}>{syncing ? 'Syncing…' : 'Sync now'}</button> : undefined
-    return <IntegrationCard slug={connection.slug} name={connection.name} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active}>
+    const sync = connection.active ? <button className="button secondary" type="button" aria-label={`Sync ${connection.name} now`} disabled={syncDisabled} onClick={() => onSync(connection.slug)}>{syncing ? 'Syncing…' : 'Sync Now'}</button> : undefined
+    return <IntegrationCard slug={connection.slug} name={connection.name} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active} modalEditor isDirty={dirty} onEditorClose={discardDraft}>
         <form onSubmit={save}>
             <label htmlFor={`${id}-url`}>Address</label>
-            <input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={2048} placeholder="https://" value={url} disabled={locked || !!busy} aria-describedby={`${id}-help`} onChange={event => setURL(event.target.value)} />
+            <input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={2048} placeholder="https://" value={url} disabled={locked || !!busy} aria-describedby={`${id}-help`} onChange={event => { setURL(event.target.value); setTest(null) }} />
             <p id={`${id}-help`}>{locked ? <>Set by <code>{connection.urlEnv}</code> on the server. Change it there.</> : 'The address Requestarr reaches this server at, such as http://192.168.1.20:8096.'}</p>
             {connection.takesUsername && <>
                 <label htmlFor={`${id}-user`}>Username</label>
-                <input id={`${id}-user`} autoComplete="off" spellCheck={false} maxLength={256} value={username} disabled={locked || !!busy} onChange={event => setUsername(event.target.value)} />
+                <input id={`${id}-user`} autoComplete="off" spellCheck={false} maxLength={256} value={username} disabled={locked || !!busy} onChange={event => { setUsername(event.target.value); setTest(null) }} />
             </>}
-            {connection.credentials.map(credential => <SecretField key={credential.secret} name={credential.secret} label={credential.label || credential.secret} csrfToken={csrfToken} onRequestError={onRequestError} appliesImmediately onChanged={() => void reload()} entry={{ value: secrets[credential.secret] ?? '', onChange: value => setSecrets(current => ({ ...current, [credential.secret]: value })), disabled: !!busy }} />)}
+            {connection.credentials.map(credential => <SecretField key={credential.secret} name={credential.secret} label={credential.label || credential.secret} csrfToken={csrfToken} onRequestError={onRequestError} appliesImmediately onChanged={() => void reload()} entry={{ value: secrets[credential.secret] ?? '', onChange: value => { setSecrets(current => ({ ...current, [credential.secret]: value })); setTest(null) }, disabled: !!busy }} />)}
             <div className="draftActions">
-                <button className="button" type="submit" disabled={!!busy || !dirty || (!locked && !url.trim())}>{busy === 'save' ? 'Saving…' : 'Save and apply'}</button>
-                <button className="button secondary" type="button" disabled={!!busy || !connection.url} onClick={probe}>{busy === 'test' ? 'Testing…' : 'Test connection'}</button>
+                <button className="button" type="submit" disabled={!!busy || !dirty || (!locked && !url.trim())}>{busy === 'save' ? 'Saving…' : 'Save And Apply'}</button>
+                <button className="button secondary" type="button" disabled={!!busy || !(locked ? connection.url : url.trim())} onClick={probe}>{busy === 'test' ? 'Testing…' : 'Test Connection'}</button>
                 {connection.saved && !locked && <button className="button secondary" type="button" disabled={!!busy} onClick={remove}>Remove</button>}
             </div>
         </form>
@@ -99,5 +113,8 @@ export function LibraryConnections({ csrfToken, onRequestError, onLoaded, source
     useEffect(() => { void reload() }, [reload])
     if (failed) return <p role="alert" className="error">Library connections could not be loaded.</p>
     if (!connections) return <p role="status">Loading library connections…</p>
-    return <ul className="integrations" aria-label="Library connections">{connections.map(c => <Connection key={c.slug} connection={c} source={sources.find(item => item.slug === c.slug)} syncing={syncing !== ''} onSync={onSync} csrfToken={csrfToken} reload={reload} onRequestError={onRequestError} />)}</ul>
+    return <ul className="integrations" aria-label="Library Connections">{connections.map(c => {
+        const source = sources.find(item => item.slug === c.slug)
+        return <Connection key={c.slug} connection={c} source={source} syncing={syncing === c.slug || (syncing === 'running' && source?.lastRun?.status === 'running')} syncDisabled={syncing !== ''} onSync={onSync} csrfToken={csrfToken} reload={reload} onRequestError={onRequestError} />
+    })}</ul>
 }

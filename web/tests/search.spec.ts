@@ -49,7 +49,8 @@ test('typing a title lists movie and TV results with year, then a click opens th
     await expect(results.getByRole('button', { name: /Dune.*2021/ }).first()).toBeVisible()
     await expect(results.getByRole('button', { name: /Dune: Prophecy.*2024/ })).toBeVisible()
     expect([...new Set(searches)]).toEqual(['dune'])
-    await expect(page.getByRole('status')).toContainText('2 results for dune')
+    await expect(page.getByRole('status')).toHaveText('2 matches · Movies & TV')
+    await expect(page.getByRole('heading', { name: 'Results for “dune”' })).toBeVisible()
 
     await results.getByRole('button', { name: /^Dune 2021/ }).click()
     const dialog = page.getByRole('dialog', { name: /Dune/ })
@@ -60,6 +61,23 @@ test('typing a title lists movie and TV results with year, then a click opens th
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(results.getByRole('button', { name: /^Dune 2021/ })).toBeFocused()
+})
+
+test('search results switch between grid and list without repeating the search', async ({ page }) => {
+    const { searches } = await openHome(page)
+    await page.getByPlaceholder(box).fill('dune')
+    const results = page.getByRole('list', { name: 'Search results' })
+    await expect(results.getByRole('button')).toHaveCount(2)
+    await expect(results).toHaveClass(/searchGrid/)
+    await expect(page.getByRole('heading', { name: 'Your recent requests' })).toHaveCount(0)
+    const before = searches.length
+    await page.getByRole('button', { name: 'List view' }).click()
+    await expect(results).toHaveClass(/searchList/)
+    expect(searches).toHaveLength(before)
+    await page.getByRole('button', { name: 'Grid view' }).click()
+    await expect(results).toHaveClass(/searchGrid/)
+    await page.getByRole('button', { name: 'Clear Search' }).click()
+    await expect(page.getByRole('heading', { name: 'Your recent requests' })).toBeVisible()
 })
 
 test('a search request carries the type and text, waits for two characters and for a pause in typing', async ({ page }) => {
@@ -129,9 +147,24 @@ test('searching shows its own loading state', async ({ page }) => {
 
 test('Movies & TV is a radio group, offered only when the provider is configured, and the choice is remembered', async ({ page }) => {
     await openHome(page)
-    const group = page.getByRole('radiogroup', { name: 'Search for' })
+    const group = page.getByRole('radiogroup', { name: 'Search For' })
     await expect(group.getByRole('radio', { name: 'Movies & TV' })).toBeChecked()
     expect(await page.evaluate(() => localStorage.getItem('requestarr.searchType'))).toBe('movie_tv')
+})
+
+test('search categories follow the prototype order regardless of provider response order', async ({ page }) => {
+    await openHome(page, { types: ['audiobook', 'game', 'song', 'album', 'movie_tv'] })
+    const group = page.getByRole('radiogroup', { name: 'Search For' })
+    await expect(group.getByRole('radio', { name: 'Audiobooks' })).toBeVisible()
+    const labels = await group.locator('label').allTextContents()
+    expect(labels.map(label => label.trim())).toEqual(['Movies & TV', 'Albums', 'Songs', 'Games', 'Audiobooks'])
+})
+
+test('the Search Media panel retains the bordered surface shown in the prototype', async ({ page }) => {
+    await openHome(page)
+    const panel = page.locator('.appMain.page-home .card.hero')
+    await expect(panel).toHaveCSS('border-top-style', 'solid')
+    await expect(panel).toHaveCSS('background-color', 'rgb(27, 30, 35)')
 })
 
 test('without a configured provider there is no type selector and typed text points at links', async ({ page }) => {

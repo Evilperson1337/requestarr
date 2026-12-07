@@ -274,7 +274,7 @@ func (h *Handler) localLogin(w http.ResponseWriter, r *http.Request) {
 		apierror.Write(w, r, http.StatusServiceUnavailable, "local_sign_in_unavailable", "local sign-in is unavailable")
 		return
 	}
-	if !sameOrigin(r, h.PublicURL) {
+	if !sameOrigin(r, h.PublicURL, h.AllowedOrigins...) {
 		apierror.Write(w, r, http.StatusForbidden, "origin_rejected", "origin rejected")
 		return
 	}

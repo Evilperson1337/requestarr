@@ -56,7 +56,7 @@ test('TV submits one whole-series Request and confirms it in the modal', async (
     })
     await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
-    await dialog.getByLabel('Note (optional)').fill('The whole series, please')
+    await dialog.getByLabel('Note (Optional)').fill('The whole series, please')
     await expect(dialog.getByRole('combobox')).toHaveCount(0)
     await expect(dialog.getByRole('checkbox')).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Request series', exact: true }).click()
@@ -64,7 +64,7 @@ test('TV submits one whole-series Request and confirms it in the modal', async (
     await expect(dialog).toContainText('Notifications On')
     await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/$/)
     expect(calls).toHaveLength(1)
-    await expect(dialog.getByRole('link', { name: 'View request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
+    await expect(dialog.getByRole('link', { name: 'View Request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
 })
 
 test('sparse upcoming TV remains usable on phones and reopening does not refetch TMDB', async ({ page }) => {
@@ -94,7 +94,7 @@ test('existing ended series offers permitted notifications instead of a duplicat
     await page.route('**/api/v1/requests/*/subscription', route => route.fulfill({ json: { subscribed: true, changed: true } }))
     await dialog.getByRole('button', { name: 'Notify Me' }).click()
     await expect(dialog).toContainText('Notifications On')
-    await expect(dialog.getByRole('link', { name: 'View request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
+    await expect(dialog.getByRole('link', { name: 'View Request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
 })
 
 test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
@@ -111,7 +111,7 @@ test('TV preview has no accessibility violations', async ({ page }) => {
 
 test('closing the TV dialog with its close button returns focus to the Preview button that opened it', async ({ page }) => {
     const dialog = await openSeries(page)
-    await dialog.getByRole('button', { name: 'Close preview' }).click()
+    await dialog.getByRole('button', { name: 'Close Preview' }).click()
     await expect(dialog).toBeHidden()
     await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeFocused()
 })

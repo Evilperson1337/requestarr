@@ -27,7 +27,7 @@ export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequest
 
     useEffect(() => { if (created) reveal.current?.focus() }, [created])
 
-    if (!admin) return <LoadingCard title="Local administrator" error={loadError} onRetry={retry} />
+    if (!admin) return <LoadingCard title="Local Administrator" error={loadError} onRetry={retry} />
 
     function create() {
         void run('create', async () => {
@@ -83,29 +83,29 @@ export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequest
             {notice && <p role="status" className="authOk">{notice}</p>}
         </div>
         {created && <div ref={reveal} role="group" tabIndex={-1} aria-labelledby={`${id}-once`} className="authNotice reveal">
-            <h4 id={`${id}-once`}>One-time password</h4>
+            <h4 id={`${id}-once`}>One-Time Password</h4>
             <p>Username <code>{created.username}</code>. Password:</p>
             <p><code className="oneTime">{created.password}</code></p>
-            <p>This is shown once and cannot be shown again. Sign in with it; you will be asked to choose your own password straight away.</p>
+            <p>This is shown once and cannot be shown again. Sign In With it; you will be asked to choose your own password straight away.</p>
             <div className="draftActions">
-                <button type="button" className="button secondary" onClick={() => void copyPassword()}>Copy password</button>
+                <button type="button" className="button secondary" onClick={() => void copyPassword()}>Copy Password</button>
                 <button type="button" className="button" onClick={() => { setCreated(null); setCopied('') }}>I have saved the password</button>
             </div>
             <p role="status" className="authOk">{copied}</p>
         </div>}
         {admin.exists && canChangePassword && <form className="authForm" onSubmit={e => void changePassword(e)} noValidate>
-            <h4>Change password</h4>
+            <h4>Change Password</h4>
             <p className="fieldHelp">For the signed-in local administrator. {PASSWORD_MIN} to {PASSWORD_MAX} characters, no other rules. Other sessions of this account end when you change it.</p>
             <div className="authFields">
-                <div className="field wide"><label htmlFor={`${id}-current`}>Current password</label><input id={`${id}-current`} type="password" autoComplete="current-password" maxLength={1024} value={current} onChange={e => setCurrent(e.target.value)} /></div>
-                <div className="field"><label htmlFor={`${id}-new`}>New password</label><input id={`${id}-new`} type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></div>
-                <div className="field"><label htmlFor={`${id}-confirm`}>Confirm new password</label><input id={`${id}-confirm`} type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
+                <div className="field wide"><label htmlFor={`${id}-current`}>Current Password</label><input id={`${id}-current`} type="password" autoComplete="current-password" maxLength={1024} value={current} onChange={e => setCurrent(e.target.value)} /></div>
+                <div className="field"><label htmlFor={`${id}-new`}>New Password</label><input id={`${id}-new`} type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} /></div>
+                <div className="field"><label htmlFor={`${id}-confirm`}>Confirm New Password</label><input id={`${id}-confirm`} type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
             </div>
             <div aria-live="polite" className="authMessages">
                 {formError && <p role="alert" className="errorBox">{formError}</p>}
                 {formNotice && <p role="status" className="authOk">{formNotice}</p>}
             </div>
-            <div className="draftActions"><button className="button" type="submit" disabled={!!busy}>{busy === 'password' ? 'Changing…' : 'Change password'}</button></div>
+            <div className="draftActions"><button className="button" type="submit" disabled={!!busy}>{busy === 'password' ? 'Changing…' : 'Change Password'}</button></div>
         </form>}
     </IntegrationCard>
 }

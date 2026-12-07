@@ -43,7 +43,7 @@ test('marking read lowers the count without a reload, and it is a cheap fetch', 
     await page.goto('/notifications')
     const link = nav(page).getByRole('link', { name: /^Notifications/ })
     await expect(link).toContainText('2')
-    await page.getByRole('button', { name: 'Mark read' }).first().click()
+    await page.getByRole('button', { name: 'Mark Read' }).first().click()
     await expect(link).toContainText('1')
     expect(state.unread).toBe(1)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])

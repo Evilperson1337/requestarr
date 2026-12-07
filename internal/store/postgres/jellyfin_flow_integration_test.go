@@ -19,7 +19,7 @@ import (
 func jellyfinServer(t *testing.T, tmdbID string, failing bool) *httptest.Server {
 	t.Helper()
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Emby-Token") != "token" {
+		if r.Header.Get("Authorization") != `MediaBrowser Token="token"` || r.Header.Get("X-Emby-Token") != "" {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -28,7 +28,7 @@ func jellyfinServer(t *testing.T, tmdbID string, failing bool) *httptest.Server 
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprintf(w, `{"StartIndex":0,"TotalRecordCount":1,"Items":[{"Id":"jf-%s","Type":"Movie","Name":"Jellyfin flow","ProductionYear":2026,"ProviderIds":{"Tmdb":"%s"}}]}`, tmdbID, tmdbID)
+		fmt.Fprintf(w, `{"StartIndex":0,"TotalRecordCount":1,"Items":[{"Id":"3fa85f64-5717-4562-b3fc-2c963f66afa6","Type":"Movie","Name":"Jellyfin flow","ProductionYear":2026,"ProviderIds":{"Tmdb":"%s"},"ImageTags":{"Primary":"aabbccddeeff00112233445566778899"}}]}`, tmdbID)
 	}))
 	t.Cleanup(ts.Close)
 	return ts
@@ -82,6 +82,15 @@ func TestJellyfinSourceContractDrivesAvailabilityAndFailureChangesNothing(t *tes
 		if got := readRequestEvidence(t, ctx, s, catalogID, requestID); got != want {
 			t.Fatalf("after run %d: got %+v want %+v", run, got, want)
 		}
+	}
+	var libraryItemID string
+	if err := s.pool.QueryRow(ctx, `SELECT id::text FROM inventory_items WHERE source_id=$1 AND source_item_id=$2`, jellyfin.SourceID, "3fa85f64-5717-4562-b3fc-2c963f66afa6").Scan(&libraryItemID); err != nil {
+		t.Fatal(err)
+	}
+	gotSource, gotRef, err := s.LibraryArtworkRef(ctx, libraryItemID)
+	wantRef := "3fa85f64-5717-4562-b3fc-2c963f66afa6:aabbccddeeff00112233445566778899"
+	if err != nil || gotSource != jellyfin.SourceID || gotRef != wantRef {
+		t.Fatalf("stored artwork source=%q ref=%q err=%v, want %q and %q", gotSource, gotRef, err, jellyfin.SourceID, wantRef)
 	}
 	var source string
 	if err := s.pool.QueryRow(ctx, `SELECT data->>'source' FROM request_events WHERE request_id=$1 AND event_type='request.available'`, requestID).Scan(&source); err != nil || source != "jellyfin" {

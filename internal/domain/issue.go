@@ -185,11 +185,12 @@ type IssueReporter struct {
 
 // IssueQuery filters the Issues list.
 type IssueQuery struct {
-	Status    IssueStatus
-	Kind      IssueKind
-	MediaType MediaType
-	Limit     int
-	After     string
+	LibraryItemID string
+	Status        IssueStatus
+	Kind          IssueKind
+	MediaType     MediaType
+	Limit         int
+	After         string
 }
 
 type IssuePage struct {

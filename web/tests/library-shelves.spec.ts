@@ -37,6 +37,10 @@ async function open(page: Page, mode: Mode, role = 'requester') {
 }
 
 const headings = (page: Page) => page.locator('section.shelf h2').allTextContents()
+async function startReordering(page: Page) {
+    await page.getByRole('button', { name: /^Display/ }).click()
+    await page.getByRole('button', { name: 'Customize layout' }).click()
+}
 
 test('shelves appear in the saved order and only for enabled media types', async ({ page }) => {
     await open(page, { shelves: ['tv', 'movie', 'audiobook'] })
@@ -52,8 +56,9 @@ test('moving a shelf saves the new order to the account and it survives a reload
     const state = await open(page, { shelves: ['movie', 'tv', 'audiobook'] })
     await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    await startReordering(page)
     await page.getByRole('button', { name: 'Move TV earlier' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'TV moved.' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'TV moved.' })).toBeVisible()
     expect(state.saves).toEqual([['tv', 'movie', 'audiobook']])
     await page.reload()
     await expect(page.getByRole('heading', { name: 'TV', exact: true })).toBeVisible()
@@ -64,8 +69,9 @@ test('a reorder that does not save returns to the previous order and says so', a
     const state = await open(page, { shelves: ['movie', 'tv'], saveFails: true })
     await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    await startReordering(page)
     await page.getByRole('button', { name: 'Move TV earlier' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'Could not save the order' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'Could not save the order' })).toBeVisible()
     expect(await headings(page)).toEqual(['Movies', 'TV'])
     expect(state.saves).toHaveLength(1)
 })
@@ -73,16 +79,28 @@ test('a reorder that does not save returns to the previous order and says so', a
 test('the first shelf cannot move earlier and the last cannot move later', async ({ page }) => {
     await open(page, { shelves: ['movie', 'tv'] })
     await page.goto('/library')
+    await startReordering(page)
     await expect(page.getByRole('button', { name: 'Move Movies earlier' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Move TV later' })).toBeDisabled()
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.getByRole('button', { name: 'Move TV later' })).toHaveCount(0)
 })
 
-test('View all opens the grid for that type, and the All media tab returns to the shelves', async ({ page }) => {
+test('resetting shelf order saves the default order', async ({ page }) => {
+    const state = await open(page, { shelves: ['tv', 'movie', 'game'] })
+    await page.goto('/library')
+    await startReordering(page)
+    await page.getByRole('button', { name: 'Reset to Default' }).click()
+    await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'Shelf order reset to default.' })).toBeVisible()
+    expect(state.saves).toEqual([['movie', 'tv', 'game']])
+})
+
+test('View all opens the grid for that type, and the All Media tab returns to the shelves', async ({ page }) => {
     await open(page, { shelves: ['movie', 'tv'] })
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all TV' }).click()
     await expect(page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'TV' })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'All media' }).click()
+    await page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'All Media' }).click()
     expect(await headings(page)).toEqual(['Movies', 'TV'])
 })
 
@@ -100,12 +118,13 @@ test('a reorder at phone width saves, its controls are at least 44px tall, and t
     const state = await open(page, { shelves: ['movie', 'tv', 'audiobook'] })
     await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    await startReordering(page)
     for (const name of ['Move TV earlier', 'Move TV later', 'View all TV']) {
         const box = await page.getByRole('button', { name }).boundingBox()
         expect(box && box.height).toBeGreaterThanOrEqual(44)
     }
     await page.getByRole('button', { name: 'Move TV earlier' }).click()
-    await expect(page.getByRole('status').filter({ hasText: 'TV moved.' })).toBeVisible()
+    await expect(page.getByRole('dialog').getByRole('status').filter({ hasText: 'TV moved.' })).toBeVisible()
     expect(state.saves).toEqual([['tv', 'movie', 'audiobook']])
     expect(await headings(page)).toEqual(['TV', 'Movies', 'Audiobooks'])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -119,7 +138,7 @@ test('signing out removes the previous account’s shelves and titles from the p
     await expect(page.getByRole('button', { name: /movie title 1/ })).toBeVisible()
     await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204, body: '' }))
     await page.getByRole('button', { name: 'Person' }).click()
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await page.getByRole('button', { name: 'Sign Out' }).click()
     await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toHaveCount(0)
     await expect(page.getByText('movie title 1')).toHaveCount(0)
 })

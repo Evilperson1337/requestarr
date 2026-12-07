@@ -48,8 +48,8 @@ test('the desktop primary rail track is 208px wide (the rail has a 12px inset in
     expect(width).toBe(208)
 })
 
-// Ticket 02: the account menu holds Sign out, closes on Escape, and returns focus to its name.
-test('the account name opens a menu with Sign out, and Escape closes it and returns focus', async ({ page }) => {
+// Ticket 02: the account menu holds Sign Out, closes on Escape, and returns focus to its name.
+test('the account name opens a menu with Sign Out, and Escape closes it and returns focus', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await openSignedIn(page, 'requester')
     await page.goto('/library')
@@ -57,9 +57,9 @@ test('the account name opens a menu with Sign out, and Escape closes it and retu
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await toggle.click()
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sign Out' })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sign Out' })).toBeHidden()
     await expect(toggle).toBeFocused()
 })
 
@@ -90,14 +90,13 @@ test('Settings sections sit in a column beside the content on desktop and above 
     expect(phone.tabs && phone.content && phone.tabs.y + phone.tabs.height <= phone.content.y + 1).toBe(true)
 })
 
-// The shell as the reference draws it: a bottom bar on phones with the main sections and More, the bell in the
-// top bar, and on desktop a full-height sidebar with its Workspace and Administration groups.
-test('phones show the bottom bar, More opens the rest, and the bell is in the top bar', async ({ page }) => {
+// The shell follows the reference's main sections and drawer on phones, with grouped navigation on desktop.
+test('phones show the bottom bar and More opens the rest', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.route('**/api/v1/**', route => route.fulfill({ json: routeAnswer(route.request().url()) }))
     await page.goto('/')
     const bar = page.getByRole('navigation', { name: 'Primary' })
-    await expect(bar.getByRole('link')).toHaveText(['Request', 'Library', 'Requests', 'Notifications'])
+    await expect(bar.getByRole('link')).toHaveText(['Home', 'Library', 'Requests', 'Notifications'])
     await expect(bar.getByRole('button', { name: 'More', exact: true })).toBeVisible()
     await bar.getByRole('button', { name: 'More', exact: true }).click()
     await expect(page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Settings' })).toBeVisible()
@@ -111,6 +110,9 @@ test('desktop shows a full-height sidebar with its groups and no bottom bar', as
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
     await expect(nav.getByText('Workspace', { exact: true })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'Library' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Home')
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Search')
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
 })
 
 // A signed-in superuser, and empty answers for everything else the shell asks for.
@@ -122,12 +124,12 @@ function routeAnswer(url: string) {
 
 // Ticket 02: which sections each role is offered. The expectations are written out per role, from the
 // roles' documented powers (docs/UI_UX.md, internal/domain/role.go), not derived from the app's own rule.
-const sections = ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'] as const
+const sections = ['Home', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'] as const
 const offered: Record<string, readonly string[]> = {
-    viewer: ['Request', 'Library', 'Requests', 'Issues', 'Notifications'],
-    requester: ['Request', 'Library', 'Requests', 'Issues', 'Notifications'],
-    admin: ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
-    superuser: ['Request', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
+    viewer: ['Home', 'Library', 'Requests', 'Issues', 'Notifications'],
+    requester: ['Home', 'Library', 'Requests', 'Issues', 'Notifications'],
+    admin: ['Home', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
+    superuser: ['Home', 'Library', 'Requests', 'Issues', 'Notifications', 'Settings', 'Logs'],
 }
 for (const [role, want] of Object.entries(offered)) {
     test(`a ${role} is offered exactly the sections the role allows`, async ({ page }) => {
@@ -140,7 +142,7 @@ for (const [role, want] of Object.entries(offered)) {
             await expect(nav.getByRole('link', { name: section, exact: true }), `${role}: ${section}`).toHaveCount(want.includes(section) ? 1 : 0)
         }
         // Get started is for a superuser while the checklist has work left, and for no one else.
-        await expect(nav.getByRole('link', { name: 'Get started' })).toHaveCount(0)
+        await expect(nav.getByRole('link', { name: 'Get Started' })).toHaveCount(0)
     })
 }
 

@@ -50,6 +50,14 @@ func registerLibraryRoutes(rt *routeTable, library LibraryReader) {
 			apierror.Write(w, r, 400, "invalid_query", "sort must be added, title or year")
 			return
 		}
+		if raw := q.Get("issuesOnly"); raw != "" {
+			var err error
+			query.IssuesOnly, err = strconv.ParseBool(raw)
+			if err != nil {
+				apierror.Write(w, r, 400, "invalid_query", "issuesOnly must be true or false")
+				return
+			}
+		}
 		if raw := q.Get("limit"); raw != "" {
 			n, err := strconv.Atoi(raw)
 			if err != nil || n < 1 || n > 100 {

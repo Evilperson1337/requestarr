@@ -29,7 +29,7 @@ test('an administrator chooses the role new people get', async ({ page }) => {
     const select = page.getByLabel('Role for people who sign in for the first time')
     await expect(select).toBeVisible()
     await expect(select).toHaveValue('viewer')
-    await expect(select.locator('option')).toHaveText(['viewer', 'requester'])
+    await expect(select.locator('option')).toHaveText(['Viewer', 'Requester'])
     await select.selectOption('requester')
     await expect(page.getByRole('status').filter({ hasText: 'New people will start as requester.' })).toBeVisible()
     expect(puts).toEqual([{ csrf: 'csrf', body: { defaultRole: 'requester' } }])

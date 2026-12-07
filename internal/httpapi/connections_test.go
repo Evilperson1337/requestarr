@@ -39,6 +39,10 @@ func (f *fakeConnections) RemoveConnection(context.Context, string) (Connection,
 func (f *fakeConnections) TestConnection(context.Context, string) (ConnectionTest, error) {
 	return ConnectionTest{}, nil
 }
+func (f *fakeConnections) TestConnectionDraft(_ context.Context, _ string, c sources.Connection, creds map[secrets.Name]string) (ConnectionTest, error) {
+	f.saved, f.creds = c, creds
+	return ConnectionTest{OK: true, Code: "connected", Message: "draft checked"}, nil
+}
 
 func connectionHTTP(svc *fakeConnections, logs *bytes.Buffer, body string) *httptest.ResponseRecorder {
 	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
@@ -52,6 +56,32 @@ func connectionHTTP(svc *fakeConnections, logs *bytes.Buffer, body string) *http
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	return w
+}
+
+func connectionTestHTTP(svc *fakeConnections, logs *bytes.Buffer, body string) *httptest.ResponseRecorder {
+	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	h := NewWithBackend(logger, buildinfo.Info{}, svc, nil, nil, nil,
+		&auth.Handler{Repo: csrfAuthRepo{statusAuthRepo{user: auth.User{ID: matrixUserID, Role: "superuser"}}}, Secret: "test-secret", PublicURL: "http://example.test"})
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/admin/library-connections/plex/test", strings.NewReader(body))
+	r.AddCookie(&http.Cookie{Name: "requestarr_session", Value: "valid"})
+	r.AddCookie(&http.Cookie{Name: "requestarr_csrf", Value: "csrf-token"})
+	r.Header.Set("Origin", "http://example.test")
+	r.Header.Set("X-CSRF-Token", "csrf-token")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func TestTestConnectionAcceptsDraftValuesWithoutReturningCredentials(t *testing.T) {
+	svc := &fakeConnections{}
+	var logs bytes.Buffer
+	w := connectionTestHTTP(svc, &logs, `{"url":"https://plex.example.test","credentials":{"plex_token":"`+probeValue+`"}}`)
+	if w.Code != 200 || svc.saved.URL != "https://plex.example.test" || svc.creds[secrets.PlexToken] != probeValue {
+		t.Fatalf("status=%d body=%s draft=%+v", w.Code, w.Body, svc.saved)
+	}
+	if strings.Contains(w.Body.String(), probeValue) || strings.Contains(logs.String(), probeValue) {
+		t.Fatal("draft credential leaked into response or logs")
+	}
 }
 
 func TestSaveConnectionTakesTheAddressAndCredentialInOneRequest(t *testing.T) {

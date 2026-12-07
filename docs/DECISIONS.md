@@ -176,7 +176,7 @@ Accepted. This supersedes the "library and Apprise URLs stay environment-only" p
 Accepted.
 
 - Home's "Recently added to your libraries" lists the newest movies, series and albums from each enabled library's latest complete snapshot (so a removed item never shows; songs are left out; the same title in two libraries is one entry). Order is the library's own added date, else first sighting.
-- Covers come from the library that owns the item, not from TMDB or MusicBrainz lookups. An adapter that can supply them implements `inventory.ArtworkSource`; it keeps only a validated reference to one item's cover (Plex: `/library/metadata/<id>/thumb[/<ts>]`) and fetches it through the library's own resizer. The credential stays inside the adapter and the browser only ever calls `GET /library/items/{id}/artwork`, which returns an image or a generic error. Libraries without covers (today: Jellyfin, RomM, Navidrome) show a plain tile.
+- Covers come from the library that owns the item, not from TMDB or MusicBrainz lookups. An adapter that can supply them implements `inventory.ArtworkSource`; it keeps only a validated reference to one item's cover and fetches it through that library (Plex: `/library/metadata/<id>/thumb[/<ts>]`; Jellyfin: the item's `ImageTags.Primary` and `/Items/<id>/Images/Primary`). Credentials stay inside the adapter and the browser only ever calls `GET /library/items/{id}/artwork`, which returns an image or a generic error. A library item with no primary cover available from its source shows a plain tile (today: Navidrome).
 - Every signed-in role can read both endpoints; nothing in them is request- or user-specific.
 
 Amended (same day): Home shows two shelves, movies and shows (posters) and music (squares), so every cover in a row has the same proportions; `GET /library/recent` takes a `types` filter for this. A title resolved after its library synced is matched against the inventory already stored (`matchExistingInventory`), so its availability is known at once; the preview always names the libraries that hold it (a link only when safe); and a Request for something a library already has is refused (`409 already_available`) unless a Request already exists.
@@ -475,3 +475,16 @@ Accepted (2026-12-02). Resolves open items 23 and 24 of `.scratch/obsidian-redes
 - **Library grouping across Sources:** the Library keeps one entry per Source (D030). The same title in two Sources is two entries. Grouping on stable identity evidence is not built.
 - **Why:** neither is needed for the V1 flows (request, subscribe, see availability, report an Issue). Grouping would also change what an Issue attaches to, since an Issue belongs to one Source's Library item (D030), so it needs its own design rather than a UI-only change.
 - **Later:** each needs its own ticket. Grouping must decide where Issues, Items and per-copy actions live before any code; the detail view needs the per-media-type content defined first.
+
+## D049 — Build the request detail view
+
+Accepted (2026-12-03). The owner authorized the request-detail view during the Obsidian reference audit. This supersedes the request-detail deferral in D048; cross-source Library grouping remained deferred until D050. The view presents the existing shared request and its stored selection, availability and subscription state. It does not create another request or infer per-season availability.
+
+## D050 — Group source copies into canonical Library titles
+
+Accepted (2026-12-06). Supersedes the Library-grouping portion of D048 and the corresponding deferral in D049.
+
+- **Decision:** show one canonical Library entry for copies of the same media item across enabled Sources. Prefer a shared catalog/provider identity; when copies have no common identity, group exact normalized media type, title and year. Distinct identifiers in the same identifier namespace remain separate, since they can indicate different editions.
+- **Per-copy actions:** retain each Source copy in the canonical entry, with its own external link and open-Issue count. Issue listing and reporting continue to use the selected Source copy's inventory ID (D030); grouping does not merge Issue records.
+- **Filtering:** the Source filter continues to show only copies from the selected Source. It does not hide other canonical titles or alter their identity.
+- **Why:** duplicate rows for the same title across Plex and Jellyfin obscure that both Sources provide the same library item. Exact title/year fallback handles copies for which the libraries do not expose a common identifier, while conflicting identifiers from the same provider namespace protect distinct editions.

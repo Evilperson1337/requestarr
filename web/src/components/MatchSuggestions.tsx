@@ -62,8 +62,8 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         setSelectedId(shown[at + 1]?.id ?? shown[at - 1]?.id ?? null)
     }
 
-    return <SettingsSection wide headingId="match-review-heading" title="Suggested matches" description="These title/year candidates are not availability evidence. Accept only when the catalog item and library item are the same. Accepting records library evidence and may notify subscribers; dismissing leaves availability unchanged and will not reopen this candidate.">
-        <button className="button secondary" disabled={loading} onClick={() => { setError(''); void load() }}>Refresh suggestions</button>
+    return <SettingsSection wide headingId="match-review-heading" title="Suggested Matches" description="These title/year candidates are not availability evidence. Accept only when the catalog item and library item are the same. Accepting records library evidence and may notify subscribers; dismissing leaves availability unchanged and will not reopen this candidate.">
+        <button className="button secondary" disabled={loading} onClick={() => { setError(''); void load() }}>Refresh Suggestions</button>
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {loading && items.length === 0 && <p role="status">Loading suggested matches…</p>}
@@ -71,21 +71,21 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         {items.length > 0 && <div className="matchSplit">
             <div className="matchQueue">
                 <div className="matchQueueTools">
-                    <label htmlFor={searchId}>Search suggestions</label>
-                    <input id={searchId} type="search" placeholder="Search titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
-                    <label htmlFor={mediaId}>Media type</label>
+                    <label htmlFor={searchId}>Search Suggestions</label>
+                    <input id={searchId} type="search" placeholder="Search Titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
+                    <label htmlFor={mediaId}>Media Type</label>
                     <select id={mediaId} value={mediaFilter} onChange={event => setMediaFilter(event.target.value)}>
-                        <option value="">All media types</option>
+                        <option value="">All Media Types</option>
                         {mediaTypes.map(type => <option key={type} value={type}>{mediaName(type)}</option>)}
                     </select>
                 </div>
                 <p role="status" className="fieldHelp">{selected ? `${visible.indexOf(selected) + 1} of ${visible.length}` : '0'} pending {visible.length === 1 ? 'match' : 'matches'}</p>
-                {visible.length === 0 && <EmptyState title="No suggestions match that search." compact />}
-                <ul className="matchQueueList" aria-label="Pending matches">{visible.map(item => <li key={item.id}>
-                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>
+                {visible.length === 0 && <EmptyState title="No Suggestions Match That Search." compact />}
+                <ul className="matchQueueList" aria-label="Pending Matches">{visible.map(item => <li key={item.id}>
+                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>
                         <strong>{item.catalogTitle}</strong>
                         <span>{mediaName(item.mediaType)} · {item.sourceName}</span>
-                        {item.confidence === 'title_only' && <span className="matchFlag">Title only</span>}
+                        {item.confidence === 'title_only' && <span className="matchFlag">Title Only</span>}
                     </button>
                 </li>)}</ul>
             </div>
@@ -94,7 +94,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={reportError}
                         onReviewLater={() => selectAfter(selected.id, items)}
                         onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
-                    : <EmptyState title="Choose a match to review." compact />}
+                    : <EmptyState title="Choose A Match To Review." compact />}
             </div>
         </div>}
     </SettingsSection>

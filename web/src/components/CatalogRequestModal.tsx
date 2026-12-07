@@ -156,14 +156,13 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const hasActions = canSubmit || (!authLost && (!!preview.request || preview.canSubscribe))
     const source = item.ExternalURL ? <a href={item.ExternalURL} target="_blank" rel="noreferrer" aria-label={`${facts.source} (opens in a new tab)`}>{facts.source}</a> : facts.source
     return <Dialog ref={dialog} labelledBy="catalog-preview-title" size="media" className="movieModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
-            <button className="close movieClose" aria-label="Close preview" onClick={onClose}>×</button>
-            <span className="movieKind">{facts.eyebrow}</span>
+            <button className="close movieClose" aria-label="Close Preview" onClick={onClose}>×</button>
             <div className="movieScroll">
                 {banner && <div className="movieBanner"><img className="bannerImg" src={banner} alt="" onError={() => setBackdropFailed(true)} /></div>}
                 {flatBanner && <div className="movieBanner flat" aria-hidden="true" />}
                 <div className={`movieIdentity${banner || flatBanner ? ' overlap' : ''}${square ? ' square' : ''}`}>
-                    {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`${item.MediaType === 'game' ? 'Cover' : 'Cover art'} for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Cover unavailable">Cover unavailable</div>}
-                    <div className="movieHeading"><h2 id="catalog-preview-title">{item.Title}{item.Year ? ` (${item.Year})` : ''}</h2>
+                    {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`${item.MediaType === 'game' ? 'Cover' : 'Cover art'} for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Cover Unavailable">Cover unavailable</div>}
+                    <div className="movieHeading"><span className="movieKind">{facts.eyebrow}</span><h2 id="catalog-preview-title">{item.Title}{item.Year ? ` (${item.Year})` : ''}</h2>
                         {facts.credit && <p className="movieCredit"><span className="sr-only">{facts.credit.label}: </span>{facts.credit.names.join(', ')}</p>}
                         <div className="movieFacts">{facts.upcoming && <span className="movieBadge">Upcoming</span>}</div>
                         {facts.badges.length > 0 && <ul className="tags" aria-label={facts.tagLabel}>{facts.badges.map((badge, index) => <li className="tag" key={`${badge}-${index}`}>{badge}</li>)}</ul>}
@@ -175,25 +174,27 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
                 {overview && <section aria-label="Synopsis"><h3>Synopsis</h3><p>{overview}</p></section>}
                 {facts.alsoOn && <p><strong>{facts.alsoOn.label}:</strong> {facts.alsoOn.names.join(', ')}</p>}
                 {canSubmit && tracks.length > 0 && <TrackPicker items={tracks} existing={preview.request?.selection} noun="album" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
-                {canCreate && facts.needsPlatforms && <fieldset><legend>Platforms</legend>
-                    <label className="check"><input type="radio" checked={any} onChange={() => { setAny(true); setPlatforms([]) }} /> Any platform</label>
+                {canCreate && facts.needsPlatforms && <fieldset className="platformPicker"><legend>Platforms</legend>
+                    <label className="check"><input type="radio" checked={any} onChange={() => { setAny(true); setPlatforms([]) }} /> Any Platform</label>
                     {resolved.Platforms?.map(p => <label className="check" key={p.key}><input type="checkbox" checked={!any && platforms.includes(p.key)} onChange={() => toggle(p.key)} /> {p.name}</label>)}
-                    {!platformsValid && <p role="status">Choose at least one platform, or select Any platform.</p>}
+                    {!platformsValid && <p role="status">Choose at least one platform, or select Any Platform.</p>}
                 </fieldset>}
-                {!authLost && <section className="movieState" aria-label="Request and availability">
+                {!authLost && <section className="movieState" aria-label="Request And Availability">
                     {success && <p ref={successMessage} tabIndex={-1} role="status"><strong>{success}</strong></p>}
                     {preview.request && <><p>Shared Request: {preview.request.status}</p><p role="status">{preview.request.subscribed ? 'Notifications On' : 'You are not subscribed to this Request.'}</p></>}
                     {!session.capabilities.request && !preview.request && <p>Your viewer role cannot create Requests. Ask an administrator to make you a requester.</p>}
                 </section>}
-                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={setOnBehalfOf} disabled={busy} />}
-                {canCreate && <><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide note' : 'Add a note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</>}
+                {canCreate && <><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide note' : 'Add a note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (Optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</>}
                 {error && <p role="alert" className="error">{error}</p>}
             </div>
             {hasActions && <footer className="movieFooter" aria-busy={busy}>
-                {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View request</a>}
-                                {!authLost && preview.canSubscribe && <button className="button" disabled={busy} onClick={() => void subscribe()}>{busy ? 'Saving…' : 'Notify Me'}</button>}
-                {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : 'Create request'}</button>}
-                {busy && <span className="sr-only" role="status">Saving your request…</span>}
+                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={setOnBehalfOf} disabled={busy} />}
+                <div className="movieFooterActions">
+                    {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View Request</a>}
+                    {!authLost && preview.canSubscribe && <button className="button" disabled={busy} onClick={() => void subscribe()}>{busy ? 'Saving…' : 'Notify Me'}</button>}
+                    {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : 'Create request'}</button>}
+                    {busy && <span className="sr-only" role="status">Saving your request…</span>}
+                </div>
             </footer>}
     </Dialog>
 }

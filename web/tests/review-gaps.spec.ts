@@ -70,7 +70,7 @@ test('a keyboard-only walk reaches the Library controls in reading order, and ea
     const stops = await keyboardWalk(page)
     const at = (name: string) => stops.findIndex(s => s.name === name)
     // The order a sighted reader meets them: the navigation, the media tabs, the search, then its menus.
-    const order = ['Library', 'All media', 'Movies', 'Search the library', 'Filters ▾', 'Display ▾'].map(at)
+    const order = ['Library', 'All Media', 'Movies', 'Search The Library', 'Filters', 'Display ▾'].map(at)
     expect(order, JSON.stringify(stops.map(s => s.name))).not.toContain(-1)
     expect(order).toEqual([...order].sort((a, b) => a - b))
     expect(stops.filter(s => !s.ring).map(s => s.name)).toEqual([])
@@ -83,7 +83,7 @@ test('the keyboard walk reports a control whose focus ring was removed', async (
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible()
     await page.addStyleTag({ content: '#library-search:focus, #library-search:focus-visible { outline: none !important; box-shadow: none !important; border-color: inherit !important }' })
     const stops = await keyboardWalk(page)
-    expect(stops.filter(s => !s.ring).map(s => s.name)).toContain('Search the library')
+    expect(stops.filter(s => !s.ring).map(s => s.name)).toContain('Search The Library')
 })
 
 test('Notifications and Matches say when there is nothing to show, in words', async ({ page }) => {

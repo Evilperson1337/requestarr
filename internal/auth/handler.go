@@ -32,7 +32,10 @@ type Handler struct {
 	pendingMu                 sync.Mutex
 	pending                   map[string]pendingOIDC
 	Issuer, PublicURL, Secret string
-	Secure                    bool
+	// AllowedOrigins are exact additional origins for development-only access
+	// paths such as a test instance opened through its LAN address.
+	AllowedOrigins []string
+	Secure         bool
 
 	// The local administrator (D040). Local may be nil, which turns local
 	// sign-in off. Hasher, Clock, Throttle and Logger default sensibly.
@@ -284,7 +287,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	if !sameOrigin(r, h.PublicURL) {
+	if !sameOrigin(r, h.PublicURL, h.AllowedOrigins...) {
 		apierror.Write(w, r, 403, "origin_rejected", "origin rejected")
 		return
 	}
@@ -315,7 +318,7 @@ func (h *Handler) CSRFMiddleware(next http.Handler) http.Handler {
 				apierror.Write(w, r, http.StatusUnauthorized, "authentication_required", "authentication required")
 				return
 			}
-			if !sameOrigin(r, h.PublicURL) {
+			if !sameOrigin(r, h.PublicURL, h.AllowedOrigins...) {
 				apierror.Write(w, r, 403, "origin_rejected", "origin rejected")
 				return
 			}
@@ -347,7 +350,7 @@ func (h *Handler) RequireSession(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
-func sameOrigin(r *http.Request, public string) bool {
+func sameOrigin(r *http.Request, public string, allowed ...string) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
 		return false
@@ -357,7 +360,29 @@ func sameOrigin(r *http.Request, public string) bool {
 		return false
 	}
 	b, e := url.Parse(public)
-	return e == nil && a.User == nil && a.Path == "" && a.RawQuery == "" && a.Fragment == "" && strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
+	if e != nil || a.User != nil || a.Path != "" || a.RawQuery != "" || a.Fragment != "" || !strings.EqualFold(a.Scheme, b.Scheme) {
+		return false
+	}
+	if sameOriginHost(a, b) {
+		return true
+	}
+	for _, candidate := range allowed {
+		target, err := url.Parse(candidate)
+		if err == nil && target.User == nil && (target.Path == "" || target.Path == "/") && target.RawQuery == "" && target.Fragment == "" && sameOriginHost(a, target) {
+			return true
+		}
+	}
+	// Development runs may be opened through either loopback name. Keep the
+	// scheme and port fixed so this does not broaden production HTTPS origins.
+	if !strings.EqualFold(a.Scheme, "http") || a.Port() != b.Port() {
+		return false
+	}
+	aHost, bHost := strings.ToLower(a.Hostname()), strings.ToLower(b.Hostname())
+	return (aHost == "localhost" && bHost == "127.0.0.1") || (aHost == "127.0.0.1" && bHost == "localhost")
+}
+
+func sameOriginHost(a, b *url.URL) bool {
+	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
 }
 func subtleHashEqual(a, b []byte) bool {
 	return len(a) == len(b) && subtle.ConstantTimeCompare(a, b) == 1

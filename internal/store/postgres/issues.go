@@ -335,6 +335,9 @@ func (st issueStore) List(ctx context.Context, userID string, admin bool, q doma
 	if !admin {
 		add("EXISTS (SELECT 1 FROM issue_reporters r WHERE r.issue_id=iss.id AND r.user_id=$%d)", userID)
 	}
+	if q.LibraryItemID != "" {
+		add("iss.inventory_item_id=$%d::uuid", q.LibraryItemID)
+	}
 	if q.Status != "" {
 		add("iss.status=$%d", q.Status)
 	}

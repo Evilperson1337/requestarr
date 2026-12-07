@@ -60,7 +60,7 @@ test('typing writes one history entry then replaces it, and Back leaves the sear
     await input.pressSequentially('dune', { delay: 40 })
     await expect(results(page).getByRole('button')).toHaveCount(2)
     await input.pressSequentially(' part two', { delay: 40 })
-    await expect(live(page)).toHaveText('2 results for dune part two')
+    await expect(live(page)).toHaveText('2 matches · Movies & TV')
     await expect(page).toHaveURL(/\?q=dune\+part\+two&type=movie_tv$/)
     expect(await page.evaluate(() => history.length)).toBe(before + 1)
     await page.goBack()
@@ -106,7 +106,7 @@ test('clearing the box removes q from the URL', async ({ page }) => {
     await expect(results(page)).toHaveCount(0)
 })
 
-for (const close of ['Escape', 'Close preview']) {
+for (const close of ['Escape', 'Close Preview']) {
     test(`closing the modal with ${close} returns focus to the row and keeps the scroll position`, async ({ page }) => {
         await open(page, '/?q=dune', { count: 40 })
         const target = results(page).getByRole('button', { name: /^Dune 30 / })
@@ -126,17 +126,22 @@ for (const close of ['Escape', 'Close preview']) {
 
 test('keyboard only: radio arrows, results in order, Enter opens, Escape returns focus', async ({ page }) => {
     await open(page, '/', { types: ['movie_tv', 'album'] })
-    await page.getByPlaceholder(box).focus()
-    await page.keyboard.type('dune')
-    await expect(results(page).getByRole('button')).toHaveCount(2)
-    await page.keyboard.press('Tab') // Search button
-    await page.keyboard.press('Tab') // radio group: one stop, on the checked radio
+    await page.getByRole('radio', { name: 'Movies & TV' }).focus()
     await expect(page.getByRole('radio', { name: 'Movies & TV' })).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expect(page.getByRole('radio', { name: 'Albums' })).toBeChecked()
     await page.keyboard.press('ArrowUp')
     await expect(page.getByRole('radio', { name: 'Movies & TV' })).toBeChecked()
-    await expect(results(page).getByRole('button')).toHaveCount(2) // a typeahead type searches again
+    await page.keyboard.press('Tab')
+    await expect(page.getByPlaceholder(box)).toBeFocused()
+    await page.keyboard.type('dune')
+    await expect(results(page).getByRole('button')).toHaveCount(2)
+    await page.keyboard.press('Tab') // Clear Search
+    await expect(page.getByRole('button', { name: 'Clear Search' })).toBeFocused()
+    await page.keyboard.press('Tab') // Search button
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'List view' })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(results(page).getByRole('button').nth(0)).toBeFocused()
     await page.keyboard.press('Tab')
@@ -151,7 +156,7 @@ test('keyboard only: radio arrows, results in order, Enter opens, Escape returns
 test('the live region reports Searching, the result count and an empty search', async ({ page }) => {
     await open(page, '/?q=dune', { delay: 500 })
     await expect(live(page)).toHaveText('Searching…')
-    await expect(live(page)).toHaveText('2 results for dune')
+    await expect(live(page)).toHaveText('2 matches · Movies & TV')
 })
 
 test('the live region reports an empty search', async ({ page }) => {

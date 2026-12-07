@@ -50,31 +50,31 @@ async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; 
 
 test('the investigation shows both records, their statuses and only safe links', async ({ page }) => {
     await open(page, { tmdbLibrary: '329865', conflict: false })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-    const dialog = page.getByRole('region', { name: 'Review match: Arrival' })
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    const dialog = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(dialog.getByRole('region', { name: 'Field comparison' })).toBeVisible()
     await expect(dialog.getByRole('cell', { name: 'Missing from catalog' })).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
+    await expect(dialog.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
     await expect(dialog.getByRole('link', { name: /Open Arrival at tmdb/ })).toHaveCount(0)
     await expect(dialog.getByText('No safe provider link is stored.')).toBeVisible()
     await expect(dialog.getByText(/Requested, made/)).toBeVisible()
 })
 
-test('Show differences only hides the fields that match', async ({ page }) => {
+test('Show Differences Only hides the fields that match', async ({ page }) => {
     await open(page, { tmdbLibrary: '329865', conflict: false })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     const table = page.getByRole('region', { name: 'Field comparison' })
     await expect(table.getByRole('row')).toHaveCount(5)
-    await page.getByLabel('Show differences only').check()
+    await page.getByLabel('Show Differences Only').check()
     await expect(table.getByRole('row')).toHaveCount(2)
     await expect(table.getByRole('cell', { name: 'Matches' })).toHaveCount(0)
 })
 
 test('a strong identifier conflict keeps Accept disabled until acknowledged, then sends the acknowledgement', async ({ page }) => {
     const state = await open(page, { tmdbLibrary: '999', conflict: true })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-    const dialog = page.getByRole('region', { name: 'Review match: Arrival' })
-    await expect(dialog.getByRole('alert')).toContainText('The stable identifiers disagree')
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    const dialog = page.getByRole('region', { name: 'Review Match: Arrival' })
+    await expect(dialog.getByRole('alert')).toContainText('The Stable Identifiers Disagree')
     const accept = dialog.getByRole('button', { name: 'Confirm match' })
     await expect(accept).toBeDisabled()
     await dialog.getByLabel('I have checked the identifiers and this is the same title').check()
@@ -87,15 +87,15 @@ test('a strong identifier conflict keeps Accept disabled until acknowledged, the
 
 test('Review later changes nothing and keeps the suggestion in the queue', async ({ page }) => {
     const state = await open(page, { tmdbLibrary: '329865', conflict: false })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     await page.getByRole('button', { name: 'Review later' }).click()
-    await expect(page.getByRole('button', { name: 'Review match for Arrival from Plex' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Review Match for Arrival from Plex' })).toBeVisible()
     expect(state.posts).toEqual([])
 })
 
 test('a match that is no longer current says so and offers no review', async ({ page }) => {
     await open(page, { tmdbLibrary: '329865', conflict: false, evidenceStatus: 404 })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     await expect(page.getByRole('heading', { name: 'This match is no longer current' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'This match is no longer current' })).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'Confirm match' })).toHaveCount(0)
@@ -103,8 +103,8 @@ test('a match that is no longer current says so and offers no review', async ({ 
 
 test('the investigation has no accessibility violations', async ({ page }) => {
     await open(page, { tmdbLibrary: '329865', conflict: false })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-    await expect(page.getByRole('region', { name: 'Review match: Arrival' })).toBeVisible()
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    await expect(page.getByRole('region', { name: 'Review Match: Arrival' })).toBeVisible()
     const results = await new AxeBuilder({ page }).include('.matchPane').analyze()
     expect(results.violations).toEqual([])
 })
@@ -122,9 +122,9 @@ test('a suggestion that went stale on review reloads the queue', async ({ page }
         gone = true
         return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync' } } })
     })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     await page.getByRole('button', { name: 'Confirm match' }).click()
-    await expect(page.getByRole('button', { name: 'Review match for Arrival from Plex' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Review Match for Arrival from Plex' })).toHaveCount(0)
     expect(listed).toBeGreaterThan(0)
 })
 
@@ -133,10 +133,10 @@ test('a suggestion that went stale on review reloads the queue', async ({ page }
 test('the records have open, details and copy controls that match what is stored', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await open(page, { tmdbLibrary: '329865', conflict: false })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-    const review = page.getByRole('region', { name: 'Review match: Arrival' })
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    const review = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(review.getByRole('button', { name: 'Open on TMDB' })).toBeDisabled()
-    await expect(review.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toBeVisible()
+    await expect(review.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toBeVisible()
     const details = review.getByRole('button', { name: 'Full details' })
     await expect(details).toHaveAttribute('aria-expanded', 'false')
     await details.click()
@@ -148,8 +148,8 @@ test('the records have open, details and copy controls that match what is stored
 
 test('the synopsis comparison shows each stored description, or Not stored', async ({ page }) => {
     await open(page, { tmdbLibrary: '329865', conflict: false, synopses: { catalog: 'A linguist is recruited by the military.', library: null } })
-    await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
-    const section = page.getByRole('region', { name: 'Synopsis comparison' })
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    const section = page.getByRole('region', { name: 'Synopsis Comparison' })
     await expect(section.getByText('A linguist is recruited by the military.')).toBeVisible()
     await expect(section.getByText('Not stored')).toBeVisible()
 })
@@ -184,7 +184,7 @@ test.describe('at phone width', () => {
     test.use({ viewport: { width: 390, height: 844 } })
     test('every status in the comparison table can be read in full, scrolling the table sideways if it must', async ({ page }) => {
         await open(page, { tmdbLibrary: '329865', conflict: false })
-        await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+        await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
         expect(await statusesInFull(page)).toEqual([])
     })
     // The check above has to be able to fail: each injected defect is one the review could have meant.
@@ -194,7 +194,7 @@ test.describe('at phone width', () => {
     ] as const) {
         test(`the check reports ${name}`, async ({ page }) => {
             await open(page, { tmdbLibrary: '329865', conflict: false })
-            await page.getByRole('button', { name: 'Review match for Arrival from Plex' }).click()
+            await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
             await page.addStyleTag({ content: css })
             expect(await statusesInFull(page)).not.toEqual([])
         })

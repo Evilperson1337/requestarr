@@ -149,7 +149,7 @@ func TestLibraryChecksUseConfiguredCredentialsAndBoundedEndpointPerSource(t *tes
 	for _, tc := range []struct {
 		kind, path, body, wantCredential string
 	}{
-		{"jellyfin", "/System/Info", `{"ServerName":"test"}`, "X-Emby-Token"},
+		{"jellyfin", "/System/Info", `{"ServerName":"test"}`, "jellyfin-auth"},
 		{"plex", "/library/sections", `<MediaContainer size="1"/>`, "X-Plex-Token"},
 		{"romm", "/api/platforms", `[]`, "Authorization"},
 		{"navidrome", "/rest/ping.view", `{"subsonic-response":{"status":"ok"}}`, "u"},
@@ -161,8 +161,8 @@ func TestLibraryChecksUseConfiguredCredentialsAndBoundedEndpointPerSource(t *tes
 					t.Errorf("path=%s want %s", r.URL.Path, tc.path)
 				}
 				switch tc.wantCredential {
-				case "X-Emby-Token":
-					if r.Header.Get(tc.wantCredential) != "jf-token" {
+				case "jellyfin-auth":
+					if r.Header.Get("Authorization") != `MediaBrowser Token="jf-token"` || r.Header.Get("X-Emby-Token") != "" {
 						t.Error("Jellyfin token absent")
 					}
 				case "X-Plex-Token":

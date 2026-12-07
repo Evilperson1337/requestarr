@@ -30,21 +30,21 @@ export function ChangePasswordPage({ session, onChanged, onSignOut }: { session:
     }
 
     return <AuthScreen>
-        <h1>Choose a new password</h1>
+        <h1>Choose A New Password</h1>
         <p>You signed in with a one-time password. Choose your own before continuing: {PASSWORD_MIN} to {PASSWORD_MAX} characters, no other rules. Other sessions of this account end when you change it.</p>
         <form className="setupForm" onSubmit={submit}>
-            <label>Current password
+            <label>Current Password
                 <input required type="password" maxLength={1024} autoComplete="current-password" autoFocus value={current} onChange={e => setCurrent(e.target.value)} />
             </label>
-            <label>New password
+            <label>New Password
                 <input required type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} />
             </label>
-            <label>Confirm new password
+            <label>Confirm New Password
                 <input required type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
             </label>
             {error && <p role="alert" className="errorBox">{error}</p>}
-            <button className="button" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</button>
+            <button className="button" disabled={busy}>{busy ? 'Changing…' : 'Change Password'}</button>
         </form>
-        <p className="setupGuide"><button type="button" className="button secondary" onClick={onSignOut}>Sign out</button></p>
+        <p className="setupGuide"><button type="button" className="button secondary" onClick={onSignOut}>Sign Out</button></p>
     </AuthScreen>
 }

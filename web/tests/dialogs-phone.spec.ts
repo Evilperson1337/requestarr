@@ -44,7 +44,7 @@ test('the movie preview dialog keeps its close button reachable', async ({ page 
     const dialog = page.getByRole('dialog', { name: /Fixture movie/ })
     await expect(dialog).toBeVisible()
     // The movie preview's own close control is labelled for what it closes.
-    await expectCloseReachable(page, dialog, 'Close preview')
+    await expectCloseReachable(page, dialog, 'Close Preview')
 })
 
 test('the library item dialog keeps its close button reachable', async ({ page }) => {
@@ -99,5 +99,5 @@ test('the game preview dialog keeps its close button reachable', async ({ page }
     await page.getByRole('button', { name: 'Preview', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: /Outer Wilds/ })
     await expect(dialog).toBeVisible()
-    await expectCloseReachable(page, dialog, 'Close preview')
+    await expectCloseReachable(page, dialog, 'Close Preview')
 })

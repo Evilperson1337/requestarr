@@ -218,6 +218,15 @@ func validValue(v string) bool {
 	return true
 }
 
+// ValidateValue checks a write-only secret value without storing or encrypting it.
+// Connection probes use this to validate a credential that exists only in a form draft.
+func ValidateValue(v string) error {
+	if !validValue(v) {
+		return ErrInvalidValue
+	}
+	return nil
+}
+
 // Set encrypts and stores value. The value is never returned, logged or audited.
 func (s *Service) Set(ctx context.Context, actorID string, name Name, value string) error {
 	sealed, err := s.Seal(name, value)
@@ -236,8 +245,8 @@ func (s *Service) Seal(name Name, value string) (Sealed, error) {
 	if s.sealer == nil {
 		return Sealed{}, ErrNoMasterKey
 	}
-	if !validValue(value) {
-		return Sealed{}, ErrInvalidValue
+	if err := ValidateValue(value); err != nil {
+		return Sealed{}, err
 	}
 	sealed, err := s.sealer.Seal(name, []byte(value))
 	if err != nil {

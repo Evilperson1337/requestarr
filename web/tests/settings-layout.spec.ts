@@ -9,7 +9,7 @@ async function open(page: Page) {
     await mockSuperuser(page)
     await page.goto('/settings?tab=integrations')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Media libraries' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Media Libraries' })).toBeVisible()
 }
 
 async function geometry(page: Page) {

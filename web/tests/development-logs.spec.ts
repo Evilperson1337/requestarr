@@ -42,7 +42,7 @@ async function mock(page: Page, options: { enabled?: boolean; role?: string; sta
 async function activity(page: Page) { await page.getByRole('button', { name: 'Activity', exact: true }).click() }
 async function tab(page: Page, name: string) { await page.getByRole('button', { name, exact: true }).click() }
 
-const summary = (page: Page) => page.locator('summary').filter({ hasText: 'Development connection logs' })
+const summary = (page: Page) => page.locator('summary').filter({ hasText: 'Development Connection Logs' })
 const logCalls = (calls: string[]) => calls.filter(call => call === 'GET /admin/development-logs')
 
 for (const status of [401, 403]) {
@@ -74,18 +74,18 @@ for (const status of [401, 403]) {
             await summary(page).click()
             await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
             fail = true
-            if (action === 'sync') { await tab(page, 'Media libraries'); await page.getByRole('button', { name: 'Sync Jellyfin now', exact: true }).click() }
+            if (action === 'sync') { await tab(page, 'Media Libraries'); await page.getByRole('button', { name: 'Sync Jellyfin now', exact: true }).click() }
             if (action === 'role') {
                 await tab(page, 'Users')
                 await page.getByRole('button', { name: 'Change role for Other user' }).click()
-                const dialog = page.getByRole('dialog', { name: 'Change user role' })
-                await dialog.getByLabel('New role').selectOption('requester')
+                const dialog = page.getByRole('dialog', { name: 'Change User Role' })
+                await dialog.getByLabel('New Role').selectOption('requester')
                 await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
             }
-            if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh suggestions' }).click() }
-            if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
-            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set up/ }).click() }
-            if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear stored value', exact: true }).click() }
+            if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh Suggestions' }).click() }
+            if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review Match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
+            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata Providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set Up/ }).click() }
+            if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).click() }
             if (action === 'secret') {
                 await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
                 await page.getByRole('button', { name: 'Save TMDb read token', exact: true }).click()
@@ -109,11 +109,11 @@ for (const status of [401, 403]) {
         let aborted = false
         page.on('requestfailed', request => { if (request.url().endsWith('/admin/development-logs')) aborted = true })
         state.logs = async route => { await gate; await route.fulfill({ json: { entries: [record], capacity: 200 } }).catch(() => undefined) }
-        await page.getByRole('button', { name: 'Refresh logs' }).click()
+        await page.getByRole('button', { name: 'Refresh Logs' }).click()
         await expect.poll(() => logCalls(state.calls).length).toBe(2)
         await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { message: 'Authorization lost' } } }))
         await tab(page, 'Matches')
-        await page.getByRole('button', { name: 'Refresh suggestions' }).click()
+        await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
         await expect(summary(page)).toHaveCount(0)
         await expect.poll(() => aborted).toBe(true)
         release()
@@ -132,10 +132,10 @@ for (const status of [401, 403]) {
         await activity(page)
         await expect.poll(() => state.calls.includes('GET /admin/status')).toBe(true)
         await tab(page, 'Matches')
-        await expect(page.getByRole('button', { name: 'Refresh suggestions' })).toBeEnabled()
+        await expect(page.getByRole('button', { name: 'Refresh Suggestions' })).toBeEnabled()
         aborted = false // Ignore StrictMode's initial effect cleanup.
         await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { message: 'Authorization lost' } } }))
-        await page.getByRole('button', { name: 'Refresh suggestions' }).click()
+        await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
         await expect.poll(() => aborted).toBe(true)
         release()
         await expect(summary(page)).toHaveCount(0)
@@ -173,7 +173,7 @@ test('Settings non-authentication action failure keeps displayed diagnostics', a
     await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
     await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status: 503, json: { error: { message: 'Service unavailable' } } }))
     await tab(page, 'Matches')
-    await page.getByRole('button', { name: 'Refresh suggestions' }).click()
+    await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
     await expect(page.getByRole('alert')).toHaveText('Service unavailable')
     await activity(page)
     await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
@@ -203,7 +203,7 @@ for (const path of ['/settings']) {
         await page.keyboard.press('Enter')
         await expect(page.getByText('No connection diagnostics recorded yet.', { exact: false })).toBeVisible()
         state.entries = [record, { ...record, seq: 2, target: 'tmdb', stage: 'check', outcome: 'success', code: 'connected', httpStatus: undefined, durationMs: 0 }]
-        await page.getByRole('button', { name: 'Refresh logs' }).click()
+        await page.getByRole('button', { name: 'Refresh Logs' }).click()
         const rows = page.getByRole('region', { name: 'Development connection records' }).getByRole('row')
         await expect(rows).toHaveCount(3)
         await expect(rows.nth(1).getByRole('cell')).toHaveText(['1', /.+/, 'igdb', 'oauth', 'failure', 'http_status', '401', '24 ms'])
@@ -211,12 +211,12 @@ for (const path of ['/settings']) {
         await expect(rows.nth(2)).toContainText('—')
         await expect(page.getByText('Restarting Requestarr clears this history.', { exact: false })).toBeVisible()
         state.logStatus = 500
-        await page.getByRole('button', { name: 'Refresh logs' }).click()
-        await expect(page.getByText('Could not load development connection logs. Try Refresh logs again.')).toBeVisible()
+        await page.getByRole('button', { name: 'Refresh Logs' }).click()
+        await expect(page.getByText('Could not load development connection logs. Try Refresh Logs again.')).toBeVisible()
         await expect(page.getByText('RAW_ERROR_SECRET_MUST_NOT_RENDER')).toHaveCount(0)
         await expect(page.getByRole('region', { name: 'Development connection records' })).toHaveCount(0)
         state.logStatus = 200
-        await page.getByRole('button', { name: 'Refresh logs' }).click()
+        await page.getByRole('button', { name: 'Refresh Logs' }).click()
         await expect(rows).toHaveCount(3)
         const count = logCalls(state.calls).length
         await page.waitForTimeout(150)
@@ -232,9 +232,9 @@ for (const role of ['viewer', 'requester']) {
         const state = await mock(page, { enabled: true, role })
         for (const path of ['/get-started', '/settings']) {
             await page.goto(path)
-            // Sign out lives in the account menu (ticket 02): open it first.
+            // Sign Out lives in the account menu (ticket 02): open it first.
             await page.getByRole('button', { name: 'Test admin' }).click()
-            await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+            await expect(page.getByRole('button', { name: 'Sign Out' })).toBeVisible()
             await expect(summary(page)).toHaveCount(0)
         }
         expect(state.calls.some(call => call.includes('/admin/status') || call.includes('/admin/development-logs'))).toBe(false)
@@ -250,7 +250,7 @@ for (const status of [401, 403]) {
         await summary(page).click()
         await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
         state.logStatus = status
-        await page.getByRole('button', { name: 'Refresh logs' }).click()
+        await page.getByRole('button', { name: 'Refresh Logs' }).click()
         await expect(summary(page)).toHaveCount(0)
         await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toHaveCount(0)
         expect(logCalls(state.calls)).toHaveLength(2)
@@ -279,7 +279,7 @@ test('closing cancels an in-flight read and a late result cannot replace a newer
     await page.goto('/settings')
     await activity(page)
     await summary(page).click()
-    await expect(page.getByRole('button', { name: 'Refresh logs' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Refresh Logs' })).toBeDisabled()
     await expect.poll(() => logCalls(state.calls).length).toBe(1)
     await summary(page).click()
     state.logs = null
@@ -314,7 +314,7 @@ test('unmount cancels pending capability and logs reads; remount starts empty', 
     await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await activity(page)
     await expect(summary(page)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Refresh logs' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Refresh Logs' })).toHaveCount(0)
     await summary(page).click()
     await expect(page.getByText('No connection diagnostics recorded yet.', { exact: false })).toBeVisible()
 })

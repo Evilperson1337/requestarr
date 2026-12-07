@@ -41,15 +41,15 @@ async function openUsers(page: Page, signedInAs: 'admin' | 'superuser', byGroups
 // The role choices offered in the change-role dialog, by value, and the dialog closed again.
 const options = async (page: Page, name: string) => {
     await page.getByRole('button', { name: `Change role for ${name}` }).click()
-    const values = await page.getByRole('dialog', { name: 'Change user role' }).getByLabel('New role').locator('option').evaluateAll(list => list.map(option => (option as HTMLOptionElement).value))
+    const values = await page.getByRole('dialog', { name: 'Change User Role' }).getByLabel('New Role').locator('option').evaluateAll(list => list.map(option => (option as HTMLOptionElement).value))
     await page.keyboard.press('Escape')
     return values
 }
 // Changes a person's role through the confirmation dialog.
 async function changeRoleTo(page: Page, name: string, role: string) {
     await page.getByRole('button', { name: `Change role for ${name}` }).click()
-    const dialog = page.getByRole('dialog', { name: 'Change user role' })
-    await dialog.getByLabel('New role').selectOption(role)
+    const dialog = page.getByRole('dialog', { name: 'Change User Role' })
+    await dialog.getByLabel('New Role').selectOption(role)
     await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
 }
 
@@ -141,9 +141,9 @@ test('the role filter shows only people with that role', async ({ page }) => {
 test('cancelling a role change sends nothing, and the dialog says that sessions end', async ({ page }) => {
     const puts = await openUsers(page, 'superuser')
     await page.getByRole('button', { name: 'Change role for Bob' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Change user role' })
+    const dialog = page.getByRole('dialog', { name: 'Change User Role' })
     await expect(dialog).toContainText('revokes the user’s active sessions')
-    await dialog.getByLabel('New role').selectOption('admin')
+    await dialog.getByLabel('New Role').selectOption('admin')
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toHaveCount(0)
     expect(puts).toEqual([])
@@ -154,13 +154,13 @@ test('the change-role dialog returns focus to its Change role button on Escape a
     await openUsers(page, 'superuser')
     const opener = page.getByRole('button', { name: 'Change role for Bob' })
     await opener.click()
-    const dialog = page.getByRole('dialog', { name: 'Change user role' })
+    const dialog = page.getByRole('dialog', { name: 'Change User Role' })
     // Focus moves into the dialog when it opens.
     await expect(dialog).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(opener).toBeFocused()
     await opener.click()
-    await page.getByRole('dialog', { name: 'Change user role' }).getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('dialog', { name: 'Change User Role' }).getByRole('button', { name: 'Cancel' }).click()
     await expect(opener).toBeFocused()
 })

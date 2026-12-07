@@ -22,7 +22,7 @@ test('Games searches as you type, shows year and a platform hint, and a pick ope
         return route.fulfill({ json: { items: [], nextCursor: null } })
     })
     await page.goto('/')
-    await expect(page.getByRole('radiogroup', { name: 'Search for' }).getByRole('radio', { name: 'Games' })).toBeChecked()
+    await expect(page.getByRole('radiogroup', { name: 'Search For' }).getByRole('radio', { name: 'Games' })).toBeChecked()
     await page.getByPlaceholder('Search or paste a link…').fill('witcher')
     const row = page.getByRole('list', { name: 'Search results' }).getByRole('button', { name: /The Witcher 3.*2015.*PC, PS4, XONE \+1/ })
     await expect(row).toBeVisible()

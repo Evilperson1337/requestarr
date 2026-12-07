@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -72,6 +73,15 @@ func New(config Config) *Checker {
 	}
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &Checker{config: config, client: &client}
+}
+
+// WithSecrets returns a checker with the same transport and policy but a different
+// secret resolver. It is used for bounded draft checks without changing saved settings.
+func (c *Checker) WithSecrets(source setup.SecretSources) *Checker {
+	config := c.config
+	config.Secrets = source
+	config.Client = c.client
+	return New(config)
 }
 
 func (c *Checker) Check(ctx context.Context, target setup.Target, settings setup.Settings) (code setup.CheckCode, err error) {
@@ -161,7 +171,9 @@ type libraryProbe struct {
 }
 
 var libraryProbes = map[string]libraryProbe{
-	"jellyfin": {path: "/System/Info", headers: func(t string) map[string]string { return map[string]string{"X-Emby-Token": t} }, valid: validJSON},
+	"jellyfin": {path: "/System/Info", headers: func(t string) map[string]string {
+		return map[string]string{"Authorization": fmt.Sprintf("MediaBrowser Token=%q", t)}
+	}, valid: validJSON},
 	"plex": {path: "/library/sections", acceptedXML: true, headers: func(t string) map[string]string { return map[string]string{"X-Plex-Token": t} }, valid: func(data []byte) bool {
 		var result struct {
 			XMLName xml.Name `xml:"MediaContainer"`
@@ -280,6 +292,9 @@ func (c *Checker) library(ctx context.Context, slug string, libraries setup.Libr
 	}
 	if err := c.fetch(ctx, fetchSpec{stage: devlogs.StageRequest, method: http.MethodGet, endpoint: endpoint, headers: headers, accept: accept,
 		trusted: true, types: types, maxBytes: limit, validate: probeSpec.valid}); err != nil {
+		if errors.Is(err, errAuthentication) {
+			return setup.CheckAuthentication, nil
+		}
 		return setup.CheckUnavailable, errCheck
 	}
 	return setup.CheckOK, nil

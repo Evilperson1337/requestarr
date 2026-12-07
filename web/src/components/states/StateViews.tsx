@@ -19,25 +19,25 @@ export function StateView({ title, children, actions, role = 'status', level = 2
 }
 
 export function ConnectionFailure({ onRetry, level = 2 }: { onRetry?: () => void; level?: 1 | 2 }) {
-    return <StateView role="alert" level={level} title="Requestarr can’t be reached" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}>
+    return <StateView role="alert" level={level} title="Requestarr Can’t Be Reached" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}>
         <p>Check your connection to the server, then try again. Nothing has been changed.</p>
     </StateView>
 }
 
 export function SessionExpired({ onSignIn }: { onSignIn?: () => void }) {
-    return <StateView role="alert" title="Your session has ended" actions={onSignIn && <Button onClick={onSignIn}>Sign in again</Button>}>
+    return <StateView role="alert" title="Your Session Has Ended" actions={onSignIn && <Button onClick={onSignIn}>Sign In Again</Button>}>
         <p>Sign in again to continue. Anything you had not saved may need to be entered again.</p>
     </StateView>
 }
 
 export function Forbidden({ requiredRole }: { requiredRole?: string }) {
-    return <StateView role="alert" title="You don’t have access to this">
+    return <StateView role="alert" title="You Don’t Have Access To This">
         <p>{requiredRole ? `This needs the ${requiredRole} role.` : 'Your account does not allow this action.'} Ask an administrator if you think you should have access.</p>
     </StateView>
 }
 
 export function NotFound({ what = 'This page' }: { what?: string }) {
-    return <StateView role="alert" title="Not found">
+    return <StateView role="alert" title="Not Found">
         <p>{what} doesn’t exist, or it has been removed.</p>
     </StateView>
 }
@@ -53,7 +53,7 @@ export function RateLimited({ retryAfter, onRetry }: { retryAfter: number; onRet
         return () => window.clearInterval(timer)
     }, [retryAfter])
     const waiting = remaining > 0
-    return <StateView role="alert" title="Too many requests" actions={onRetry && <Button onClick={onRetry} disabled={waiting}>Try again</Button>}>
+    return <StateView role="alert" title="Too Many Requests" actions={onRetry && <Button onClick={onRetry} disabled={waiting}>Try Again</Button>}>
         <p>{retryAfter > 0 ? waiting ? `Wait ${remaining} ${remaining === 1 ? 'second' : 'seconds'}, then try again.` : 'You can try again now.' : 'Wait a moment, then try again.'}</p>
     </StateView>
 }
@@ -87,7 +87,7 @@ export function PartialNotice({ what }: { what: string }) {
 // After a write whose outcome is unknown (a timeout or a lost response). Reconcile
 // with the server before resubmitting; never show success.
 export function UncertainMutation({ onReconcile }: { onReconcile: () => void }) {
-    return <StateView role="alert" title="We couldn’t confirm the change" actions={<Button onClick={onReconcile}>Check the current state</Button>}>
+    return <StateView role="alert" title="We Couldn’t Confirm The Change" actions={<Button onClick={onReconcile}>Check The Current State</Button>}>
         <p>The change may or may not have been saved. Check the current state before trying again, so it is not applied twice.</p>
     </StateView>
 }
@@ -101,7 +101,7 @@ export function ErrorState({ error, onRetry, onSignIn, requiredRole, what, level
         case 404: return <NotFound what={what} />
         case 429: return <RateLimited retryAfter={error.retryAfter} onRetry={onRetry} />
         default:
-            if (error.status >= 500) return <StateView role="alert" title="Requestarr had a problem" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
-            return <StateView role="alert" title="This didn’t work" actions={onRetry && <Button onClick={onRetry}>Try again</Button>}><p>{error.message}</p></StateView>
+            if (error.status >= 500) return <StateView role="alert" title="Requestarr Had A Problem" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
+            return <StateView role="alert" title="This Didn’t Work" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}><p>{error.message}</p></StateView>
     }
 }

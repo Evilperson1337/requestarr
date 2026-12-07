@@ -31,7 +31,7 @@ test('the Display menu shows the Movies grid as a list, and the list opens an it
     await expect(page.getByRole('button', { name: /movie title 1/ })).toContainText('2 open issues')
 })
 
-test('the density choice and the list view are kept across a reload, and Reorder shelves returns to All media', async ({ page }) => {
+test('the density choice and list view persist, and Customize layout opens the shelf controls from a grid', async ({ page }) => {
     await open(page)
     await page.getByRole('button', { name: 'Display' }).click()
     await page.getByRole('button', { name: 'Compact', exact: true }).click()
@@ -41,8 +41,9 @@ test('the density choice and the list view are kept across a reload, and Reorder
     await page.getByRole('button', { name: 'View all Movies ›' }).click()
     await expect(page.getByRole('list', { name: 'Movies' }).locator('.libraryRow').first()).toBeVisible()
     await page.getByRole('button', { name: 'Display' }).click()
-    await page.getByRole('button', { name: 'Reorder shelves' }).click()
-    await expect(page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'All media' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Customize layout' }).click()
+    await expect(page.getByRole('dialog', { name: 'Customize Library Layout' })).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Library sections' }).getByRole('button', { name: 'All Media' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('the list view and the Display menu have no accessibility violations', async ({ page }) => {
@@ -53,8 +54,30 @@ test('the list view and the Display menu have no accessibility violations', asyn
     expect(results.violations).toEqual([])
 })
 
-// A search typed on All media covers every media type, and its results replace the shelves.
-test('searching on All media asks for every type and shows the results', async ({ page }) => {
+for (const width of [1440, 390]) {
+    test(`the open Library filters are full-width and accessible at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 })
+        await open(page)
+        await page.getByRole('button', { name: 'Filters' }).click()
+        const panel = page.locator('#library-filter-panel')
+        await expect(panel).toBeVisible()
+        const panelBox = await panel.boundingBox()
+        const searchBox = await page.locator('#library-search').boundingBox()
+        const filtersBox = await page.getByRole('button', { name: 'Filters' }).boundingBox()
+        expect(panelBox).not.toBeNull()
+        expect(searchBox).not.toBeNull()
+        expect(filtersBox).not.toBeNull()
+        expect(Math.abs(panelBox!.x - searchBox!.x)).toBeLessThanOrEqual(1)
+        expect(panelBox!.width).toBeGreaterThan(filtersBox!.width * 2)
+        await expect(panel).toHaveCSS('border-top-width', '1px')
+        const results = await new AxeBuilder({ page }).analyze()
+        expect(results.violations).toEqual([])
+        if (width === 390) await expect(page.getByRole('button', { name: 'Display' })).toBeVisible()
+    })
+}
+
+// A search typed on All Media covers every media type, and its results replace the shelves.
+test('searching on All Media asks for every type and shows the results', async ({ page }) => {
     const asked: string[] = []
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
@@ -72,7 +95,7 @@ test('searching on All media asks for every type and shows the results', async (
     })
     await page.goto('/library')
     await page.getByRole('heading', { name: 'Library', exact: true }).waitFor()
-    await page.getByLabel('Search the library').fill('arrival')
+    await page.getByLabel('Search The Library').fill('arrival')
     await expect.poll(() => asked.includes('arrival')).toBe(true)
     const results = page.getByRole('list', { name: 'Search results' })
     await expect(results.getByRole('listitem')).toHaveCount(2)
@@ -98,8 +121,43 @@ test('the sort choice asks the library for that order, and the default is left o
     await expect(page.getByLabel('Sort')).toHaveCount(0)
     await page.getByRole('button', { name: 'View all Movies ›' }).click()
     await expect(page.getByRole('list', { name: 'Movies' })).toBeVisible()
-    await page.getByLabel('Sort').selectOption('title')
+    await page.locator('#library-sort').selectOption('title')
     await expect.poll(() => sorts.at(-1)).toBe('title')
-    await page.getByLabel('Sort').selectOption('added')
+    await page.locator('#library-sort').selectOption('added')
     await expect.poll(() => sorts.at(-1)).toBeNull()
+})
+
+test('Open issues and source filters apply to shelves and the paged grid, then clear cleanly', async ({ page }) => {
+    const queries: { type: string; source: string | null; issuesOnly: string | null }[] = []
+    let emptyIssues = false
+    await page.route('**/api/v1/**', route => {
+        const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person', email: 'p@example.test' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv'] } })
+        if (path === '/library/items') {
+            const type = url.searchParams.get('type') ?? 'movie'
+            const source = url.searchParams.get('source'), issuesOnly = url.searchParams.get('issuesOnly')
+            queries.push({ type, source, issuesOnly })
+            const items = emptyIssues && issuesOnly === 'true' ? [] : itemsFor(type).filter(item => issuesOnly !== 'true' || item.openIssues > 0)
+            return route.fulfill({ json: { items, nextCursor: null, total: items.length } })
+        }
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
+        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+    })
+    await page.goto('/library')
+    await expect(page.getByRole('heading', { name: 'Movies', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Filters' }).click()
+    await page.getByLabel('Library', { exact: true }).selectOption('plex')
+    await page.getByLabel('Open Issues', { exact: true }).check()
+    await expect.poll(() => queries.some(query => query.type === 'movie' && query.source === 'plex' && query.issuesOnly === 'true')).toBe(true)
+    await page.getByRole('button', { name: 'View all Movies ›' }).click()
+    await expect(page.getByRole('list', { name: 'Movies' }).getByRole('listitem')).toHaveCount(1)
+    expect(queries.at(-1)).toEqual({ type: 'movie', source: 'plex', issuesOnly: 'true' })
+    emptyIssues = true
+    await page.getByLabel('Open Issues', { exact: true }).uncheck()
+    await page.getByLabel('Open Issues', { exact: true }).check()
+    await expect(page.getByRole('heading', { name: 'Nothing matches these filters.' })).toBeVisible()
+    await page.locator('.libraryEmptyActions').getByRole('button', { name: 'Clear Filters' }).click()
+    await expect(page.getByRole('list', { name: 'Movies' }).getByRole('listitem')).toHaveCount(3)
+    expect(queries.at(-1)).toEqual({ type: 'movie', source: null, issuesOnly: null })
 })

@@ -84,6 +84,12 @@ func TestDescribeWordingPerCode(t *testing.T) {
 			t.Errorf("TMDB authentication message lacks %q: %q", want, msg)
 		}
 	}
+	for _, target := range []setup.Target{setup.TargetJellyfin, setup.TargetRomm} {
+		msg := c.Describe(ctx, target, setup.CheckAuthentication)
+		if !strings.Contains(msg, "HTTP 401 or 403") || !strings.Contains(msg, "proxy") || strings.Contains(msg, "TMDB") {
+			t.Errorf("%s authentication message: %q", target, msg)
+		}
+	}
 	igdb := c.Describe(ctx, setup.TargetIGDB, setup.CheckEnvironment)
 	if !strings.Contains(igdb, "REQUESTARR_IGDB_CLIENT_ID") || !strings.Contains(igdb, "override") || strings.Contains(igdb, "Checked the") {
 		t.Fatalf("misleading IGDB configuration message: %q", igdb)

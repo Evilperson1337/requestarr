@@ -38,10 +38,10 @@ test('album preview shows the artist, release type, genres, date and rating', as
     await expect(dialog).toContainText('Artist: Radiohead')
     for (const text of ['Album', 'Live', 'electronic', 'art rock', 'Release date:', '4.5/5', '22 ratings']) await expect(dialog).toContainText(text)
     await expect(dialog.getByRole('link', { name: 'MusicBrainz (opens in a new tab)' })).toHaveAttribute('href', album.Item.ExternalURL)
-    await expect(dialog.getByLabel('Any platform')).toHaveCount(0)
+    await expect(dialog.getByLabel('Any Platform')).toHaveCount(0)
     // Release type and genres are separate tags.
     await expect(dialog.getByRole('list', { name: 'Type and genres' }).getByRole('listitem')).toHaveText(['Album', 'Live', 'electronic', 'art rock'])
-    await expect(dialog.getByRole('list', { name: 'Library availability' })).toHaveText('Availability unknown')
+    await expect(dialog.getByRole('list', { name: 'Library availability' })).toHaveText('Availability Unknown')
 })
 
 test('song preview shows its length and the releases it appears on', async ({ page }) => {
@@ -56,11 +56,11 @@ test('requesting an album stays in the dialog, sends the note, and shows the sha
     let sent: unknown
     const dialog = await open(page, album, 'requester', body => { sent = body })
     await dialog.getByRole('button', { name: 'Add a note' }).click()
-    await dialog.getByLabel('Note (optional)').fill('For the car')
+    await dialog.getByLabel('Note (Optional)').fill('For the car')
     await dialog.getByRole('button', { name: 'Create request' }).click()
     await expect(dialog.getByText('Album requested')).toBeVisible()
     expect(sent).toEqual({ catalogId: album.Item.ID, note: 'For the car', platforms: { any: true } })
-    await expect(dialog.getByRole('link', { name: 'View request' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
 })
 
 test('music preview has no accessibility violations', async ({ page }) => {

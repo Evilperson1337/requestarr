@@ -37,7 +37,7 @@ test('game preview shows the same rich facts as a movie, with IGDB sourcing', as
     await expect(dialog).toContainText('Developer: Fixture Studio')
     await expect(dialog.getByRole('button', { name: /Show (more|less)/ })).toHaveCount(0)
     await expect(dialog.getByRole('list', { name: 'Genres' }).getByRole('listitem')).toHaveText(['Shooter'])
-    await expect(dialog.getByRole('list', { name: 'Library availability' })).toHaveText('Availability unknown')
+    await expect(dialog.getByRole('list', { name: 'Library availability' })).toHaveText('Availability Unknown')
     await expect(dialog.getByRole('link', { name: 'IGDB (opens in a new tab)' })).toHaveAttribute('href', game.Item.ExternalURL)
 })
 
@@ -49,11 +49,11 @@ test('game request needs a platform choice and sends it with the note', async ({
     await expect(dialog.getByRole('button', { name: 'Create request' })).toBeDisabled()
     await dialog.getByLabel('PC', { exact: true }).check()
     await dialog.getByRole('button', { name: 'Add a note' }).click()
-    await dialog.getByLabel('Note (optional)').fill('For the weekend')
+    await dialog.getByLabel('Note (Optional)').fill('For the weekend')
     await dialog.getByRole('button', { name: 'Create request' }).click()
     await expect(dialog.getByText('Game requested')).toBeVisible()
     expect(sent).toEqual({ catalogId: game.Item.ID, note: 'For the weekend', platforms: { any: false, platformKeys: ['igdb:6'] } })
-    await expect(dialog.getByRole('link', { name: 'View request' })).toBeVisible()
+    await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
 })
 
 test('a viewer sees the game state but cannot request it', async ({ page }) => {
@@ -84,7 +84,7 @@ test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
 test('choosing Any clears explicit platforms and choosing a platform clears Any, with one payload either way', async ({ page }) => {
     let sent: any
     const dialog = await openGame(page, game, 'requester', body => { sent = body })
-    const any = dialog.getByRole('radio', { name: 'Any platform' })
+    const any = dialog.getByRole('radio', { name: 'Any Platform' })
     await expect(any).toBeChecked()
     await dialog.getByLabel('PC', { exact: true }).check()
     await expect(any).not.toBeChecked()
