@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type LibraryItem, type LibraryPage as Page, type Session } from '../api'
 import { LibraryItemDialog } from '../components/LibraryItemDialog'
+import { useRailColumns } from '../components/useRailColumns'
+import { useRailPaging } from '../components/useRailPaging'
 import { EmptyState, ErrorState, Skeleton } from '../components/states/StateViews'
 import { Button } from '../components/ui/Button'
 import { Dialog } from '../components/ui/Dialog'
@@ -40,13 +42,15 @@ function LibraryLoadingCards({ label, list = false }: { label: string; list?: bo
 // A page that carries no count (an older or partial answer) reads as unknown: no number is shown, never "undefined items".
 const knownTotal = (page: { total?: unknown }) => typeof page.total === 'number' && Number.isFinite(page.total) ? page.total : null
 
-function ShelfRow({ shelf, index, count, source, issuesOnly, reordering, onTotal, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; source: string; issuesOnly: boolean; reordering: boolean; onTotal: (shelf: Shelf, total: number) => void; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
+function ShelfRow({ shelf, index, count, source, issuesOnly, reordering, cardWidth, onTotal, onMove, onViewAll, onOpen }: { shelf: Shelf; index: number; count: number; source: string; issuesOnly: boolean; reordering: boolean; cardWidth: number; onTotal: (shelf: Shelf, total: number) => void; onMove: (index: number, by: number) => void; onViewAll: (shelf: Shelf) => void; onOpen: (item: LibraryItem) => void }) {
     const [items, setItems] = useState<LibraryItem[] | null>(null)
     const [total, setTotal] = useState<number | null>(null)
     const [failed, setFailed] = useState(false)
     const [attempt, setAttempt] = useState(0)
-    const rail = useRef<HTMLUListElement>(null)
     const label = labelOf(shelf)
+    // The rail pages like Home's: one row of covers per page, moved by the side arrows or a swipe.
+    const { ref: rail, columns } = useRailColumns<HTMLUListElement>(cardWidth)
+    const { page, pages, go, range, swipe } = useRailPaging(items?.length ?? 0, columns, `${shelf}|${source}|${issuesOnly}|${attempt}`)
     useEffect(() => {
         const controller = new AbortController()
         setFailed(false); setItems(null); setTotal(null)
@@ -58,10 +62,6 @@ function ShelfRow({ shelf, index, count, source, issuesOnly, reordering, onTotal
             .catch(() => { if (!controller.signal.aborted) setFailed(true) })
         return () => controller.abort()
     }, [shelf, attempt, source, issuesOnly])
-    // Arrows scroll the rail by most of its width; the rail itself also scrolls by touch and keyboard.
-    function scroll(direction: -1 | 1) {
-        rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: 'smooth' })
-    }
     const countText = total === null ? '' : `${total} ${total === 1 ? 'item' : 'items'}`
     return <section className="recent shelf" aria-labelledby={`shelf-${shelf}`}>
         <div className="recentHeader shelfHead">
@@ -71,8 +71,6 @@ function ShelfRow({ shelf, index, count, source, issuesOnly, reordering, onTotal
                 <Button variant="quiet" onClick={() => onViewAll(shelf)}>View All {label} ›</Button>
             </div>
             <div className="shelfActions">
-                <Button variant="quiet" aria-label={`Scroll ${label} left`} disabled={!items || items.length === 0} onClick={() => scroll(-1)}>‹</Button>
-                <Button variant="quiet" aria-label={`Scroll ${label} right`} disabled={!items || items.length === 0} onClick={() => scroll(1)}>›</Button>
                 {reordering && <><Button variant="quiet" aria-label={`Move ${label} earlier`} disabled={index === 0} onClick={() => onMove(index, -1)}>Earlier</Button>
                 <Button variant="quiet" aria-label={`Move ${label} later`} disabled={index === count - 1} onClick={() => onMove(index, 1)}>Later</Button></>}
             </div>
@@ -80,7 +78,11 @@ function ShelfRow({ shelf, index, count, source, issuesOnly, reordering, onTotal
         {failed && <div className="stateNotice" role="alert">Could not load the {label} shelf. <Button variant="secondary" onClick={() => setAttempt(value => value + 1)}>Try Again</Button></div>}
         {!failed && items === null && <LibraryLoadingCards label={`Loading ${label}`} />}
         {!failed && items !== null && items.length === 0 && <EmptyState title={issuesOnly ? `No ${label} with open issues.` : source ? `No ${label} from ${source}.` : `Nothing in ${label} yet.`} compact />}
-        {!failed && items !== null && items.length > 0 && <ul ref={rail} className="coverRail libraryGrid" aria-label={`${label} shelf`}>{items.map(item => <li key={item.id}><LibraryCard item={item} onOpen={onOpen} /></li>)}</ul>}
+        {!failed && items !== null && items.length > 0 && <div className="railWrap" {...swipe}>
+            {pages > 1 && <button type="button" className="railArrow prev" aria-label={`Newer ${label}`} disabled={page === 0} onClick={() => go(page - 1)}>‹</button>}
+            <ul ref={rail} className="coverRail libraryGrid" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-label={`${label} shelf`}>{items.slice(...range).map(item => <li key={item.id}><LibraryCard item={item} onOpen={onOpen} /></li>)}</ul>
+            {pages > 1 && <button type="button" className="railArrow next" aria-label={`Older ${label}`} disabled={page === pages - 1} onClick={() => go(page + 1)}>›</button>}
+        </div>}
     </section>
 }
 
@@ -216,8 +218,8 @@ export function LibraryPage({ session }: { session: Session }) {
     const sortSelect = (id: string) => <><label className="sr-only" htmlFor={id}>Sort</label><select id={id} aria-label="Sort" value={sort} onChange={event => setSort(event.target.value as LibrarySort)}>{sortOptions.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></>
     const sourceFilter = <div className="libraryFilters">
         <>
-            <label className="sr-only" htmlFor="library-search">Search The Library</label>
-            <input id="library-search" type="search" placeholder="Search By Title…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
+            <label className="sr-only" htmlFor="library-search">Search the Library</label>
+            <input id="library-search" type="search" placeholder="Search your library…" value={draft} onChange={event => setDraft(event.target.value)} maxLength={100} />
         </>
         <button type="button" className="button secondary filtersToggle" aria-expanded={filtersOpen} aria-controls="library-filter-panel" onClick={() => setFiltersOpen(value => !value)}><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12M5 2v4M11 6v4M6 10v4" /></svg>Filters{activeFilterCount > 0 && <span className="filterCount" aria-hidden="true">{activeFilterCount}</span>}</button>
         <div id="library-filter-panel" className="libraryFilterPanel" hidden={!filtersOpen}>
@@ -254,7 +256,7 @@ export function LibraryPage({ session }: { session: Session }) {
         {!shelves && <Skeleton label="Loading your shelves" />}
         {shelves && shelves.length === 0 && <EmptyState title="Nothing Here Yet.">{<p>Items appear once a library has synced.</p>}</EmptyState>}
         {shelfMessage && <p role="status">{shelfMessage}</p>}
-        {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} source={source} issuesOnly={issuesOnly} reordering={false} onTotal={reportTotal} onMove={(at, by) => void moveShelf(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
+        {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} source={source} issuesOnly={issuesOnly} reordering={false} cardWidth={display.density === 'compact' ? 128 : 168}onTotal={reportTotal} onMove={(at, by) => void moveShelf(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
         {customizeOpen && shelves && <Dialog labelledBy="library-layout-title" onClose={() => setCustomizeOpen(false)} className="libraryCustomize">
             <h2 id="library-layout-title">Customize Library Layout</h2>
             <p className="libraryCustomizeIntro">Move shelves into the order you want. Your changes are saved to your account.</p>

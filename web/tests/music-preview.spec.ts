@@ -57,7 +57,7 @@ test('requesting an album stays in the dialog, sends the note, and shows the sha
     const dialog = await open(page, album, 'requester', body => { sent = body })
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('For the car')
-    await dialog.getByRole('button', { name: 'Create request' }).click()
+    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
     await expect(dialog.getByText('Album requested')).toBeVisible()
     expect(sent).toEqual({ catalogId: album.Item.ID, note: 'For the car', platforms: { any: true } })
     await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()

@@ -192,18 +192,18 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
     return <main className="shell">
         <section className="card hero"><h1>Search Media</h1>
             {types.length > 0 && <fieldset className="searchTypes" role="radiogroup"><legend>Search For</legend>{types.map(type => <label key={type}><input type="radio" name="searchType" value={type} checked={searchType === type} onChange={() => chooseType(type)} />{searchTypeLabels[type] ?? type}</label>)}</fieldset>}
-            <form onSubmit={submit}><div className="urlBox"><label className="sr-only" htmlFor="search-query">Search By Name, Or Paste A Supported Link Or Audiobook ASIN</label><input id="search-query" type="text" inputMode="search" autoComplete="off" spellCheck={false} maxLength={2048} required aria-describedby={searchType && !typeaheadTypes.has(searchType) ? 'searchHint' : undefined} value={text} onChange={e => edit(e.target.value)} placeholder="Search Or Paste A Link…" />{text && <button type="button" className="searchClear" aria-label="Clear Search" onClick={() => { edit(''); document.getElementById('search-query')?.focus() }}>×</button>}</div><button ref={previewButton} className="button" disabled={busy} onClick={event => { if (event.detail > 0) event.currentTarget.focus() }}>{busy ? 'Resolving…' : link || !text.trim() ? 'Preview' : 'Search'}</button></form>
+            <form onSubmit={submit}><div className="urlBox"><label className="sr-only" htmlFor="search-query">Search by Name, or Paste a Supported Link or Audiobook ASIN</label><input id="search-query" type="text" inputMode="search" autoComplete="off" spellCheck={false} maxLength={2048} required aria-describedby={searchType && !typeaheadTypes.has(searchType) ? 'searchHint' : undefined} value={text} onChange={e => edit(e.target.value)} placeholder="Search or paste a link…" />{text && <button type="button" className="searchClear" aria-label="Clear Search" onClick={() => { edit(''); document.getElementById('search-query')?.focus() }}>×</button>}</div><button ref={previewButton} className="button" disabled={busy} onClick={event => { if (event.detail > 0) event.currentTarget.focus() }}>{busy ? 'Resolving…' : link || !text.trim() ? 'Preview' : 'Search'}</button></form>
             {singlesTypes.has(searchType) && <label className="searchOption"><input type="checkbox" checked={includeSingles} onChange={e => chooseSingles(e.target.checked)} />Include singles &amp; EPs</label>}
             {searchType && !typeaheadTypes.has(searchType) && <p id="searchHint" className="searchHint">{searchHints[searchType] ?? 'Press Enter or Search to look this up.'}</p>}
             {busy && <p role="status">Looking up metadata…</p>}{error && <p role="alert" className="error">{error}</p>}
             {(search.status === 'error' || search.status === 'limited') && <p role="alert" className="error">{search.error}</p>}
-            <div className="searchResultHeading">{search.results.length > 0 && <div><h2>Results for “{search.query}”</h2><p role="status" className="searchStatus">{searchStatus}</p></div>}{search.results.length === 0 && <p role="status" className="searchStatus">{searchStatus}</p>}{search.results.length > 0 && <button type="button" className="button secondary" onClick={() => setSearchView(current => current === 'grid' ? 'list' : 'grid')}>{searchView === 'grid' ? 'List View' : 'Grid View'}</button>}</div>
+            <div className={`searchResultHeading${!searchStatus && search.results.length === 0 ? ' idle' : ''}`}>{search.results.length > 0 && <div><h2>Results for “{search.query}”</h2><p role="status" className="searchStatus">{searchStatus}</p></div>}{search.results.length === 0 && <p role="status" className="searchStatus">{searchStatus}</p>}{search.results.length > 0 && <button type="button" className="button secondary" onClick={() => setSearchView(current => current === 'grid' ? 'list' : 'grid')}>{searchView === 'grid' ? 'List View' : 'Grid View'}</button>}</div>
             {search.results.length > 0 && <ul className={`searchResults ${searchView === 'grid' ? 'searchGrid' : 'searchList'}`} aria-label="Search Results" aria-busy={search.status === 'loading'}>{search.results.map(result => <SearchRow key={result.ref} result={result} onPick={opener => void resolve(result.ref, opener)} />)}</ul>}
             {search.status === 'done' && search.hasMore && <p className="searchMore">There are more matches. Add more of the title to narrow them down.</p>}
         </section>
         {!text.trim() && !search.query && <>
         <section className="recent" aria-labelledby="recent-heading">
-            <div className="recentHeader"><h2 id="recent-heading">Your Recent Requests</h2><a href="/requests?mine=true" onClick={followLink}>Open The Full Queue</a></div>
+            <div className="recentHeader"><h2 id="recent-heading">Your Recent Requests</h2><a href="/requests?mine=true" onClick={followLink}>Open the Full Queue</a></div>
             {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing Yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RequestRail items={recent} />}
         </section>
         {available.length > 0 && <section className="recent" aria-labelledby="available-heading">
@@ -211,19 +211,19 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
             <RequestRail items={available} />
         </section>}
         {addedVideo.length > 0 && <section className="recent" aria-labelledby="added-video-heading">
-            <div className="recentHeader"><h2 id="added-video-heading">New Movies And Shows In Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-video-heading">New Movies and Shows in Your Libraries</h2></div>
             <LibraryRail items={addedVideo} label="movies and shows" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedMusic.length > 0 && <section className="recent" aria-labelledby="added-music-heading">
-            <div className="recentHeader"><h2 id="added-music-heading">New Music In Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-music-heading">New Music in Your Libraries</h2></div>
             <LibraryRail items={addedMusic} label="albums" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedGames.length > 0 && <section className="recent" aria-labelledby="added-games-heading">
-            <div className="recentHeader"><h2 id="added-games-heading">New Games In Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-games-heading">New Games in Your Libraries</h2></div>
             <LibraryRail items={addedGames} label="games" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedBooks.length > 0 && <section className="recent" aria-labelledby="added-books-heading">
-            <div className="recentHeader"><h2 id="added-books-heading">New Audiobooks In Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-books-heading">New Audiobooks in Your Libraries</h2></div>
             <LibraryRail items={addedBooks} label="audiobooks" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {/* Below the shelves, so a notice never moves a rail under someone's finger. */}

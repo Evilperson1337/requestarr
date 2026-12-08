@@ -34,5 +34,5 @@ test('admin Settings shows each integration with its outcome, and recent errors 
     await expect(page.getByRole('listitem').filter({ hasText: 'IGDB' })).toContainText('Not Configured')
     await expect(page.getByRole('listitem').filter({ hasText: 'TMDB' })).toContainText('Configured')
     await page.getByRole('button', { name: /^Activity/ }).click()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Jellyfin ·' })).toContainText('library unreachable')
+    await expect(page.getByRole('note').filter({ hasText: 'Jellyfin · Last sync failed' })).toContainText('library unreachable')
 })

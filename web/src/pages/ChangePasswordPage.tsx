@@ -30,7 +30,7 @@ export function ChangePasswordPage({ session, onChanged, onSignOut }: { session:
     }
 
     return <AuthScreen>
-        <h1>Choose A New Password</h1>
+        <h1>Choose a New Password</h1>
         <p>You signed in with a one-time password. Choose your own before continuing: {PASSWORD_MIN} to {PASSWORD_MAX} characters, no other rules. Other sessions of this account end when you change it.</p>
         <form className="setupForm" onSubmit={submit}>
             <label>Current Password

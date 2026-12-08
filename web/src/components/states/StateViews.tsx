@@ -18,9 +18,11 @@ export function StateView({ title, children, actions, role = 'status', level = 2
     </section>
 }
 
-export function ConnectionFailure({ onRetry, level = 2 }: { onRetry?: () => void; level?: 1 | 2 }) {
+// After a retry that also failed, the view says so beside the button (states-v3, retry failure).
+export function ConnectionFailure({ onRetry, retryFailed = false, level = 2 }: { onRetry?: () => void; retryFailed?: boolean; level?: 1 | 2 }) {
     return <StateView role="alert" level={level} title="Requestarr Can’t Be Reached" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}>
         <p>Check your connection to the server, then try again. Nothing has been changed.</p>
+        {retryFailed && <Notice tone="warning"><p>Still unable to reach the server. Try again when the connection is restored.</p></Notice>}
     </StateView>
 }
 
@@ -31,7 +33,7 @@ export function SessionExpired({ onSignIn }: { onSignIn?: () => void }) {
 }
 
 export function Forbidden({ requiredRole }: { requiredRole?: string }) {
-    return <StateView role="alert" title="You Don’t Have Access To This">
+    return <StateView role="alert" title="You Don’t Have Access to This">
         <p>{requiredRole ? `This needs the ${requiredRole} role.` : 'Your account does not allow this action.'} Ask an administrator if you think you should have access.</p>
     </StateView>
 }
@@ -76,7 +78,7 @@ export function EmptyState({ title, children, compact = false }: { title: string
 
 // Shown above data the server authorised earlier but cannot confirm now.
 export function StaleNotice({ updatedAt, children }: { updatedAt?: string; children?: ReactNode }) {
-    return <Notice tone="warning" role="status">{children ?? <>Showing the last known state{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. It may be out of date.</>}</Notice>
+    return <Notice tone="warning" role="status">{children ?? <>Showing the last successfully retrieved results{updatedAt ? ` from ${new Date(updatedAt).toLocaleString()}` : ''}. Availability may have changed.</>}</Notice>
 }
 
 // Shown above data that loaded only in part.
@@ -87,21 +89,21 @@ export function PartialNotice({ what }: { what: string }) {
 // After a write whose outcome is unknown (a timeout or a lost response). Reconcile
 // with the server before resubmitting; never show success.
 export function UncertainMutation({ onReconcile }: { onReconcile: () => void }) {
-    return <StateView role="alert" title="We Couldn’t Confirm The Change" actions={<Button onClick={onReconcile}>Check The Current State</Button>}>
-        <p>The change may or may not have been saved. Check the current state before trying again, so it is not applied twice.</p>
+    return <StateView role="alert" title="Change Not Confirmed" actions={<Button onClick={onReconcile}>Check Current Status</Button>}>
+        <p>The server did not confirm whether your change was saved. Check its current status before trying again, so it is not applied twice.</p>
     </StateView>
 }
 
 // Maps any failure from the API client to the view it deserves.
-export function ErrorState({ error, onRetry, onSignIn, requiredRole, what, level = 2 }: { error: unknown; onRetry?: () => void; onSignIn?: () => void; requiredRole?: string; what?: string; level?: 1 | 2 }) {
-    if (!(error instanceof ApiError)) return <ConnectionFailure onRetry={onRetry} level={level} />
+export function ErrorState({ error, onRetry, onSignIn, requiredRole, what, level = 2, retryFailed = false }: { error: unknown; onRetry?: () => void; onSignIn?: () => void; requiredRole?: string; what?: string; level?: 1 | 2; retryFailed?: boolean }) {
+    if (!(error instanceof ApiError)) return <ConnectionFailure onRetry={onRetry} retryFailed={retryFailed} level={level} />
     switch (error.status) {
         case 401: return <SessionExpired onSignIn={onSignIn} />
         case 403: return <Forbidden requiredRole={requiredRole} />
         case 404: return <NotFound what={what} />
         case 429: return <RateLimited retryAfter={error.retryAfter} onRetry={onRetry} />
         default:
-            if (error.status >= 500) return <StateView role="alert" title="Requestarr Had A Problem" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
+            if (error.status >= 500) return <StateView role="alert" title="Requestarr Had a Problem" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}><p>{error.message || 'The server could not complete this. Try again in a moment.'}</p></StateView>
             return <StateView role="alert" title="This Didn’t Work" actions={onRetry && <Button onClick={onRetry}>Try Again</Button>}><p>{error.message}</p></StateView>
     }
 }

@@ -63,7 +63,7 @@ test('the library item dialog keeps its close button reachable', async ({ page }
     await page.getByRole('button', { name: /movie title 1/ }).click()
     const dialog = page.getByRole('dialog', { name: /movie title 1/ })
     await expect(dialog).toBeVisible()
-    await expectCloseReachable(page, dialog)
+    await expectCloseReachable(page, dialog, 'Close Preview')
 })
 
 test('the change-role dialog keeps its close button reachable', async ({ page }) => {

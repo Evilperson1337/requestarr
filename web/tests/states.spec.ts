@@ -68,10 +68,36 @@ test('a save whose response is lost asks the person to check the current state a
     await page.getByRole('checkbox', { name: 'Requester Movie' }).check()
     await page.getByLabel('Reason for this change (recorded in the audit log)').fill('Trusted requesters')
     await page.getByRole('button', { name: 'Save approval grants' }).click()
-    await expect(page.getByRole('alert').filter({ hasText: 'couldn’t confirm the change' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'change not confirmed' })).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: 'Approval grants saved' })).toHaveCount(0)
     expect(state.saveAborted).toBe(true)
-    await expect(page.getByRole('button', { name: 'Check the current state' })).toBeVisible()
+    // Checking the current status reloads the grants and says that nothing was submitted twice (states-v3, reconciled).
+    await page.getByRole('button', { name: 'Check current status' }).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Nothing was submitted twice' })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'change not confirmed' })).toHaveCount(0)
+})
+
+test('a retry that cannot reach the server again says so beside the retry button', async ({ page }) => {
+    await open(page, { session: 'down' })
+    await page.goto('/')
+    const alert = page.getByRole('alert').filter({ hasText: 'can’t be reached' })
+    await expect(alert.getByText('Still unable to reach the server')).toHaveCount(0)
+    await alert.getByRole('button', { name: 'Try Again' }).click()
+    await expect(alert.getByText('Still unable to reach the server. Try again when the connection is restored.')).toBeVisible()
+})
+
+test('a failed retry is reached and repeated from the keyboard, and the note stays in the alert', async ({ page }) => {
+    await open(page, { session: 'down' })
+    await page.goto('/')
+    const alert = page.getByRole('alert').filter({ hasText: 'can’t be reached' })
+    await expect(alert).toBeVisible()
+    await page.getByRole('button', { name: 'Try Again' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(alert.getByText('Still unable to reach the server. Try again when the connection is restored.')).toBeVisible()
+    // The retry button keeps focus after the failed attempt, so a second Enter tries again without a mouse.
+    await expect(alert.getByRole('button', { name: 'Try Again' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(alert.getByText('Still unable to reach the server')).toBeVisible()
 })
 
 test('the connection failure state passes axe and keeps focus on its action', async ({ page }) => {

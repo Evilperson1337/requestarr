@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, type RequestItem, type RequestPage, type User } from '../api'
-import { EmptyState, Skeleton, StaleNotice } from '../components/states/StateViews'
+import { EmptyState, RateLimited, Skeleton, StaleNotice } from '../components/states/StateViews'
 import { followBackLink, followLink, navigate, useLocation } from '../navigation'
 import { RequestCover, requestMediaLabel } from '../components/RequestCover'
 import { describeSelection } from '../selection'
@@ -34,6 +34,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
     const [errorCode, setErrorCode] = useState('')
+    const [loadFailure, setLoadFailure] = useState<ApiError | null>(null)
     const [notice, setNotice] = useState('')
     const [actionError, setActionError] = useState('')
     const [busy, setBusy] = useState(false)
@@ -47,7 +48,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
         const cancel = () => controller.abort()
         signal?.addEventListener('abort', cancel, { once: true })
         if (signal?.aborted) cancel()
-        setLoading(true); setError(''); setErrorCode('')
+        setLoading(true); setError(''); setErrorCode(''); setLoadFailure(null)
         return api<RequestPage>(`/requests${search}`, { signal: controller.signal })
             .then(result => {
                 if (controller.signal.aborted) return
@@ -57,7 +58,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                 // does not splice a new first page into an older traversal.
                 if (!cursor) history.replaceState({ ...history.state, requestFirstPage: result.nextCursor ? { userID: user.id, view, savedAt: Date.now(), page: result } : null }, '')
             })
-            .catch(e => { if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Could not load requests'); setErrorCode(e instanceof ApiError ? e.code : '') } })
+            .catch(e => { if (!controller.signal.aborted) { setError(e instanceof Error ? e.message : 'Could not load requests'); setErrorCode(e instanceof ApiError ? e.code : ''); setLoadFailure(e instanceof ApiError ? e : null) } })
             .finally(() => { signal?.removeEventListener('abort', cancel); if (!controller.signal.aborted) setLoading(false) })
     }, [search, cursor, user.id, view])
     useEffect(() => {
@@ -66,7 +67,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
         const controller = new AbortController()
         const saved = !cursor && firstPageSnapshot(user.id, view)
         if (saved) {
-            setItems(saved.page.items); setNextCursor(saved.page.nextCursor); setLoading(false); setError(''); setErrorCode(''); setRestored(true)
+            setItems(saved.page.items); setNextCursor(saved.page.nextCursor); setLoading(false); setError(''); setErrorCode(''); setLoadFailure(null); setRestored(true)
         } else void load(controller.signal)
         setSearchDraft(new URLSearchParams(search).get('q') || '')
         setActionError(''); setNotice('')
@@ -168,7 +169,7 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
         <div className="queueTools">
             <form className="requestSearch" role="search" onSubmit={event => { event.preventDefault(); changeFilters({ q: searchDraft.trim() }) }}>
                 <label htmlFor="request-search" className="sr-only">Search Titles</label>
-                <div><input id="request-search" type="search" placeholder="Search Titles" value={searchDraft} maxLength={200} onChange={event => setSearchDraft(event.target.value)} /><button className="button" type="submit">Search</button></div>
+                <div><input id="request-search" type="search" placeholder="Search titles" value={searchDraft} maxLength={200} onChange={event => setSearchDraft(event.target.value)} /><button className="button" type="submit">Search</button></div>
             </form>
             <div className="queueRow">
                 <button type="button" className="button secondary filtersToggle" aria-expanded={filtersOpen} aria-controls="request-filters" onClick={() => setFiltersOpen(value => !value)}><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12M5 2v4M11 6v4M6 10v4" /></svg>Filters</button>
@@ -183,15 +184,15 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
         </div>
         {actionError && <p role="alert" className="errorBox">{actionError}</p>}
         {restored && <StaleNotice>Restored the original first page. Details are from its last load; use Refresh View to update the view.</StaleNotice>}
-        {notice && <p role="status">{notice}</p>}{loading && items.length === 0 && <Skeleton label="Loading Requests" />}{loading && items.length > 0 && <p role="status" aria-busy="true">Loading Requests…</p>}{error && <div role="alert" className="errorBox"><p>{error}</p>{errorCode === 'cursor_expired' || errorCode === 'invalid_cursor' ? <button className="button secondary" onClick={() => changeFilters({})}>Restart From First Page</button> : <button className="button secondary" onClick={() => void load()}>Retry</button>}</div>}
+        {notice && <p role="status">{notice}</p>}{loading && items.length === 0 && <Skeleton label="Loading Requests" />}{loading && items.length > 0 && <p role="status" aria-busy="true">Loading Requests…</p>}{error && loadFailure?.status === 429 ? <RateLimited retryAfter={loadFailure.retryAfter} onRetry={() => void load()} /> : error && <div role="alert" className="errorBox"><p>{error}</p>{errorCode === 'cursor_expired' || errorCode === 'invalid_cursor' ? <button className="button secondary" onClick={() => changeFilters({})}>Restart from First Page</button> : <button className="button secondary" onClick={() => void load()}>Retry</button>}</div>}
         {!loading && !error && items.length === 0 && <EmptyState title={hasFilters ? 'No matching requests' : 'No requests yet'}><p>{hasFilters ? 'Try a different title, status, media type, or turn off My Requests.' : 'Be the first to request something for the shared library.'}</p></EmptyState>}
         {!error && items.length > 0 && <div className="table-wrap" role="region" aria-label="Requests" tabIndex={0}><table className="requestTable" aria-busy={loading || busy}>
             <caption className="sr-only">Requests, with their status, availability and your subscription</caption>
-            <thead><tr><th scope="col">Requested Content</th><th scope="col">Request Status</th><th scope="col">Availability</th><th scope="col">Subscription And Actions</th></tr></thead>
+            <thead><tr><th scope="col">Requested Content</th><th scope="col">Request Status</th><th scope="col">Availability</th><th scope="col">Subscription and Actions</th></tr></thead>
             <tbody>{items.map(req => <tr key={req.ID}>
                 <td className="requestContent">
                     <div className="requestTitleCell">
-                            <button type="button" className="requestCoverButton" aria-label={`View Details For ${req.Title} ${requestMediaLabel[req.MediaType]}`} aria-haspopup="dialog" onClick={() => openRequest(req.ID)}><span aria-hidden="true"><RequestCover req={req} /></span></button>
+                            <button type="button" className="requestCoverButton" aria-label={`View Details for ${req.Title} ${requestMediaLabel[req.MediaType]}`} aria-haspopup="dialog" onClick={() => openRequest(req.ID)}><span aria-hidden="true"><RequestCover req={req} /></span></button>
                         <div className="requestInfo">
                             <h2><button type="button" className="requestDetailLink" aria-haspopup="dialog" onClick={() => openRequest(req.ID)}>{req.Title}</button></h2>
                             <p className="requestFacts">{[requestMediaLabel[req.MediaType], req.MediaType === 'game' ? `Platforms: ${req.Platforms?.any ? 'any' : (req.Platforms?.platformKeys || []).map(key => req.CatalogPlatforms?.find(p => p.key === key)?.name || key).join(', ') || 'not specified'}` : '', `requested ${new Date(req.CreatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`].filter(Boolean).join(' · ')}</p>
@@ -203,12 +204,12 @@ export function RequestsPage({ user, canManage, csrfToken, onChanged }: { user: 
                     </div>
                 </td>
                 <td className="requestStatusCell"><span className={`badge status-${req.Status}`}>{statusLabels[req.Status]}</span></td>
-                <td className="requestAvailability">{req.availability === 'available' ? 'In Library' : req.availability === 'missing' ? 'Not In Library' : 'Availability Unknown'}</td>
+                <td className="requestAvailability">{req.availability === 'available' ? 'In Library' : req.availability === 'missing' ? 'Not in Library' : 'Availability Unknown'}</td>
                 <td className="requestActionsCell">
                     <div className="requestActions" role="group" aria-label={`Actions for ${req.Title}`}>
                         {req.subscribed && <ActionMenu label={`Subscribed: ${req.Title}`} className="button quiet subscribedButton" disabled={busy || loading} trigger={<><svg className="navIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /></svg>Subscribed <span aria-hidden="true">⌄</span></>}
                             items={[{ label: 'Leave Request', disabled: busy || loading, onSelect: () => void changeSubscription(req) }]} />}
-                        {!req.subscribed && (req.Status === 'requested' || req.Status === 'approved') && <button className="button quiet" disabled={busy || loading} onClick={() => void changeSubscription(req)}>Notify Me</button>}
+                        {!req.subscribed && (req.Status === 'requested' || req.Status === 'approved') && <button className="button secondary" disabled={busy || loading} onClick={() => void changeSubscription(req)}>Notify Me</button>}
                         {(canManage && (req.Status === 'requested' || req.Status === 'approved')) && <ActionMenu label={`More actions for ${req.Title}`} disabled={busy || loading} trigger={<span aria-hidden="true">···</span>}
                             items={[
                                 ...(canManage && req.Status === 'requested' ? (['approved', 'denied'] as const).map(toStatus => ({ label: toStatus === 'approved' ? 'Approve' : 'Deny', disabled: busy || loading, onSelect: () => void transition(req, toStatus) })) : []),

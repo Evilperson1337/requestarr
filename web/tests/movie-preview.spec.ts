@@ -28,8 +28,9 @@ test('movie preview exposes rich facts, genre tags and the whole official synops
     await expect(dialog).toContainText('Adventure')
     await expect(dialog).toContainText('7.8/10')
     await expect(dialog).toContainText('120 ratings')
-    // The synopsis is shown whole; there is nothing to expand.
-    await expect(dialog.getByRole('button', { name: /Show (more|less)/ })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Read more' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Read more' }).click()
+    await expect(dialog.getByRole('button', { name: 'Read less' })).toBeVisible()
     await expect(dialog.getByRole('list', { name: 'Genres' }).getByRole('listitem')).toHaveText(['Adventure'])
     await expect(dialog.getByRole('link', { name: 'TMDB (opens in a new tab)' })).toHaveAttribute('href', movie.Item.ExternalURL)
 })
@@ -228,12 +229,61 @@ test('the cover keeps its 2:3 poster ratio', async ({ page }) => {
     await expectRatio(dialog.locator('img.moviePoster'), 2 / 3)
 })
 
-// Ticket 01/04: the media dialog is the 940px size on desktop and fills the screen on a phone.
-test('the media dialog is 940px wide on desktop and fills the screen on a phone', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    const dialog = await openMovie(page)
+test('phone cast is shown as portrait cards with names beneath the artwork', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const photo = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+    const cast = Array.from({ length: 5 }, (_, index) => ({ name: `Actor ${index + 1}`, character: `Role ${index + 1}`, profileUrl: index === 0 ? photo : undefined }))
+    const dialog = await openMovie(page, { ...movie, Movie: { ...movie.Movie, overview: 'A young boy discovers a mysterious cupboard brings his toy figures to life, leading to an unexpected friendship and lessons about responsibility.', cast } })
+    await expect(dialog).toBeVisible()
+    const firstCard = dialog.getByRole('region', { name: 'Lead Cast' }).locator('li').first()
+    const portrait = firstCard.locator('.castPhoto')
+    await expect(portrait).toBeVisible()
+    const imageBox = await portrait.boundingBox()
+    const nameBox = await firstCard.locator('strong').boundingBox()
+    expect(imageBox).not.toBeNull()
+    expect(nameBox).not.toBeNull()
+    expect(Math.abs(imageBox!.width / imageBox!.height - 2 / 3)).toBeLessThan(0.02)
+    expect(nameBox!.y).toBeGreaterThanOrEqual(imageBox!.y + imageBox!.height)
+    const fallbackPortrait = await dialog.getByRole('region', { name: 'Lead Cast' }).locator('li').nth(1).locator('.castPhoto').boundingBox()
+    expect(fallbackPortrait).not.toBeNull()
+    expect(Math.abs(fallbackPortrait!.width / fallbackPortrait!.height - 2 / 3)).toBeLessThan(0.02)
+    const castRail = await dialog.getByRole('region', { name: 'Lead Cast' }).locator('.movieCast').boundingBox()
+    const footer = await dialog.locator('.movieFooter').boundingBox()
+    expect(castRail).not.toBeNull()
+    expect(footer).not.toBeNull()
+    expect(castRail!.y + castRail!.height).toBeLessThanOrEqual(footer!.y)
+    expect(imageBox!.width).toBeLessThan(castRail!.width / 2)
+})
+
+// Ticket 01/04: the media dialog uses the movie-v4 desktop width, keeps its note control above the footer, and fills a phone.
+test('the media dialog matches movie-v4 sizing on desktop and fills the screen on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    const dialog = await openMovie(page, {
+        ...movie,
+        Movie: {
+            ...movie.Movie,
+            overview: 'A young boy discovers that a mysterious cupboard brings his toy figures to life, leading to an unexpected friendship and lessons about responsibility.',
+            cast: [
+                { name: 'Hal Scardino', character: 'Omri' },
+                { name: 'Litefoot', character: 'Little Bear' },
+                { name: 'Lindsay Crouse', character: 'Jane' },
+                { name: 'Richard Jenkins', character: 'Victor' },
+                { name: 'David Keith', character: 'Boone' },
+            ],
+        },
+    })
     const desktop = await dialog.boundingBox()
-    expect(desktop && Math.round(desktop.width)).toBe(940)
+    expect(desktop && Math.round(desktop.width)).toBe(1020)
+    const note = dialog.getByRole('button', { name: 'Add a Note' })
+    await expect(note).toBeVisible()
+    const noteBox = await note.boundingBox()
+    const footerBox = await dialog.locator('.movieFooter').boundingBox()
+    expect(noteBox).not.toBeNull()
+    expect(footerBox).not.toBeNull()
+    // The note lives in the sticky footer, so it stays reachable whatever the synopsis length.
+    expect(noteBox!.y).toBeGreaterThanOrEqual(footerBox!.y)
+    expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(footerBox!.y + footerBox!.height)
+    expect(noteBox!.y + noteBox!.height).toBeLessThanOrEqual(1000)
     await page.setViewportSize({ width: 390, height: 844 })
     const phone = await dialog.boundingBox()
     expect(phone && Math.round(phone.width)).toBe(390)

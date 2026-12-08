@@ -74,7 +74,7 @@ export function ServerLogs({ onRequestError }: { onRequestError: (error: unknown
     return <SettingsSection title="Server Logs" description={<>The most recent {capacity || 1000} records the server wrote, newest first, kept in memory only: a restart clears them. They are the same lines the container writes to its standard output, at the level set by <code>REQUESTARR_LOG_LEVEL</code> (set it to <code>debug</code> for more detail). Credentials, group names and search text are never logged.</>}>
         <div className="logControls">
             <label className="field">Show<select value={level} onChange={event => setLevel(event.target.value as Level)}>{levels.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            <label className="field">Filter<input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="E.g. RomM, Sign-In, Failed" /></label>
+            <label className="field">Filter<input type="search" value={filter} onChange={event => setFilter(event.target.value)} placeholder="e.g. RomM, sign-in, failed" /></label>
             <label className="logFollow"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} />Follow New Records</label>
             <button type="button" className="button secondary" disabled={loading} onClick={() => void load(false)}>Refresh</button>
         </div>

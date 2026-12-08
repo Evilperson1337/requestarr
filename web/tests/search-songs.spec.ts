@@ -47,7 +47,7 @@ test('Songs searches only on Enter or the button, never while typing, and has no
     await expect(results.getByRole('button', { name: /Money.*1973.*Pink Floyd · 6:22 · The Dark Side of the Moon/ })).toBeVisible()
 })
 
-test('song rows say In library and Requested in words, and pass axe', async ({ page }) => {
+test('song rows say in library and Requested in words, and pass axe', async ({ page }) => {
     await openHome(page)
     await page.getByPlaceholder(box).fill('money')
     await page.getByPlaceholder(box).press('Enter')

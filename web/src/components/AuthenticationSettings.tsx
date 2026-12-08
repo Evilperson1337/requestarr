@@ -73,8 +73,8 @@ function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups:
         <p className="fieldHelp">{note}</p>
     </div>
     return <fieldset className="field wide authGroups" aria-describedby={help}>
-        <legend>Assign Roles From Groups</legend>
-        <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles From Groups</span></label>
+        <legend>Assign Roles from Groups</legend>
+        <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles from Groups</span></label>
         <p id={help} className="fieldHelp">{locked ? 'Set by environment. Group role mapping is not used while the environment configures OIDC.' : 'Off by default. When on, the groups in a person\u2019s ID token set their role every time they sign in, and can raise or lower it. Turning this on can change roles at the next sign-in. Someone in no mapped group keeps their role. Names ignore letter case and one leading slash. Groups are read from the ID token only: in Keycloak, add a Group Membership mapper (claim name groups) with Add to ID token on. Settings, Logs shows what each sign-in decided.'}</p>
         <div className="authFields">
             {text('claim', 'Group claim', 'The ID token claim that lists groups. A dotted name reads inside the token, for example realm_access.roles for Keycloak realm roles.')}
@@ -206,11 +206,20 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
                 <div className="authCopy"><input id={`${id}-redirect`} readOnly value={state.redirectUri} aria-describedby={`${id}-redirect-help`} onFocus={e => e.currentTarget.select()} /><button className="button secondary" type="button" onClick={() => void copyRedirect()}>Copy Redirect Address</button></div>
                 <p id={`${id}-redirect-help`} className="fieldHelp">Add this to your provider as a valid redirect URI.</p>
                 <p role="status" className="authOk">{copied}</p></div>
-            <div className="draftActions">
-                {!locked && <button className="button" type="submit" disabled={!dirty || !!busy || !state.canSaveSecret}>{busy === 'save' ? 'Saving…' : !state.saved && turnOn ? 'Save and turn on OIDC' : 'Save OIDC settings'}</button>}
-                <button className="button secondary" type="button" disabled={!!busy} onClick={test}>{busy === 'test' ? 'Testing…' : 'Test OIDC connection'}</button>
-                {!state.saved && !locked && turnOn && <span className="fieldHelp">The provider is checked first. If the check fails, nothing is saved and OIDC stays off.</span>}
-            </div>
+            {!locked && <div className="draftActions authFooter">
+                <span role="status" className="fieldHelp">{dirty ? 'Unsaved changes' : state.saved ? 'All changes saved' : 'Nothing saved yet'}</span>
+                {dirty && <button type="button" className="button secondary" disabled={!!busy} onClick={() => adopt(state)}>Discard Changes</button>}
+                <button className="button" type="submit" disabled={!dirty || !!busy || !state.canSaveSecret}>{busy === 'save' ? 'Saving…' : !state.saved && turnOn ? 'Save and turn on OIDC' : 'Save OIDC settings'}</button>
+            </div>}
+            <section className="discoveryBlock" aria-labelledby={`${id}-discovery`}>
+                <h3 id={`${id}-discovery`}>Provider Discovery</h3>
+                <p className="fieldHelp">Checks the draft provider configuration, not a complete sign-in or client secret.</p>
+                <div className="discoveryActions">
+                    <button className="button secondary" type="button" disabled={!!busy} onClick={test}>{busy === 'test' ? 'Testing…' : 'Test Discovery'}</button>
+                    <span className="fieldHelp">Testing clears any newly entered client secret.</span>
+                </div>
+                {!state.saved && !locked && turnOn && <p className="fieldHelp">The provider is checked first. If the check fails, nothing is saved and OIDC stays off.</p>}
+            </section>
         </form>
     </IntegrationCard>
 }

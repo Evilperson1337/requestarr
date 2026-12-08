@@ -130,7 +130,7 @@ for (const width of [1440, 390]) test(`Test names what failed and changes nothin
     const card = oidc(page)
     await card.getByLabel('Issuer', { exact: true }).fill('https://changed.example.test')
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).focus()
+    await card.getByRole('button', { name: 'Test Discovery' }).focus()
     await page.keyboard.press('Enter')
     await expect(card.getByRole('alert').filter({ hasText: 'issuer could not be reached' })).toBeVisible()
     await expect(card.getByRole('alert')).toContainText('previous configuration')
@@ -142,7 +142,7 @@ for (const width of [1440, 390]) test(`Test names what failed and changes nothin
     await expect(card.getByLabel('Client Secret', { exact: true })).toHaveValue('')
     await axe(page)
     failTest = false
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
 
     await page.route('**/api/v1/admin/settings/authentication', route => route.request().method() === 'PUT'
@@ -218,6 +218,22 @@ test('discarding saved settings that the environment overrides', async ({ page }
     await expect(card.getByRole('status').filter({ hasText: 'Saved settings discarded' })).toBeVisible()
     await expect(card.getByRole('button', { name: 'Discard Saved Settings' })).toHaveCount(0)
     expect(calls.filter(c => c.method === 'DELETE').map(c => c.csrf)).toEqual(['test-csrf'])
+})
+
+// The editor footer says what is saved: nothing yet, all saved, or unsaved edits, and Discard Changes restores the saved values.
+test('the OIDC footer says whether changes are saved and Discard Changes restores the saved values', async ({ page }) => {
+    await setup(page)
+    const card = oidc(page)
+    await expect(card.getByRole('status').filter({ hasText: 'Nothing saved yet' })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Discard Changes' })).toHaveCount(0)
+    await setup(page, savedState())
+    const footer = oidc(page).locator('.authFooter')
+    await expect(footer.getByRole('status')).toHaveText('All changes saved')
+    await oidc(page).getByLabel('Provider Name', { exact: true }).fill('Changed Name')
+    await expect(footer.getByRole('status')).toHaveText('Unsaved changes')
+    await oidc(page).getByRole('button', { name: 'Discard Changes' }).click()
+    await expect(footer.getByRole('status')).toHaveText('All changes saved')
+    await expect(oidc(page).getByLabel('Provider Name', { exact: true })).toHaveValue('Keycloak')
 })
 
 for (const width of [1440, 390]) test(`the local administrator card shows its status and refuses to disable the last administrator (${width}px)`, async ({ page }) => {
@@ -463,7 +479,7 @@ for (const width of [1440, 390]) test(`Test shows a warning, not a failure, when
     await page.route('**/api/v1/admin/settings/authentication/test', route => route.fulfill({ json: { ok: true, warnings: ['The provider does not list the groups scope, so the groups claim may be missing from ID tokens.'] } }))
     const card = oidc(page)
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
     await expect(card.getByText('does not list the groups scope', { exact: false })).toBeVisible()
     await expect(card.getByRole('alert')).toHaveCount(0)
@@ -476,7 +492,7 @@ test('a passing Test with no warnings shows none', async ({ page }) => {
     await setup(page, savedState())
     await page.route('**/api/v1/admin/settings/authentication/test', route => route.fulfill({ json: { ok: true, warnings: [] } }))
     const card = oidc(page)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
     await expect(card.getByText('does not list', { exact: false })).toHaveCount(0)
 })

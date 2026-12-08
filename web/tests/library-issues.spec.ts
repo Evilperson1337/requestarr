@@ -63,7 +63,7 @@ test('search and the library filter are sent to the server', async ({ page }) =>
     const calls = await mock(page, 'viewer')
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies' }).click()
-    await page.getByLabel('Search The Library').fill('arrival')
+    await page.getByLabel('Search the Library').fill('arrival')
     await page.getByRole('button', { name: /^Filters/ }).click()
     await page.getByLabel('Library', { exact: true }).selectOption('plex')
     await expect.poll(() => calls.some(c => c.search.includes('q=arrival') && c.search.includes('source=plex'))).toBe(true)
@@ -80,9 +80,9 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
     await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
     const dialog = page.getByRole('dialog', { name: /Arrival/ })
-    await expect(dialog.getByRole('link', { name: 'Open In Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/x')
+    await expect(dialog.getByRole('link', { name: 'Open in Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/x')
     await expect(dialog.getByRole('status')).toHaveText('2 open issues across the available copies.')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await expect(dialog.getByRole('radio')).toHaveCount(5)
     await dialog.getByRole('radio', { name: 'Other' }).check()
     await dialog.getByRole('radio', { name: 'Other' }).press('Enter')
@@ -113,7 +113,7 @@ test('a series report can name a season and episode, a game offers game kinds, a
     await page.getByRole('button', { name: 'View all TV' }).click()
     await page.getByRole('button', { name: /Severance/ }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await dialog.getByRole('radio', { name: 'Audio' }).check()
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await dialog.getByRole('radio', { name: 'One Season or Episode' }).check()
@@ -127,7 +127,7 @@ test('a series report can name a season and episode, a game offers game kinds, a
     await dialog.getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: 'Games', exact: true }).click()
     await page.getByRole('button', { name: /Hades II/ }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Report An Issue' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Report an Issue' }).click()
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Wrong region' })).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Subtitles' })).toHaveCount(0)
 })
@@ -143,7 +143,7 @@ test('an album report can name the tracks, which load with the single item', asy
     await page.getByRole('button', { name: 'View all Music' }).click()
     await page.getByRole('button', { name: /Kid A/ }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await dialog.getByRole('radio', { name: 'Audio' }).check()
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await dialog.getByRole('checkbox', { name: /^2 Kid A$/ }).check()
@@ -162,7 +162,7 @@ test('hitting the report limit is explained', async ({ page }) => {
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
-    await page.getByRole('button', { name: 'Report An Issue' }).click()
+    await page.getByRole('button', { name: 'Report an Issue' }).click()
     await page.getByRole('radio', { name: 'Video' }).check()
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Continue' }).click()
@@ -225,7 +225,7 @@ test('an administrator sees the cover and a link to the item, and sets its statu
     await page.goto('/issues?issueId=i1')
     await expect(page.getByRole('heading', { name: 'Arrival (2016)', level: 2 })).toBeVisible()
     await expect(page.getByRole('img', { name: 'Cover for Arrival' })).toHaveAttribute('src', '/api/v1/library/items/a/artwork')
-    await expect(page.getByRole('link', { name: 'Open In Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/a')
+    await expect(page.getByRole('link', { name: 'Open in Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/a')
     await expect(page.getByRole('list').filter({ hasText: 'Sam reported this' })).toBeVisible()
     await expect(page.getByText('Sam: late')).toBeVisible()
     const select = page.getByRole('combobox', { name: 'Status' })
@@ -261,7 +261,7 @@ test('a reporter can comment and stop following but cannot decide; a stranger ge
 
 for (const [name, open] of [
     ['Library', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await expect(page.getByRole('button', { name: /Arrival/ })).toBeVisible() }],
-    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report An Issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
+    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report an Issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
     ['Issues', async (page: Page) => { await page.goto('/issues'); await expect(page.getByRole('link', { name: /Severance/ })).toBeVisible() }],
     ['Issue detail', async (page: Page) => { await page.goto('/issues?issueId=i1'); await expect(page.getByRole('heading', { name: 'Arrival', level: 2 })).toBeVisible() }],
 ] as const) {
@@ -298,7 +298,7 @@ test('an item shows what its library says about it and opens in its source with 
     await expect(dialog).toContainText('PG-13')
     await expect(dialog).toContainText('7.6/10')
     await expect(dialog.getByRole('list', { name: 'Genres' })).toContainText('Sci-Fi')
-    const open = dialog.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })
+    const open = dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })
     await expect(open).toHaveClass(/button/)
     await expect(open.locator('img.providerLogo')).toHaveCount(1)
     await expect(open).toHaveAttribute('href', 'https://plex.example/web#!/x')
@@ -317,7 +317,7 @@ test('every library source shows its own logo on Open in, and the image loads', 
         await page.goto('/library')
         await page.getByRole('button', { name: 'View all Movies' }).click()
         await page.getByRole('button', { name: /Arrival/ }).click()
-        const logo = page.getByRole('dialog').getByRole('link', { name: new RegExp(`Open In ${name}`) }).locator('img.providerLogo')
+        const logo = page.getByRole('dialog').getByRole('link', { name: new RegExp(`Open in ${name}`) }).locator('img.providerLogo')
         await expect(logo, name).toHaveCount(1)
         expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), name).toBeGreaterThan(0)
     }

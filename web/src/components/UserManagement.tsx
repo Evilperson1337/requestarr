@@ -59,8 +59,8 @@ export function UserManagement({ users, rolesFromGroups, csrfToken, currentUserI
         {rolesFromGroups && <p role="note" className="fieldHelp">Roles are assigned from groups. At each sign-in, a person whose groups match a mapped group gets that group’s role, so a change made here is overridden at their next sign-in.</p>}
         {users.length === 0 ? <p role="status">Loading users…</p> : <>
             <div className="row">
-                <label htmlFor={searchId}>Search Name Or Email</label>
-                <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search Name Or Email…" maxLength={100} />
+                <label htmlFor={searchId}>Search Name or Email</label>
+                <input id={searchId} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search name or email…" maxLength={100} />
                 <label htmlFor={filterId}>Role</label>
                 <select id={filterId} value={roleFilter} onChange={event => setRoleFilter(event.target.value)}>
                     <option value="">All Roles</option>
@@ -70,8 +70,8 @@ export function UserManagement({ users, rolesFromGroups, csrfToken, currentUserI
             <p role="status" className="fieldHelp">Showing {shown.length} of {users.length} people</p>
             <div className="table-wrap" role="region" aria-label="Users" tabIndex={0}><table><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Action</th></tr></thead><tbody>
                 {shown.map(user => <tr key={user.id}>
-                    <td>{user.displayName || user.email || user.id}{user.builtin && <> <span className="badge">Local Administrator</span></>}<br /><small>{user.email}</small></td>
-                    <td>{roleLabels[user.role] ? <span className="badge">{roleLabels[user.role]}</span> : user.role}{user.roleFromGroups && <> <span className="badge" title="Set by this person’s groups at their last sign-in">Set By Groups At Last Sign-In</span></>}</td>
+                    <td><span className="userAvatar" aria-hidden="true">{(user.displayName || user.email || '?').trim().charAt(0).toUpperCase()}</span>{user.displayName || user.email || user.id}{user.builtin && <> <span className="badge">Local Administrator</span></>}<br /><small>{user.email}</small></td>
+                    <td>{roleLabels[user.role] ? <span className="badge">{roleLabels[user.role]}</span> : user.role}{user.roleFromGroups && <> <span className="badge" title="Set by this person’s groups at their last sign-in">Set by Groups at Last Sign-In</span></>}</td>
                     <td>{user.builtin ? 'Always a superuser' : user.id === currentUserId ? 'Current user' : user.roleChoices.length === 0 ? 'Only a superuser can change this role' : <Button variant="secondary" aria-label={`Change role for ${user.displayName || user.email || user.id}`} onClick={() => open(user)}>Change role</Button>}</td>
                 </tr>)}
             </tbody></table></div>

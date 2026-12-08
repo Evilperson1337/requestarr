@@ -51,7 +51,7 @@ const pages: { name: string; open: (page: Page) => Promise<void> }[] = [
     { name: 'Requests', open: async page => { await page.goto('/requests'); await expect(page.getByRole('heading', { name: 'Arrival', exact: true })).toBeVisible() } },
     { name: 'Notifications', open: async page => { await page.goto('/notifications'); await expect(page.getByText('Arrival is available')).toBeVisible() } },
     { name: 'Settings', open: async page => { await page.goto('/settings'); await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); await page.getByRole('button', { name: 'Set Up' }).click(); await expect(page.getByLabel('Address')).toBeVisible() } },
-    { name: 'Settings · Activity', open: async page => { await page.goto('/settings'); await page.getByRole('button', { name: 'Activity', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Recent errors' })).toBeVisible() } },
+    { name: 'Settings · Activity', open: async page => { await page.goto('/settings'); await page.getByRole('button', { name: 'Activity', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Library Synchronization' })).toBeVisible() } },
     { name: 'Get Started', open: async page => { await page.goto('/get-started'); await expect(page.getByRole('heading', { name: 'Get Started', level: 1 })).toBeVisible(); await expect(page.getByRole('region', { name: 'Required' })).toBeVisible() } },
 ]
 

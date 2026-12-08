@@ -8,6 +8,8 @@ type InboxItem = { id: string; title: string; body: string; link?: string | null
 type Filter = 'all' | 'unread'
 // The category chips (reference notifications-v3). '' is every category.
 const categories: [Category | '', string][] = [['', 'All activity'], ['availability', 'Availability'], ['requests', 'Requests'], ['issues', 'Issues'], ['other', 'Other']]
+// What the link says it opens (reference notifications-v3): a request, an issue, a settings page, or the item.
+const ctaLabel = (link: string) => link.startsWith('/requests') ? 'View request' : link.startsWith('/issues') ? 'View issue' : link.startsWith('/settings') ? 'View settings' : 'View item'
 const categoryName = (category: Category) => categories.find(([key]) => key === category)?.[1] ?? 'Other'
 type DateGroup = 'Today' | 'Yesterday' | 'Earlier'
 const groupOrder: DateGroup[] = ['Today', 'Yesterday', 'Earlier']
@@ -128,10 +130,13 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
                     <span className="feedCategory">{categoryName(item.category)}</span>
                     <strong>{item.title}</strong>
                     <p>{item.body}</p>
-                    {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <p><a href={item.link} aria-label={`Open: ${item.title}`}>Open</a></p>}
-                    <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString()}>{relativeTime(item.createdAt, new Date())}</time>
                 </div>
                 {!item.readAt && <Button variant="secondary" onClick={() => void markRead(item.id)}>Mark Read</Button>}
+                {/* The link and the time sit in their own column on the right (reference notifications-v3). */}
+                <div className="feedAside">
+                    {item.link && item.link.startsWith('/') && !item.link.startsWith('//') && <a href={item.link} aria-label={`${ctaLabel(item.link)}: ${item.title}`}>{ctaLabel(item.link)} ›</a>}
+                    <time dateTime={item.createdAt} title={new Date(item.createdAt).toLocaleString()}>{relativeTime(item.createdAt, new Date())}</time>
+                </div>
             </li>)}</ul>
         </section>)}
     </section></main>

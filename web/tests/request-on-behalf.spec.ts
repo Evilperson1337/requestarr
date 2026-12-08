@@ -82,9 +82,23 @@ test('the chosen person is sent as the requester',async ({ page }) => {
         return route.fulfill({ status: 201, json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } })
     })
     await dialog.getByLabel('Request For').selectOption({ label: 'Alice' })
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    // The picker names who will receive it, and the button names the person it is for (on-behalf-v3).
+    await expect(dialog.locator('.requesterFact')).toHaveText('Requester: Alice · Submitted by you.')
+    await dialog.getByRole('button', { name: 'Request for Alice', exact: true }).click()
     await expect(dialog).toContainText('Movie requested')
     expect(body.onBehalfOf).toBe(alice)
+})
+
+test('the person is chosen from the keyboard and the requester line and button name follow', async ({ page }) => {
+    const dialog = await openMovie(page, 'admin')
+    const picker = dialog.getByLabel('Request For')
+    await picker.focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(picker).toHaveValue(alice)
+    await expect(dialog.locator('.requesterFact')).toHaveText('Requester: Alice · Submitted by you.')
+    await expect(dialog.getByRole('button', { name: 'Request for Alice', exact: true })).toBeVisible()
+    const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
+    expect(results.violations).toEqual([])
 })
 
 test('asking for myself sends no person', async ({ page }) => {

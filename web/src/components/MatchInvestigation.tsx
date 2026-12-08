@@ -44,7 +44,8 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 
 // Cover art keeps its stored ratio: 2:3 for posters, 1:1 for squares. Nothing is stretched or invented.
 function Artwork({ art, title }: { art: MatchArtwork; title: string }) {
-    if (!art) return <div className="matchArt matchArtEmpty" role="img" aria-label={`No artwork stored for ${title}`}>No artwork stored</div>
+    // Without stored artwork there is no block to show (reference matches-v4): the words of the comparison carry the item.
+    if (!art) return null
     return <img className={`matchArt ${art.kind === 'square' ? 'square' : 'poster'}`} src={art.url} alt={`Artwork for ${title}`} />
 }
 
@@ -129,8 +130,8 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
                 <p className="fieldHelp">{evidence.library.sourceName}{evidence.library.platformKey ? ` · ${evidence.library.platformKey}` : ''}</p>
                 <div className="recordActions">
                     {evidence.library.externalUrl
-                        ? <a className="button secondary" href={evidence.library.externalUrl} target="_blank" rel="noreferrer">Open In {evidence.library.sourceName}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
-                        : <button type="button" className="button secondary" disabled title={`${evidence.library.sourceName} gives no link to this title`}>Open In {evidence.library.sourceName}</button>}
+                        ? <a className="button secondary" href={evidence.library.externalUrl} target="_blank" rel="noreferrer">Open in {evidence.library.sourceName}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+                        : <button type="button" className="button secondary" disabled title={`${evidence.library.sourceName} gives no link to this title`}>Open in {evidence.library.sourceName}</button>}
                     <Details label="Source details" rows={[['Source', evidence.library.sourceName], ['Kind', evidence.library.sourceKind || 'Not Stored'], ['Platform', evidence.library.platformKey || 'Not Stored'], ['First seen', dateOf(evidence.library.provenance.firstSeenAt)], ['Last seen', dateOf(evidence.library.provenance.lastSeenAt)]]} />
                 </div>
                 {!evidence.library.externalUrl && <p className="fieldHelp">{evidence.library.sourceName} doesn’t give a link to this title.</p>}
@@ -156,8 +157,8 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
                 <td><span className={`matchStatus ${statusClass[c.status]}`}>{statusText[c.status]}</span></td>
             </tr>)}</tbody>
         </table></div>
-        <section aria-label="Requests For This Title">
-            <h3>Requests For This Title</h3>
+        <section aria-label="Requests for This Title">
+            <h3>Requests for This Title</h3>
             {evidence.affectedRequests.length === 0 ? <p className="fieldHelp">No request is made for this catalog item.</p> : <ul className="matchRequests">{evidence.affectedRequests.map(r => <li key={r.id}>{capitalise(r.status)}, made {new Date(r.requestedAt).toLocaleDateString()}</li>)}</ul>}
         </section>
         {reviewError && <p role="alert" className="error">{reviewError}</p>}

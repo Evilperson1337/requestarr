@@ -47,7 +47,7 @@ async function openSettings(page: Page, conns: Conn[], failWith?: { status: numb
     return calls
 }
 
-const open = (item: import('@playwright/test').Locator) => item.getByRole('button', { name: /^(Settings|Set Up)$/ }).click()
+const open = (item: import('@playwright/test').Locator) => item.getByRole('button', { name: /^(Configure|Set Up)$/ }).click()
 
 const set = () => [
     conn('jellyfin', 'Jellyfin', 'jellyfin_api_key', 'Jellyfin API key', { url: 'https://jf.example.test', urlFromEnvironment: true, active: true, credentials: [{ secret: 'jellyfin_api_key', label: 'Jellyfin API key', configured: true, source: 'environment', unreadable: false }] }),
@@ -61,10 +61,10 @@ test('Settings lists each library server and locks an address set by the environ
     const list = page.getByRole('list', { name: 'Library connections' })
     await expect(list.getByRole('listitem')).toHaveCount(4)
     const jellyfin = list.getByRole('listitem').filter({ hasText: 'Jellyfin' })
-    await expect(jellyfin).toContainText('Configured · Address Set By REQUESTARR_JELLYFIN_URL')
+    await expect(jellyfin).toContainText('Configured · Address Set by REQUESTARR_JELLYFIN_URL')
     await open(jellyfin)
     await expect(jellyfin.getByLabel('Address')).toBeDisabled()
-    await expect(jellyfin.getByRole('button', { name: 'Save And Apply' })).toBeDisabled()
+    await expect(jellyfin.getByRole('button', { name: 'Save and Apply' })).toBeDisabled()
     await expect(list.getByRole('listitem').filter({ hasText: 'Plex' })).toContainText('Not Set Up')
     // Each credential lives only in its own card.
     await jellyfin.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
@@ -75,7 +75,7 @@ test('Settings lists each library server and locks an address set by the environ
 test('closing a connection editor returns focus to its card', async ({ page }) => {
     await openSettings(page, set())
     const plex = page.getByRole('listitem').filter({ hasText: 'Plex' })
-    const opener = plex.getByRole('button', { name: /^(Settings|Set Up)$/ })
+    const opener = plex.getByRole('button', { name: /^(Configure|Set Up)$/ })
     await opener.click()
     await expect(page.getByRole('dialog', { name: 'Configure Plex' })).toBeVisible()
     await page.keyboard.press('Escape')
@@ -119,7 +119,7 @@ test('the address and credential are saved together in one request and the secre
     await open(plex)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
     await plex.getByLabel('Plex token').fill('secret-token')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByText('Plex saved and applied.')).toBeVisible()
     const puts = calls.filter(c => c.method === 'PUT')
     expect(puts).toHaveLength(1)
@@ -172,7 +172,7 @@ test('an empty credential field keeps the saved credential and is not sent', asy
     await open(plex)
     await expect(plex.getByLabel('Plex token')).toHaveAttribute('placeholder', /Saved/)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByText('Plex saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ url: 'http://192.168.1.20:32400' })
     await expect(plex).toContainText('Configured')
@@ -186,9 +186,9 @@ test('an environment-locked address stays read-only while the credential is save
     const jellyfin = page.getByRole('list', { name: 'Library connections' }).getByRole('listitem').filter({ hasText: 'Jellyfin' })
     await open(jellyfin)
     await expect(jellyfin.getByLabel('Address')).toBeDisabled()
-    await expect(jellyfin.getByRole('button', { name: 'Save And Apply' })).toBeDisabled()
+    await expect(jellyfin.getByRole('button', { name: 'Save and Apply' })).toBeDisabled()
     await jellyfin.getByLabel('Jellyfin API key').fill('jf-key')
-    await jellyfin.getByRole('button', { name: 'Save And Apply' }).click()
+    await jellyfin.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(jellyfin.getByText('Jellyfin saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ credentials: { jellyfin_api_key: 'jf-key' } })
 })
@@ -199,7 +199,7 @@ test('a failed save says which part failed, nothing is kept, and the page passes
     await open(plex)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
     await plex.getByLabel('Plex token').fill('secret-token')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByRole('alert')).toContainText('the credential was not saved, and nothing was changed')
     await expect(plex.getByLabel('Plex token')).toHaveValue('')
     await expect(plex.getByLabel('Address')).toHaveValue('http://192.168.1.20:32400')
@@ -211,7 +211,7 @@ test('a failed save says which part failed, nothing is kept, and the page passes
 test('a library can be connected from the keyboard alone', async ({ page }) => {
     const calls = await openSettings(page, set())
     const plex = page.getByRole('list', { name: 'Library connections' }).getByRole('listitem').filter({ hasText: 'Plex' })
-    await plex.getByRole('button', { name: /^(Settings|Set Up)$/ }).focus()
+    await plex.getByRole('button', { name: /^(Configure|Set Up)$/ }).focus()
     await page.keyboard.press('Enter')
     await plex.getByLabel('Address').focus()
     await page.keyboard.type('http://192.168.1.20:32400')
@@ -231,7 +231,7 @@ test('Navidrome takes a username, and a saved connection can be tested and remov
     await expect(navidrome.getByRole('button', { name: 'Test Connection' })).toBeDisabled()
     await navidrome.getByLabel('Address').fill('https://music.example.test')
     await navidrome.getByLabel('Username').fill('alice')
-    await navidrome.getByRole('button', { name: 'Save And Apply' }).click()
+    await navidrome.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(navidrome.getByText('Navidrome saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ url: 'https://music.example.test', username: 'alice' })
     await navidrome.getByRole('button', { name: 'Test Connection' }).click()

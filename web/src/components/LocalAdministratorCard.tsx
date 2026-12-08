@@ -86,7 +86,7 @@ export function LocalAdministratorCard({ csrfToken, canChangePassword, onRequest
             <h4 id={`${id}-once`}>One-Time Password</h4>
             <p>Username <code>{created.username}</code>. Password:</p>
             <p><code className="oneTime">{created.password}</code></p>
-            <p>This is shown once and cannot be shown again. Sign In With it; you will be asked to choose your own password straight away.</p>
+            <p>This is shown once and cannot be shown again. Sign in with it; you will be asked to choose your own password straight away.</p>
             <div className="draftActions">
                 <button type="button" className="button secondary" onClick={() => void copyPassword()}>Copy Password</button>
                 <button type="button" className="button" onClick={() => { setCreated(null); setCopied('') }}>I have saved the password</button>

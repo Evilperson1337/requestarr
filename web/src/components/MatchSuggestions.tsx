@@ -17,6 +17,8 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
     const [selectedId, setSelectedId] = useState<string | null>(null)
+    // On phones the review replaces the queue once a match is opened; "← Queue" brings the queue back (reference matches-v4 mobile).
+    const [reviewing, setReviewing] = useState(false)
     const [query, setQuery] = useState('')
     const [mediaFilter, setMediaFilter] = useState('')
     const searchId = useId()
@@ -68,11 +70,11 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         {notice && <p role="status">{notice}</p>}
         {loading && items.length === 0 && <p role="status">Loading suggested matches…</p>}
         {!loading && !error && items.length === 0 && <p>No pending suggested matches.</p>}
-        {items.length > 0 && <div className="matchSplit">
+        {items.length > 0 && <div className={reviewing ? 'matchSplit reviewing' : 'matchSplit'}>
             <div className="matchQueue">
                 <div className="matchQueueTools">
                     <label htmlFor={searchId}>Search Suggestions</label>
-                    <input id={searchId} type="search" placeholder="Search Titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
+                    <input id={searchId} type="search" placeholder="Search titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
                     <label htmlFor={mediaId}>Media Type</label>
                     <select id={mediaId} value={mediaFilter} onChange={event => setMediaFilter(event.target.value)}>
                         <option value="">All Media Types</option>
@@ -82,7 +84,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                 <p role="status" className="fieldHelp">{selected ? `${visible.indexOf(selected) + 1} of ${visible.length}` : '0'} pending {visible.length === 1 ? 'match' : 'matches'}</p>
                 {visible.length === 0 && <EmptyState title="No Suggestions Match That Search." compact />}
                 <ul className="matchQueueList" aria-label="Pending Matches">{visible.map(item => <li key={item.id}>
-                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>
+                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => { setSelectedId(item.id); setReviewing(true) }}>
                         <strong>{item.catalogTitle}</strong>
                         <span>{mediaName(item.mediaType)} · {item.sourceName}</span>
                         {item.confidence === 'title_only' && <span className="matchFlag">Title Only</span>}
@@ -90,11 +92,15 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                 </li>)}</ul>
             </div>
             <div className="matchDetail" aria-busy={loading}>
+                {selected && <div className="matchDetailBar">
+                    <button type="button" className="button secondary" onClick={() => setReviewing(false)}>← Queue</button>
+                    <span className="fieldHelp">{visible.indexOf(selected) + 1} of {visible.length}</span>
+                </div>}
                 {selected
                     ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={reportError}
                         onReviewLater={() => selectAfter(selected.id, items)}
                         onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
-                    : <EmptyState title="Choose A Match To Review." compact />}
+                    : <EmptyState title="Choose a Match to Review." compact />}
             </div>
         </div>}
     </SettingsSection>

@@ -80,7 +80,7 @@ test('Settings sections sit in a column beside the content on desktop and above 
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/settings?tab=activity')
     const tabs = page.getByRole('group', { name: 'Settings sections' })
-    const heading = page.getByRole('heading', { name: 'Recent errors' })
+    const heading = page.getByRole('heading', { name: 'Library Synchronization' })
     await expect(heading).toBeVisible()
     const desktop = { tabs: await tabs.boundingBox(), content: await heading.boundingBox() }
     expect(desktop.tabs && desktop.content && desktop.tabs.x + desktop.tabs.width <= desktop.content.x).toBe(true)

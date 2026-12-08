@@ -4,7 +4,7 @@ export type Capabilities = { request: boolean; manageRequests: boolean; manageSy
 // capabilities: what the signed-in role may do, decided by the server. Never compare role names.
 export type Session = { user: User; capabilities: Capabilities; csrfToken: string; mustChangePassword?: boolean; localAdministrator?: boolean; automaticApproval?: string[] }
 export type SetupTarget = 'general' | 'authentication' | 'tmdb' | 'musicbrainz' | 'igdb' | 'library:jellyfin' | 'library:plex' | 'library:romm' | 'library:navidrome' | 'library:audiobookshelf' | 'notifications'
-export type ChecklistItem = { key: 'libraries' | 'metadata' | 'notifications' | 'oidc' | 'people'; title: string; required: boolean; done: boolean; detail?: string }
+export type ChecklistItem = { key: 'libraries' | 'metadata' | 'notifications' | 'oidc' | 'people'; title: string; required: boolean; done: boolean; pending?: boolean; detail?: string }
 export type Checklist = { items: ChecklistItem[]; dismissed: boolean; visible: boolean }
 export type IgdbSettings = { clientId: string; fromEnvironment: boolean }
 export type CatalogItem = { ID: string; MediaType: string; Provider: string; ProviderID: string; Title: string; Year: number; ArtworkURL: string; ArtworkKind: string; ExternalURL: string; Metadata?: Record<string, unknown> }
@@ -19,7 +19,7 @@ export type ResolvedItem = { Item: CatalogItem; Platforms: Platform[]; Movie?: M
 export type RequestItem = { ID: string; CatalogItemID: string; Title: string; MediaType: string; ArtworkURL: string; ArtworkKind: string; CatalogPlatforms?: Platform[]; Status: string; Version: number; RequestedBy: string; madeOnBehalfBy?: string; madeOnBehalfByName?: string; Note: string; availability: 'unknown' | 'available' | 'missing'; availabilityObservedAt?: string | null; Platforms: { any: boolean; platformKeys?: string[] }; CreatedAt: string; subscribed: boolean; subscriptionSource: 'requester' | 'manual' | ''; selection?: Selection }
 export type RecentLibraryItem = { id: string; title: string; year?: number; mediaType: 'movie' | 'tv' | 'album' | 'game' | 'audiobook'; detail?: string; source: string; addedAt: string; artworkUrl?: string }
 export type IssueKindOption = { kind: string; label: string }
-export type LibraryDetails = { synopsis?: string; rating?: number; contentRating?: string; genres?: string[]; runtimeMinutes?: number }
+export type LibraryDetails = { synopsis?: string; rating?: number; contentRating?: string; genres?: string[]; runtimeMinutes?: number; authors?: string[]; narrators?: string[]; language?: string; abridged?: boolean; releaseYear?: number; chapters?: number }
 export type LibraryCopy = { id: string; source: string; sourceKind: string; addedAt: string; detail?: string; artworkUrl?: string; link?: string; openIssues: number }
 export type LibraryItem = { id: string; title: string; year?: number; mediaType: 'movie' | 'tv' | 'album' | 'game' | 'audiobook'; source: string; sourceKind: string; addedAt: string; detail?: string; artworkUrl?: string; link?: string; openIssues: number; issueKinds: IssueKindOption[]; copies?: LibraryCopy[]; details?: LibraryDetails; tracks?: { id: string; title: string; disc?: number; position?: number }[] }
 export type LibraryPage = { items: LibraryItem[]; nextCursor: string | null; total: number }

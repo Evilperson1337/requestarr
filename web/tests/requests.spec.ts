@@ -58,7 +58,7 @@ test('request detail uses the reference status treatments and gives managers the
     await expect(dialog.getByText('Unknown', { exact: true })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'Manage request' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Approve' }).click()
-    await expect(dialog.getByRole('group', { name: 'Confirm Request Status Change' })).toContainText('Change Request Status To Approved?')
+    await expect(dialog.getByRole('group', { name: 'Confirm Request Status Change' })).toContainText('Change Request Status to Approved?')
     await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
     await expect(dialog.locator('.requestDetailFacts .badge')).toHaveText('Approved')
     expect(calls).toHaveLength(1)

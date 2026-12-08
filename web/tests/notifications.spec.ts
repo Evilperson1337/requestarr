@@ -96,7 +96,7 @@ test('an empty Unread view says there is nothing unread, not that there are no n
 test('only links inside the app are shown as links', async ({ page }) => {
     await open(page, [entry('a', 'Inside', true, '/settings?tab=users'), entry('b', 'Outside', true, 'https://evil.example/x'), entry('c', 'Protocol relative', true, '//evil.example/x')])
     await page.goto('/notifications')
-    await expect(page.getByRole('link', { name: 'Open: Inside' })).toHaveAttribute('href', '/settings?tab=users')
+    await expect(page.getByRole('link', { name: 'View settings: Inside' })).toHaveAttribute('href', '/settings?tab=users')
     await expect(page.getByRole('link', { name: 'Open: Outside' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Open: Protocol relative' })).toHaveCount(0)
 })
@@ -151,4 +151,16 @@ test('on a phone the Mark Read action sits under the notice text, not beside it'
     expect(body && action).toBeTruthy()
     expect(body!.width).toBeGreaterThan(200)
     expect(action!.y).toBeGreaterThanOrEqual(body!.y + body!.height - 2)
+})
+
+// On a desktop the notice reads left to right: its text, Mark Read, then the link and the time in a column on the right.
+test('on a desktop the link and time sit in a column to the right of Mark Read', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await open(page, [entry('b', 'Right column', false)])
+    await page.goto('/notifications')
+    const action = await page.getByRole('button', { name: 'Mark Read' }).boundingBox()
+    const aside = await page.locator('.feedAside').boundingBox()
+    expect(action && aside).toBeTruthy()
+    expect(aside!.x).toBeGreaterThanOrEqual(action!.x + action!.width)
+    await expect(page.locator('.feedAside time')).toHaveCount(1)
 })

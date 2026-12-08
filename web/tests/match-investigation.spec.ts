@@ -54,7 +54,7 @@ test('the investigation shows both records, their statuses and only safe links',
     const dialog = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(dialog.getByRole('region', { name: 'Field comparison' })).toBeVisible()
     await expect(dialog.getByRole('cell', { name: 'Missing from catalog' })).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
+    await expect(dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
     await expect(dialog.getByRole('link', { name: /Open Arrival at tmdb/ })).toHaveCount(0)
     await expect(dialog.getByText('No safe provider link is stored.')).toBeVisible()
     await expect(dialog.getByText(/Requested, made/)).toBeVisible()
@@ -136,7 +136,7 @@ test('the records have open, details and copy controls that match what is stored
     await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     const review = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(review.getByRole('button', { name: 'Open on TMDB' })).toBeDisabled()
-    await expect(review.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toBeVisible()
+    await expect(review.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toBeVisible()
     const details = review.getByRole('button', { name: 'Full details' })
     await expect(details).toHaveAttribute('aria-expanded', 'false')
     await details.click()
@@ -199,4 +199,15 @@ test.describe('at phone width', () => {
             expect(await statusesInFull(page)).not.toEqual([])
         })
     }
+})
+
+// On a phone a match under review takes the screen, with a way back to the queue and its position (matches-v4 mobile).
+test('on a phone the match under review replaces the queue, and Queue brings it back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    await expect(page.locator('.matchQueue')).toBeHidden()
+    await expect(page.locator('.matchDetailBar')).toContainText('1 of 1')
+    await page.locator('.matchDetailBar').getByRole('button', { name: '← Queue' }).click()
+    await expect(page.locator('.matchQueue')).toBeVisible()
 })

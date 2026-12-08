@@ -30,9 +30,9 @@ for (const size of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phon
         test('with OIDC enabled the provider is the main action and Administrator sign-in reveals the local form', async ({ page }) => {
             await signedOut(page, states.enabled)
             await page.goto('/')
-            await expect(page.getByRole('heading', { name: 'Sign In To Requestarr' })).toBeVisible()
+            await expect(page.getByRole('heading', { name: 'Sign In to Requestarr' })).toBeVisible()
             await expect(page.getByText(/Discover, request and track/i)).toBeVisible()
-            const main = page.getByRole('link', { name: 'Sign In With Keycloak' })
+            const main = page.getByRole('link', { name: 'Sign In with Keycloak' })
             await expect(main).toHaveAttribute('href', '/api/v1/auth/login')
             await expect(page.getByLabel('Password')).toHaveCount(0)
             await audit(page)
@@ -51,10 +51,10 @@ for (const size of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phon
         test('with OIDC disabled or not configured only the local form is offered', async ({ page }) => {
             await signedOut(page, states.disabled)
             await page.goto('/')
-            await expect(page.getByRole('heading', { name: 'Sign In To Requestarr' })).toBeVisible()
+            await expect(page.getByRole('heading', { name: 'Sign In to Requestarr' })).toBeVisible()
             await expect(page.getByText(/Discover, request and track/i)).toBeVisible()
             await expect(page.getByLabel('Password')).toBeVisible()
-            await expect(page.getByRole('link', { name: /Sign In With/ })).toHaveCount(0)
+            await expect(page.getByRole('link', { name: /Sign In with/ })).toHaveCount(0)
             await expect(page.getByRole('button', { name: 'Administrator sign-in' })).toHaveCount(0)
             await audit(page)
         })
@@ -64,8 +64,8 @@ for (const size of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phon
             await page.goto('/')
             await expect(page.getByLabel('Password')).toBeVisible()
             await expect(page.getByRole('status')).toContainText('Could not check')
-            await expect(page.getByRole('link', { name: 'Sign In With Your Organization Account' })).toHaveAttribute('href', '/api/v1/auth/login')
-            await expect(page.getByRole('link', { name: 'Sign In With Your Organization Account' })).toHaveClass(/button/)
+            await expect(page.getByRole('link', { name: 'Sign In with Your Organization Account' })).toHaveAttribute('href', '/api/v1/auth/login')
+            await expect(page.getByRole('link', { name: 'Sign In with Your Organization Account' })).toHaveClass(/button/)
             await audit(page)
         })
     })
@@ -84,7 +84,7 @@ test('the local form at /login is served whatever the options say', async ({ pag
 test('the administrator form keeps single sign-on one click away when it is configured', async ({ page }) => {
     await signedOut(page, states.enabled)
     await page.goto('/login')
-    await expect(page.getByRole('link', { name: 'Sign In With Keycloak' })).toHaveAttribute('href', '/api/v1/auth/login')
+    await expect(page.getByRole('link', { name: 'Sign In with Keycloak' })).toHaveAttribute('href', '/api/v1/auth/login')
     await audit(page)
 })
 
@@ -105,7 +105,7 @@ test('a network error on the options request shows the local form', async ({ pag
 test('a provider with no name is called the organization account', async ({ page }) => {
     await signedOut(page, { status: 200, json: { oidcEnabled: true, providerName: '' } })
     await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Sign In With Your Organization Account' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign In with Your Organization Account' })).toBeVisible()
 })
 
 // The backdrop stays put while a short screen scrolls: its base tint and artwork are fixed layers.

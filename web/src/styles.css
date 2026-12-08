@@ -683,7 +683,7 @@ p {
 }
 
 /* Tablet and phone: the sidebar becomes a top bar with a menu button; the links open as a drawer. */
-@media (max-width: 899px) {
+@media (max-width: 600px) {
     .appShell {
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
@@ -724,6 +724,151 @@ p {
         background: rgb(21 24 29 / .98);
         border-top: 1px solid var(--ra-border-muted);
     }
+}
+
+/* Movie and TV previews follow the movie-v4 editorial layout. */
+.movieModal {
+    width: min(940px, 100%);
+    background: var(--ground);
+    border-color: var(--border);
+    border-radius: 16px;
+}
+.dialog.media.movieEditorialModal { width: min(1020px, 100%); }
+.movieScroll { padding: 0; }
+.movieHero {
+    position: relative;
+    isolation: isolate;
+    min-height: 330px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 72% 14%, rgb(111 128 148 / .22), transparent 58%), linear-gradient(135deg, #282a30, #17191e 72%);
+}
+.movieHero::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    background: linear-gradient(90deg, rgb(17 19 23 / .45), rgb(17 19 23 / .76) 48%, rgb(17 19 23 / .94)), linear-gradient(0deg, var(--ground), transparent 70%);
+}
+.movieModal .movieBackdrop {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: .44;
+    object-fit: cover;
+    object-position: center 28%;
+}
+.movieIdentity,
+.movieIdentity.square {
+    position: relative;
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    gap: 26px;
+    align-items: end;
+    margin: 0;
+    padding: 32px 30px 20px;
+}
+.movieModal .moviePoster {
+    width: 184px;
+    max-width: 100%;
+    border-radius: 10px;
+    box-shadow: 0 12px 36px rgb(0 0 0 / .42);
+}
+.movieHeading { position: relative; z-index: 1; gap: 0; padding: 0 34px 4px 0; }
+.movieHeading > * + * { margin-top: 13px; }
+.movieHeading h2 { font-size: clamp(1.85rem, 4vw, 2.5rem); line-height: 1.08; letter-spacing: -.025em; }
+.movieKind { color: var(--accent); font-size: .78rem; letter-spacing: .15em; }
+.movieFacts { align-items: center; gap: 8px; color: #d2d3d7; }
+.movieGenres { margin: 0; padding: 0; }
+.movieGenres .tag { border: 1px solid rgb(255 255 255 / .12); background: rgb(20 22 26 / .55); }
+.movieCredit { color: #d2d3d7; font-size: .95rem; }
+.movieRating { color: var(--muted); }
+.movieRating a { margin-right: 8px; color: var(--accent) !important; font-weight: 700; }
+.movieModal .movieClose { top: 16px; right: 16px; background: rgb(15 17 20 / .72); border: 1px solid rgb(255 255 255 / .18); }
+.movieContent { display: grid; gap: 8px; padding: 8px 30px 14px; }
+.movieContent > section > h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.movieContent > section > p { margin: 0; color: var(--muted); line-height: 1.65; }
+.movieSynopsis > p { max-width: 75ch; }
+.movieState {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--raised);
+}
+.movieStateIcon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--pill-warning-bg);
+    color: var(--pill-warning-ink);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.movieState.isAvailable .movieStateIcon { background: var(--pill-positive-bg); color: var(--positive); }
+.movieState.isRequested .movieStateIcon { background: var(--pill-neutral-bg); color: var(--accent); }
+.movieStateCopy { min-width: 0; }
+.movieStateCopy h3 { margin: 1px 0 4px; font-size: 1rem; }
+.movieStateCopy p { margin: 0; color: var(--muted); line-height: 1.5; }
+.movieStateCopy p + p { margin-top: 4px; }
+.movieStateCopy .movieSubscription { color: var(--text); font-size: .88rem; }
+.movieStateCopy .tags { margin-top: 10px; }
+.movieStateCopy .tag { white-space: normal; }
+.movieCast {
+    display: grid;
+    grid-auto-columns: minmax(150px, 1fr);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 2px 0 4px;
+}
+.movieCast li { min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.movieCast li > div { display: grid; gap: 3px; }
+.movieCast li strong, .movieCast li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.castPhoto { width: 44px; height: 44px; }
+.movieNote { display: grid; gap: 12px; justify-items: start; }
+.movieNote .field { width: 100%; }
+.movieNote textarea { min-height: 88px; }
+.movieFooter { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; padding: 16px 30px max(16px, env(safe-area-inset-bottom)); background: var(--surface); }
+.movieFooter .requesterPicker { grid-column: 1 / -1; }
+.movieFooterNote { margin: 0; color: var(--muted); font-size: .85rem; }
+.movieFooterActions .movieNote { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; }
+/* On wider screens the note has its own row above the actions; phones keep the compact footer. */
+@media (min-width: 601px) { .movieFooterActions .movieNote { flex: 1 1 100%; } }
+.movieFooterActions .movieNote .field { flex: 1 1 100%; }
+.movieFooterActions .movieNote textarea { min-height: 64px; }
+.movieFooterActions { padding-top: 0; }
+
+@media (max-width: 600px) {
+    .movieModal { border: 0; border-radius: 0; }
+    .movieHero { min-height: 0; padding-top: 24px; }
+    .movieHero::after { background: linear-gradient(90deg, rgb(17 19 23 / .45), rgb(17 19 23 / .83)), linear-gradient(0deg, var(--ground), transparent 85%); }
+    .movieIdentity,
+    .movieIdentity.square,
+    .movieModal .movieIdentity,
+    .movieModal .movieIdentity.square { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; padding: 46px 20px 24px; }
+    .movieModal .moviePoster { width: 112px; max-width: none; }
+    .movieHeading { padding: 0 26px 0 0; }
+    .movieHeading > * + * { margin-top: 9px; }
+    .movieHeading h2 { font-size: clamp(1.3rem, 6vw, 1.75rem); }
+    .movieFacts { gap: 5px 7px; font-size: .88rem; }
+    .movieCredit { font-size: .84rem; }
+    .movieModal .movieClose { top: 10px; right: 10px; }
+    .movieContent { gap: 24px; padding: 22px 20px 28px; }
+    .movieCast { grid-auto-columns: 158px; }
+    .movieFooter { grid-template-columns: 1fr; gap: 8px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
+    .movieFooterNote { order: 0; }
+    .movieFooterActions { order: 1; display: flex; }
+    .movieFooterActions .button { flex: 1; width: auto; }
 }
 
 .button {
@@ -1295,9 +1440,10 @@ legend {
     border-radius: 10px;
 }
 
+/* The status sits after the title, beside the action (reference get-started-v3). */
 .checklist li {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 6px 16px;
     align-items: start;
     padding: 16px 18px;
@@ -1308,8 +1454,11 @@ legend {
 .checklist li:last-child { border-bottom: 0; }
 
 .checklist .checkState {
+    grid-column: 2;
+    grid-row: 1;
     font-weight: 700;
     min-width: 5.5em;
+    text-align: right;
 }
 
 .checklist .checkState.done {
@@ -1317,12 +1466,15 @@ legend {
 }
 
 .checklist .checkTitle {
+    grid-column: 1;
+    grid-row: 1;
     margin: 0;
     font-size: 1rem;
 }
 
 .checklist .checkDetail {
-    grid-column: 2;
+    grid-column: 1;
+    grid-row: 2;
     margin: 0;
     color: var(--muted);
     overflow-wrap: anywhere;
@@ -1594,9 +1746,13 @@ a {
     .railOpen { transition: none; }
 }
 
+/* One line, so rows stay level (reference library-v6); the item's dialog has the full title. */
 .railTitle {
     font-weight: 600;
-    overflow-wrap: anywhere;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .railKind {
@@ -2097,6 +2253,10 @@ a.tag-available:hover {
     font-size: .92rem;
     overflow-wrap: anywhere;
 }
+/* A failed sync inside a library card: a warning strip with the last success and a link to the run (reference settings-v4). */
+.integrationFailure { display: grid; gap: 2px; padding: 10px 12px; border-left: 3px solid var(--warning); border-radius: 6px; background: rgb(230 189 136 / .08); color: var(--muted); }
+.integrationFailure > strong { color: var(--warning); font-weight: 600; }
+.integrationFailure > a { justify-self: start; color: var(--warning); font-size: .85rem; }
 
 .integrationBody {
     grid-column: 1 / -1;
@@ -2300,6 +2460,7 @@ a.tag-available:hover {
 .libCopyHeading { display: grid; gap: 4px; min-width: 0; }
 .libCopyHeading .libFacts { font-size: .86rem; }
 .libCopyActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.libCopyActions .libFacts { margin: 0; font-size: .86rem; }
 
 .libRating strong {
     color: var(--text);
@@ -2332,7 +2493,6 @@ a.tag-available:hover {
 .libTrackDisc li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
 .libTrackDisc li span { color: var(--faint); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .libTrackToggle { margin-top: 10px; }
-.libUnsupportedReport { margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .9rem; }
 .libDetailsFooter { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 20px -28px -28px; padding: 14px 28px; border-top: 1px solid var(--rule); color: var(--muted); font-size: .82rem; }
 
 .libReport .picker,
@@ -3241,10 +3401,6 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .requestContent { min-width: 260px; }
 .shelfTitle .button { min-height: 44px; }
 
-/* Library shelves are single horizontal rails: uniform card width, scrolled by the arrows or by touch.
-   A sparse shelf keeps the same card width instead of stretching to fill the row. */
-.shelf .libraryGrid { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; }
-.shelf .libraryGrid > li { flex: 0 0 var(--cover-w); scroll-snap-align: start; }
 
 /* On phones each request is a card (requests-v4 mobile): content first, status and availability under it,
    subscription and actions in a column on the right. The header stays for assistive technology only. */
@@ -3310,6 +3466,12 @@ label > select, label > input { max-width: 100%; min-width: 0; }
     .matchSplit { grid-template-columns: minmax(0, 1fr); }
     .matchQueueList { max-height: none; }
 }
+/* Phones: a match under review fills the screen, with a way back to the queue and its position. */
+.matchDetailBar { display: none; }
+@media (max-width: 600px) {
+    .matchSplit.reviewing .matchQueue { display: none; }
+    .matchSplit.reviewing .matchDetailBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+}
 
 /* A wide settings section: the name sits above a panel that spans the content column. */
 .setting.settingWide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -3371,6 +3533,8 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .feedArt img.poster { height: 84px; }
 .feedArtBlank { display: block; width: 56px; height: 56px; border-radius: 8px; background: var(--raised); }
 .feedBody { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.feedAside { flex: 0 0 auto; display: grid; justify-items: end; gap: 4px; padding-top: 2px; white-space: nowrap; font-size: 14px; }
+.feedAside time { color: var(--muted); }
 .feedCategory { color: var(--accent); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 
 /* Requests row actions (requests-v4): a subscription menu and a "..." menu of request actions. */
@@ -3392,6 +3556,7 @@ label > select, label > input { max-width: 100%; min-width: 0; }
     .feedList li > .feedArt { grid-column: 1; grid-row: 1 / span 2; }
     .feedList li > .feedBody { grid-column: 2; grid-row: 1; min-width: 0; }
     .feedList li > button { grid-column: 2; grid-row: 2; justify-self: start; }
+    .feedList li > .feedAside { grid-column: 2; grid-row: 3; display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding-top: 0; }
 }
 
 /* Library header and media tabs (library-v6): the count beside the title, and underlined section tabs. */
@@ -3529,7 +3694,9 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .deliveryInbox a { color: var(--accent); }
 .credentialsPage h2 { font-size: 2rem; margin: 0 0 8px; }
 .credentialsPage > p { margin: 0 0 18px; }
-.credentialsNotice { padding: 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.credentialsNotice { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.credentialsNotice > strong { font-weight: 600; }
+.credentialsLock { flex: 0 0 auto; color: var(--accent); }
 .credentialsHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .credentialsHeading h3 { margin: 0; }
 .credentialsPage tbody th small { display: block; margin-top: 3px; color: var(--muted); font-size: .82rem; font-weight: 400; }
@@ -3568,15 +3735,12 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .activityRunStatus.running { color: #9ac7ed; }
 .activityRunStatus.failed { color: var(--warning); }
 .activityRunStatus.none { color: var(--muted); font-weight: 400; }
-.activityErrors { margin: 16px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.activityErrors h3 { margin: 0; padding: 14px 16px; }
-.activityErrors > p { margin: 0; padding: 14px 16px; border-top: 1px solid var(--rule); }
-.activityErrors > .stateView { max-width: none; margin: 0; padding: 12px 16px; border: 0; border-top: 1px solid var(--rule); border-radius: 0; background: none; }
-.activityErrors > .stateView .stateTitle { font-size: 1rem; }
-.activityErrors ul { list-style: none; padding: 0; margin: 0; }
-.activityErrors li { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--rule); }
-.activityErrors li > div { flex: 1; min-width: 0; }
-.activityErrors li p { margin: 3px 0 0; color: var(--muted); }
+/* A failed source is named under the synchronization list, as a callout (reference activity-v3). */
+.activitySources > .activityCallout { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-top: 1px solid var(--rule); border-left: 3px solid var(--warning); background: rgb(230 189 136 / .08); }
+.activitySources > .activityCallout > span { color: var(--warning); }
+.activitySources > .activityCallout > div { flex: 1; min-width: 0; }
+.activitySources > .activityCallout p { margin: 3px 0 0; color: var(--muted); }
+.activitySources > .stateView { max-width: none; margin: 0; border: 0; border-top: 1px solid var(--rule); border-radius: 0; }
 .activityFilters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 10px; }
 .activityFilters label { display: grid; gap: 5px; color: var(--muted); font-size: .82rem; }
 .activityFilters select { min-width: 0; width: 100%; min-height: 44px; }
@@ -3746,6 +3910,8 @@ main:focus { outline: none; }
 .searchResultHeading h2 { margin: 0; font-size: 1.15rem; }
 .searchResultHeading .searchStatus { min-height: 0; margin: 3px 0 0; font-size: .85rem; }
 .searchResultHeading .button { min-height: 44px; }
+/* Before any search the row is only a live region: it takes no space and draws no rule (audit V-4). */
+.searchResultHeading.idle { min-height: 0; margin: 0; padding: 0; border-bottom: 0; }
 @media (max-width: 640px) {
     .card.hero { padding: 12px; }
     .card.hero h1 { font-size: 1.2rem; }
@@ -3756,9 +3922,159 @@ main:focus { outline: none; }
     .searchResultHeading { min-height: 60px; }
     .searchResultHeading h2 { font-size: 1.05rem; }
 }
-@media (max-width: 899px) {
+@media (max-width: 600px) {
     .appTopBar { position: fixed; inset: 8px 14px auto auto; width: auto; height: 44px; padding: 0; border: 0; }
     .appBreadcrumb { display: none; }
-    .appMain.page-home .appTopBar { height: 44px; }
+    .appMain.page-home .appTopBar { inset: 8px 14px auto auto; height: 44px; padding: 0; border: 0; justify-content: flex-end; }
     .appMain.page-home > .appTopBar + main.shell { margin-top: 0; }
+}
+
+/* Phone movie-v4 layout: compact hero, compact status, and visible cast portraits. */
+@media (max-width: 600px) {
+    .movieHero { padding-top: 0; }
+    .movieModal .movieIdentity,
+    .movieModal .movieIdentity.square {
+        grid-template-columns: 100px minmax(0, 1fr);
+        gap: 14px;
+        align-items: start;
+        margin-top: 0;
+        padding: 82px 16px 14px;
+    }
+    .movieModal .moviePoster { width: 100px; }
+    .movieHeading { padding-right: 24px; }
+    .movieHeading > * + * { margin-top: 5px; }
+    .movieHeading h2 { font-size: 1.4rem; line-height: 1.08; }
+    .movieFacts { gap: 4px 6px; }
+    .movieContent { gap: 14px; padding: 10px 16px 18px; }
+    .movieContent > section > h3 { margin-bottom: 7px; }
+    .movieState { gap: 10px; padding: 10px 12px; }
+    .movieStateIcon { width: 28px; height: 28px; font-size: 1rem; }
+    .movieStateCopy h3 { margin-top: 0; }
+    .movieStateCopy .tags { margin-top: 4px; }
+}
+
+/* Cast is an artwork rail: portrait first, then the actor and role. */
+.movieCast {
+    grid-auto-columns: calc((100% - 72px) / 5);
+    gap: 18px;
+    padding: 2px 0 4px;
+}
+.movieCast li {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.movieCast li > div { display: grid; gap: 3px; }
+.movieCast li strong,
+.movieCast li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.castPhoto {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    object-fit: cover;
+    background: linear-gradient(145deg, #303640, #22262d);
+    max-height: 166px;
+}
+.movieCast .castInitials { margin: 0; color: var(--muted); font-size: 1.5rem; }
+.movieStateHeading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.movieStateHeading h3 { margin: 0; }
+.movieStateHeading .tags { margin: 0; gap: 4px; }
+.movieStateHeading .tag { padding: 1px 8px; font-size: .78rem; }
+.movieSynopsis > p:not(.expanded) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+.movieSynopsisToggle {
+    margin-top: 6px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+}
+.movieSynopsisToggle:hover { background: transparent; text-decoration: underline; }
+@media (max-width: 600px) {
+    .movieCast { grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; }
+    .movieCast .castInitials { font-size: 1.2rem; }
+    .movieCast .castPhoto { max-height: none; }
+    .movieGenres { gap: 5px; }
+    .movieGenres .tag { padding: 0; border: 0; background: transparent; }
+    .movieGenres .tag:not(:last-child)::after { content: ' ·'; color: var(--muted); }
+    .movieStateCopy p { font-size: .82rem; line-height: 1.35; }
+    .movieSynopsis > p { font-size: .84rem; line-height: 1.45; }
+}
+
+/* Provider discovery (reference auth-v3): a separate block that checks the draft and says it clears a new secret. */
+.discoveryBlock { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.discoveryBlock > h3 { margin: 0 0 4px; font-size: 1rem; }
+.discoveryActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
+
+/* Grant headers carry their action on the right (reference approvals-v4); the Add User dialog ends in its own actions row. */
+.grantHeadRow { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+/* The library editor (reference editor-v3): named sections, and the connection test as its own card. */
+.editorHeading { margin: 18px 0 6px; font-size: 1rem; }
+.editorHeading:first-child { margin-top: 0; }
+.editorTest { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.editorTest h3 { margin: 0 0 2px; font-size: 1rem; }
+.editorTest p { margin: 0; }
+
+/* Stored secret fields (reference editor-v3): the status sits beside the name, and clearing is a red text link. */
+.secretLabelRow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.secretStored { color: var(--accent); font-size: .85rem; }
+.secretClear { margin: 0; }
+.secretClear .linkButton { color: var(--pill-negative-ink); text-decoration: underline; }
+
+/* Apprise on the card face (reference delivery-v3): where the address comes from, and the documentation. */
+.providerFacts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; }
+.providerFacts code { font-size: .8rem; }
+.providerFacts a { color: var(--accent); }
+
+/* The editable footer (reference auth-v3): the save state, discard, and save together at the end of the form. */
+.authFooter { align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.authFooter > span { margin-right: auto; }
+
+/* A failed status refresh (reference activity-v3 refresh-failure): the last status stays, with a warning line above it. */
+.activityRefreshFailure { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--warning); border-radius: 6px; background: rgb(230 189 136 / .08); color: var(--warning); }
+
+
+/* User rows (users-v3): an initial in a small circle stands in for an avatar. */
+.userAvatar { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: middle; }
+
+/* Stored credentials (credentials-v3): each status word carries a dot and its colour, and a short note says what to do. */
+.credStatus { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); }
+.credStatus::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.credStatus.stored { color: var(--positive); }
+.credStatus.override, .credStatus.restart { color: var(--warning); }
+.credStatus.unreadable { color: var(--pill-negative-ink); }
+.credNote { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+
+/* On-behalf requests (on-behalf-v3): once a person is chosen, the picker names them and says who submitted it. */
+.requesterFact { margin: 0; color: var(--muted); font-size: 13px; }
+.movieFooter .requesterPicker .requesterFact { grid-column: 1; }
+
+/* Library item dialog (movie-v4 layout, with the library's Open in buttons in the footer). Available In carries a copy count. */
+.libCopiesHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.libCopiesHead .libFacts { margin: 0; }
+
+/* Phones: a cover rail is one sideways-scrolling row with the next cover peeking in
+   (reference v5 and library-v6 mobile). The hook renders every item; the arrows are not shown. */
+@media (max-width: 600px) {
+    /* min-width: 0 keeps a rail in a grid cell (a Library shelf) from growing to fit every cover, so the row scrolls. */
+    .railWrap { touch-action: auto; min-width: 0; }
+    .railWrap .coverRail { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; scrollbar-width: none; }
+    .railWrap .coverRail::-webkit-scrollbar { display: none; }
+    .railWrap .coverRail > li { flex: 0 0 clamp(112px, 34vw, 140px); scroll-snap-align: start; }
 }

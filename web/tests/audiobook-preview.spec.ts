@@ -46,7 +46,7 @@ test('an unresolved ASIN says its details will fill in and can still be requeste
     const dialog = await open(page, placeholder, 'B08G9PRS1K', undefined, body => { sent = body })
     await expect(dialog).toContainText('Details will fill in')
     await expect(dialog).toContainText('B08G9PRS1K')
-    await dialog.getByRole('button', { name: 'Create request' }).click()
+    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
     await expect(dialog.getByText('Audiobook requested')).toBeVisible()
     expect(sent).toEqual({ catalogId: ID, note: '', platforms: { any: true } })
 })
@@ -61,7 +61,7 @@ test('an Audible link with tracking parameters is sent as typed', async ({ page 
 test('an audiobook that a library holds says so and offers no new request', async ({ page }) => {
     const held = { ...book, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'Audiobookshelf', link: 'https://abs.example/item/li_1' }] } }
     const dialog = await open(page, held, 'B08G9PRS1K')
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toHaveCount(0)
 })
 
 test('audiobook preview has no accessibility violations', async ({ page }) => {
@@ -88,10 +88,21 @@ test('the Library page has an Audiobooks tab with square covers and no issue but
     expect(asked).toContain('audiobook')
     await expect(page.locator('.railCover.square')).toHaveCount(1)
     await page.getByRole('button', { name: /Project Hail Mary/ }).click()
-    await expect(page.getByRole('button', { name: 'Report An Issue' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Report an Issue' })).toHaveCount(0)
 })
 
 test('the audiobook cover keeps its 1:1 square ratio', async ({ page }) => {
     const dialog = await open(page, withArtwork(book), 'B08G9PRS1K')
     await expectRatio(dialog.locator('img.moviePoster'), 1)
+})
+
+// A book the library holds is previewed from the library's record: its synopsis, genres and
+// chapter count show, and its cover is the library's own artwork.
+test('a held audiobook previews the library record with its synopsis, genres and chapters', async ({ page }) => {
+    const held = { ...book, Item: { ...book.Item, ArtworkURL: '/api/v1/library/items/li-1/artwork',
+        Metadata: { ...book.Item.Metadata, synopsis: 'A lone astronaut wakes with no memory.', genres: ['Science Fiction'], chapters: 37 } } }
+    const dialog = await open(page, held, 'B08G9PRS1K')
+    await expect(dialog).toContainText('A lone astronaut wakes with no memory.')
+    await expect(dialog).toContainText('Chapters: 37')
+    await expect(dialog.getByRole('list', { name: 'Edition' }).getByRole('listitem')).toContainText(['Science Fiction'])
 })

@@ -37,13 +37,13 @@ test('an album can be requested whole or by chosen tracks', async ({ page }) => 
     await expect(dialog.getByRole('radio', { name: 'Whole album' })).toBeChecked()
     await expect(dialog.getByRole('list', { name: 'Tracks' })).toHaveCount(0)
     await dialog.getByRole('radio', { name: 'Choose tracks' }).check()
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeDisabled()
     await expect(dialog.getByRole('status').filter({ hasText: 'of 3 selected' })).toHaveText('0 of 3 selected')
     await expect(dialog.getByRole('list', { name: 'Tracks' }).getByRole('listitem').first()).toContainText('4:11')
     await dialog.getByRole('checkbox', { name: /Second/ }).check()
     await dialog.getByRole('checkbox', { name: /Third/ }).check()
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toBeEnabled()
-    await dialog.getByRole('button', { name: 'Create request' }).click()
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeEnabled()
+    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
     await expect(dialog.getByRole('status').filter({ hasText: 'Album requested' })).toBeVisible()
     expect(posts.body.selection).toEqual({ tracks: [{ id: 't2', position: 2, title: 'Second' }, { id: 't3', position: 3, title: 'Third' }] })
 })
@@ -51,7 +51,7 @@ test('an album can be requested whole or by chosen tracks', async ({ page }) => 
 test('choosing the whole album sends no selection', async ({ page }) => {
     const posts: { body?: any } = {}
     const dialog = await open(page, album, 'https://musicbrainz.org/release-group/x', posts)
-    await dialog.getByRole('button', { name: 'Create request' }).click()
+    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
     await expect(dialog.getByRole('status').filter({ hasText: 'Album requested' })).toBeVisible()
     expect(posts.body.selection).toBeUndefined()
 })
@@ -60,7 +60,7 @@ test('an album without a tracklist offers only the whole album', async ({ page }
     const posts: { body?: any } = {}
     const dialog = await open(page, { ...album, Music: { ...album.Music, tracks: undefined } }, 'https://musicbrainz.org/release-group/x', posts)
     await expect(dialog.getByRole('radiogroup', { name: 'What to request' })).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeEnabled()
 })
 
 test('a series is requested by season, and a whole season absorbs its episodes', async ({ page }) => {

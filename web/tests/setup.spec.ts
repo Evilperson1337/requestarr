@@ -44,7 +44,7 @@ test('the checklist separates required from optional items, shows live state, an
     await expect(page.getByRole('link', { name: 'Continue Setup' })).toHaveAttribute('href', '/settings?tab=libraries#group-libraries')
     await expect(required.getByRole('listitem')).toHaveCount(2)
     await expect(optional.getByRole('listitem')).toHaveCount(3)
-    await expect(required.getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('To do')
+    await expect(required.getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('To Do')
     await expect(required.getByRole('listitem').filter({ hasText: 'Add a metadata provider' })).toContainText('Done')
     await expect(optional.getByRole('listitem').filter({ hasText: 'Set Up Notifications' })).toContainText('Optional. Without Apprise')
     // No value is entered twice: this page has no fields, only links and a dismissal.
@@ -138,4 +138,10 @@ test('a checklist that cannot load says so and offers a retry', async ({ page })
     fail = false
     await page.getByRole('button', { name: 'Try Again' }).click()
     await expect(page.getByRole('region', { name: 'Required' })).toBeVisible()
+})
+
+test('a connected library that has not finished its first sync shows Sync Pending', async ({ page }) => {
+    await mockChecklist(page, { items: fresh.map(item => item.key === 'libraries' ? { ...item, pending: true, detail: 'Jellyfin is connected and waiting for its first completed sync.' } : item) })
+    await page.goto('/get-started')
+    await expect(page.getByRole('region', { name: 'Required' }).getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('Sync Pending')
 })

@@ -45,7 +45,7 @@ export function IntegrationCard({ slug, name, status, tone, meta, actions, defau
             </div>
             <div className="integrationActions">
                 {actions}
-                {configurable && <button type="button" className="button secondary" aria-expanded={open} aria-controls={!modalEditor || open ? `${id}-body` : undefined} onClick={() => setOpen(!open)}>{open ? 'Hide Settings' : setUp ? 'Set Up' : 'Settings'}</button>}
+                {configurable && <button type="button" className={setUp ? 'button' : 'button secondary'} aria-expanded={open} aria-controls={!modalEditor || open ? `${id}-body` : undefined} onClick={() => setOpen(!open)}>{open ? 'Hide Settings' : setUp ? 'Set Up' : 'Configure'}</button>}
             </div>
         </div>
         {meta && <p className="integrationMeta">{meta}</p>}

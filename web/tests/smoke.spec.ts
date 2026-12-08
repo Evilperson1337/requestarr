@@ -54,7 +54,7 @@ for (const mediaType of ['album', 'song']) test(`${mediaType} previews like the 
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('Please add')
-    await dialog.getByRole('button', { name: 'Create request', exact: true }).click()
+    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
     await expect(dialog).toContainText(`${mediaType === 'album' ? 'Album' : 'Song'} requested`)
     expect(calls).toEqual([{ catalogId: 'catalog-1', note: 'Please add', platforms: { any: true } }])
 })
@@ -68,9 +68,9 @@ test('game request modal enforces Any-or-explicit platforms and can be cancelled
     await dialog.getByLabel('PC').check()
     await expect(dialog.getByLabel('Any Platform')).not.toBeChecked()
     await dialog.getByLabel('PC').uncheck()
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeDisabled()
     await dialog.getByLabel('Any Platform').check()
-    await expect(dialog.getByRole('button', { name: 'Create request' })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeEnabled()
     await dialog.getByRole('button', { name: 'Close Preview' }).click()
     await expect(dialog).toHaveCount(0)
 })
@@ -124,5 +124,5 @@ test('non-admins never see Get started or Settings navigation, and Settings is n
     await expect(page.getByRole('link', { name: 'Settings' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Get Started', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Operational status' })).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible() // /settings falls back to a page every user may see
+    await expect(page.getByRole('alert').filter({ hasText: 'You Don’t Have Access to This' })).toBeVisible() // /settings is refused for non-admins, not shown as another page
 })

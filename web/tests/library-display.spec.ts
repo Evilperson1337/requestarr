@@ -95,7 +95,7 @@ test('searching on All Media asks for every type and shows the results', async (
     })
     await page.goto('/library')
     await page.getByRole('heading', { name: 'Library', exact: true }).waitFor()
-    await page.getByLabel('Search The Library').fill('arrival')
+    await page.getByLabel('Search the Library').fill('arrival')
     await expect.poll(() => asked.includes('arrival')).toBe(true)
     const results = page.getByRole('list', { name: 'Search results' })
     await expect(results.getByRole('listitem')).toHaveCount(2)

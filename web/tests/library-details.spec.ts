@@ -33,10 +33,10 @@ test('a movie with complete details shows no gap notice and an Open in link to i
     const movie = { ...base, id: 'm1', title: 'Arrival', mediaType: 'movie', year: 2016, link: 'https://plex.example/web#!/m1', details: fullDetails }
     const dialog = await openDetails(page, 'movie', movie)
     await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
-    await expect(dialog.getByRole('link', { name: /Open In Plex/ })).toHaveAttribute('href', 'https://plex.example/web#!/m1')
+    await expect(dialog.getByRole('link', { name: /Open in Plex/ })).toHaveAttribute('href', 'https://plex.example/web#!/m1')
     await expect(dialog.locator('.libOpen .providerLogo')).toHaveCSS('filter', 'none')
     await expect(dialog.getByText('doesn’t give a link')).toHaveCount(0)
-    await expect(dialog.getByText('Library / Movie')).toBeVisible()
+    await expect(dialog.locator('.movieKind')).toHaveText('Movie · 2016')
     await dialog.getByText('Source Details').click()
     await expect(dialog.getByText('Item ID')).toBeVisible()
     await expect(dialog.locator('.libPresence')).toContainText('In Your Library')
@@ -65,7 +65,7 @@ test('a game with no details says the library has none yet, which differs from p
     const note = dialog.locator('[data-coverage]')
     await expect(note).toHaveAttribute('data-coverage', 'unknown')
     await expect(note).toContainText('Not supplied by RomM')
-    const cover = await dialog.locator('.libCover').boundingBox()
+    const cover = await dialog.locator('.moviePoster').boundingBox()
     expect(cover?.width && cover.height ? cover.width / cover.height : 0).toBeCloseTo(2 / 3, 4)
 })
 
@@ -82,9 +82,23 @@ test('an audiobook with a runtime but no synopsis is partial and offers no repor
     const book = { ...base, id: 'b1', title: 'Project Hail Mary', mediaType: 'audiobook', year: 2021, source: 'Audiobookshelf', sourceKind: 'audiobookshelf', link: 'https://abs.example/b1', details: { runtimeMinutes: 970 } }
     const dialog = await openDetails(page, 'audiobook', book)
     await expect(dialog.locator('[data-coverage]')).toHaveAttribute('data-coverage', 'partial')
-    await expect(dialog.getByRole('button', { name: 'Report An Issue' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Report an Issue' })).toHaveCount(0)
     await expect(dialog.getByText('Issue reporting is not supported for this media type.')).toBeVisible()
     await expect(dialog.getByRole('region', { name: 'Synopsis' })).toContainText('Not supplied by this library source.')
+})
+
+// Audiobookshelf supplies the author, narrators, format, language, year and chapters (2026-12-08).
+// The title carries no year: the eyebrow has it (reference library-details-v3, audiobook-v3).
+test('an audiobook shows its author under the title and the Audiobookshelf facts, with the year only in the eyebrow', async ({ page }) => {
+    const book = { ...base, id: 'b2', title: 'Project Hail Mary', mediaType: 'audiobook', year: 2021, source: 'Audiobookshelf', sourceKind: 'audiobookshelf',
+        details: { synopsis: 'A lone astronaut.', runtimeMinutes: 970, authors: ['Andy Weir'], narrators: ['Ray Porter'], language: 'english', abridged: false, releaseYear: 2021, chapters: 37 } }
+    const dialog = await openDetails(page, 'audiobook', book)
+    await expect(dialog.getByRole('heading', { level: 2 })).toHaveText('Project Hail Mary')
+    await expect(dialog.locator('.movieKind')).toHaveText('Audiobook · 2021')
+    await expect(dialog.getByText('Author: Andy Weir')).toBeVisible()
+    await expect(dialog.getByText('Narrated by Ray Porter')).toBeVisible()
+    await expect(dialog.locator('.movieFacts')).toHaveText(/16h 10m.*Unabridged.*English.*Released 2021.*37 chapters/)
+    await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
 })
 
 test('an album with genres and a rating shows its tracks, and a report offers its kinds', async ({ page }) => {
@@ -100,7 +114,7 @@ test('an album with genres and a rating shows its tracks, and a report offers it
     ]
     const dialog = await openDetails(page, 'album', album, { ...album, tracks })
     await expect(dialog.locator('[data-coverage]')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Report An Issue' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Report an Issue' })).toBeVisible()
     const trackList = dialog.getByRole('region', { name: 'Tracks · Disc 1' })
     await expect(trackList.getByRole('heading', { name: 'Tracks · Disc 1' })).toBeVisible()
     await expect(trackList.getByRole('listitem')).toHaveCount(5)

@@ -77,7 +77,7 @@ export function DiagnosticsTokens({ csrfToken, onRequestError }: { csrfToken: st
         </div>}
         <form className="authForm" onSubmit={create}>
             <div className="authFields">
-                <div className="field"><label htmlFor={`${id}-name`}>Token Name</label><input id={`${id}-name`} type="text" maxLength={80} required autoComplete="off" value={name} onChange={e => setName(e.target.value)} placeholder="E.g. My Laptop" /></div>
+                <div className="field"><label htmlFor={`${id}-name`}>Token Name</label><input id={`${id}-name`} type="text" maxLength={80} required autoComplete="off" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. My laptop" /></div>
                 <div className="field"><label htmlFor={`${id}-days`}>Lifetime</label><select id={`${id}-days`} value={days} onChange={e => setDays(Number(e.target.value))}>{lifetimes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
             </div>
             <div className="draftActions"><button className="button" type="submit" disabled={!!busy || name.trim() === '' || active >= maxActive}>{busy === 'create' ? 'Creating…' : 'Create token'}</button>{active >= maxActive && <span className="fieldHelp">Revoke a token to make another.</span>}</div>

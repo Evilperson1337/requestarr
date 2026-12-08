@@ -1,6 +1,6 @@
 import { Dialog } from './ui/Dialog'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { RequesterPicker } from './RequesterPicker'
+import { RequesterPicker, requestForLabel } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type Selection, type ResolvedItem, type Session } from '../api'
 import { followLink } from '../navigation'
 import { LibraryTags } from './LibraryTags'
@@ -59,26 +59,33 @@ function describe(resolved: ResolvedItem): Facts {
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string' && x !== '') : []
 
-// Audiobooks come from Audnexus or Audible; every field is optional, and a
-// title whose providers were unreachable carries only its ASIN (D031).
+// An audiobook the library already holds is previewed from the library's record; otherwise it
+// comes from Audnexus or Audible. Every field is optional, and a title whose providers were
+// unreachable carries only its ASIN (D031).
 function describeAudiobook(item: ResolvedItem['Item']): Facts {
     const meta = item.Metadata ?? {}
     const unresolved = meta.unresolved === true
     const narrators = strings(meta.narrators)
     const minutes = typeof meta.runtimeMinutes === 'number' ? meta.runtimeMinutes : 0
+    const chapters = typeof meta.chapters === 'number' ? meta.chapters : 0
+    const genres = strings(meta.genres)
     const region = typeof meta.region === 'string' ? meta.region.toUpperCase() : ''
     const series = typeof meta.series === 'string' ? `${meta.series}${typeof meta.seriesPosition === 'string' && meta.seriesPosition ? ` #${meta.seriesPosition}` : ''}` : ''
     const subtitle = typeof meta.subtitle === 'string' ? meta.subtitle : ''
     const authors = strings(meta.authors)
     return {
         eyebrow: 'Audiobook preview', noun: 'audiobook', source: 'Audible', tagLabel: 'Edition', backdropUrl: undefined, needsPlatforms: false, upcoming: false,
-        badges: [meta.abridged === true ? 'Abridged' : meta.abridged === false ? 'Unabridged' : '', series, region ? `Audible ${region}` : ''].filter(Boolean),
+        badges: [meta.abridged === true ? 'Abridged' : meta.abridged === false ? 'Unabridged' : '', series, ...genres, region ? `Audible ${region}` : ''].filter(Boolean),
         lines: unresolved ? [<>Details will fill in once Audible answers. The request is by ASIN <strong>{item.ProviderID}</strong>.</>]
             : [...(subtitle ? [subtitle] : []), ...(narrators.length ? [<><strong>Narrated by:</strong> {narrators.join(', ')}</>] : []),
-                ...(minutes ? [<><strong>Length:</strong> {Math.floor(minutes / 60)} h {minutes % 60} min</>] : [])],
-        rating: '', overview: '', credit: authors.length ? { label: authors.length > 1 ? 'Authors' : 'Author', names: authors } : undefined,
+                ...(minutes ? [<><strong>Length:</strong> {Math.floor(minutes / 60)} h {minutes % 60} min</>] : []),
+                ...(chapters ? [<><strong>Chapters:</strong> {chapters}</>] : [])],
+        rating: '', overview: typeof meta.synopsis === 'string' ? meta.synopsis : '', credit: authors.length ? { label: authors.length > 1 ? 'Authors' : 'Author', names: authors } : undefined,
     }
 }
+
+// The submit button names what it requests (reference album-v6, song-v4, audiobook-v3): "Request album".
+const catalogNoun: Record<string, string> = { album: 'album', song: 'song', audiobook: 'audiobook', game: 'game' }
 
 export function CatalogRequestModal({ resolved, session, onClose }: { resolved: ResolvedItem; session: Session; onCreated: () => void; onClose: () => void }) {
     const item = resolved.Item
@@ -117,6 +124,7 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const canExtend = !authLost && !success && !!preview.canExtend && tracks.length > 0 && session.capabilities.request
     const canSubmit = canCreate || canExtend
     const [onBehalfOf, setOnBehalfOf] = useState('')
+    const [onBehalfName, setOnBehalfName] = useState('')
     async function create() {
         if (pending.current || !canSubmit || !platformsValid || !selectionValid) return
         const controller = new AbortController(); pending.current = controller
@@ -179,20 +187,21 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
                     {resolved.Platforms?.map(p => <label className="check" key={p.key}><input type="checkbox" checked={!any && platforms.includes(p.key)} onChange={() => toggle(p.key)} /> {p.name}</label>)}
                     {!platformsValid && <p role="status">Choose at least one platform, or select Any Platform.</p>}
                 </fieldset>}
-                {!authLost && <section className="movieState" aria-label="Request And Availability">
+                {!authLost && <section className="movieState" aria-label="Request and Availability">
                     {success && <p ref={successMessage} tabIndex={-1} role="status"><strong>{success}</strong></p>}
                     {preview.request && <><p>Shared Request: {preview.request.status}</p><p role="status">{preview.request.subscribed ? 'Notifications On' : 'You are not subscribed to this Request.'}</p></>}
                     {!session.capabilities.request && !preview.request && <p>Your viewer role cannot create Requests. Ask an administrator to make you a requester.</p>}
                 </section>}
-                {canCreate && <><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide note' : 'Add a note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (Optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</>}
                 {error && <p role="alert" className="error">{error}</p>}
             </div>
             {hasActions && <footer className="movieFooter" aria-busy={busy}>
-                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={setOnBehalfOf} disabled={busy} />}
+                <p className="movieFooterNote">Requests are shared with other users.</p>
+                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={(id, name) => { setOnBehalfOf(id); setOnBehalfName(name) }} disabled={busy} />}
                 <div className="movieFooterActions">
+                    {canCreate && <section className="movieNote" aria-label="Request Note"><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide Note' : 'Add a Note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</section>}
                     {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View Request</a>}
                     {!authLost && preview.canSubscribe && <button className="button" disabled={busy} onClick={() => void subscribe()}>{busy ? 'Saving…' : 'Notify Me'}</button>}
-                    {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : 'Create request'}</button>}
+                    {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : onBehalfName ? requestForLabel(onBehalfName) : `Request ${catalogNoun[item.MediaType] ?? 'item'}`}</button>}
                     {busy && <span className="sr-only" role="status">Saving your request…</span>}
                 </div>
             </footer>}
