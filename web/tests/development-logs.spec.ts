@@ -80,7 +80,7 @@ for (const status of [401, 403]) {
                 await page.getByRole('button', { name: 'Change role for Other user' }).click()
                 const dialog = page.getByRole('dialog', { name: 'Change User Role' })
                 await dialog.getByLabel('New Role').selectOption('requester')
-                await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+                await dialog.getByRole('button', { name: 'Change Role', exact: true }).click()
             }
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh Suggestions' }).click() }
             if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review Match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
@@ -88,7 +88,7 @@ for (const status of [401, 403]) {
             if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear Stored Credential', exact: true }).click() }
             if (action === 'secret') {
                 await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
-                await page.getByRole('button', { name: 'Save TMDb read token', exact: true }).click()
+                await page.getByRole('button', { name: 'Save TMDb Read Token', exact: true }).click()
             }
             releaseStatus()
             await expect(summary(page)).toHaveCount(0)

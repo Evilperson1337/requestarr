@@ -254,7 +254,7 @@ export function LibraryPage({ session }: { session: Session }) {
         {sectionTabs}
         {sourceFilter}
         {!shelves && <Skeleton label="Loading your shelves" />}
-        {shelves && shelves.length === 0 && <EmptyState title="Nothing Here Yet.">{<p>Items appear once a library has synced.</p>}</EmptyState>}
+        {shelves && shelves.length === 0 && <EmptyState title="Nothing here yet.">{<p>Items appear once a library has synced.</p>}</EmptyState>}
         {shelfMessage && <p role="status">{shelfMessage}</p>}
         {shelves && shelves.map((shelf, index) => <ShelfRow key={shelf} shelf={shelf} index={index} count={shelves.length} source={source} issuesOnly={issuesOnly} reordering={false} cardWidth={display.density === 'compact' ? 128 : 168}onTotal={reportTotal} onMove={(at, by) => void moveShelf(at, by)} onViewAll={viewAll} onOpen={setOpen} />)}
         {customizeOpen && shelves && <Dialog labelledBy="library-layout-title" onClose={() => setCustomizeOpen(false)} className="libraryCustomize">

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { RequesterPicker, requestForLabel } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type ResolvedItem, type Selection, type Session } from '../api'
 import { followLink } from '../navigation'
-import { LibraryTags } from './LibraryTags'
+import { RequestState, Synopsis } from './PreviewParts'
 import { isWhole } from '../selection'
 import { SeasonPicker } from './SelectionPicker'
 
@@ -11,18 +11,17 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
     const item = resolved.Item, tv = resolved.TV
     const isTV = item.MediaType === 'tv'
     const movie = isTV ? tv && { ...tv, runtime: tv.episodeRuntime, releaseDate: tv.firstAirDate, releaseStatus: tv.seriesStatus, directors: tv.creators } : resolved.Movie
-    const requestLabel = isTV ? 'Request series' : 'Request movie'
+    const requestLabel = isTV ? 'Request Series' : 'Request Movie'
     const dialog = useRef<HTMLElement>(null)
     const [posterFailed, setPosterFailed] = useState(false)
     const [backdropFailed, setBackdropFailed] = useState(false)
     const [note, setNote] = useState('')
     const [noteOpen, setNoteOpen] = useState(false)
-    const [overviewExpanded, setOverviewExpanded] = useState(false)
     const [preview, setPreview] = useState<MoviePreviewState>(resolved.Preview || { availability: 'unknown', canRequest: session.capabilities.request, canSubscribe: false })
     const [success, setSuccess] = useState('')
     const [authLost, setAuthLost] = useState(false)
     const pending = useRef<AbortController | null>(null)
-    const successMessage = useRef<HTMLParagraphElement>(null)
+    const successMessage = useRef<HTMLSpanElement>(null)
     const [busy, setBusy] = useState(false)
     const [selection, setSelection] = useState<Selection>({})
     const [selectionValid, setSelectionValid] = useState(true)
@@ -102,17 +101,8 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
                     </div>
                 </header>
                 <div className="movieContent">
-                    {!authLost && <section className={`movieState${preview.availability === 'available' ? ' isAvailable' : preview.request ? ' isRequested' : ''}`} aria-label="Request and Availability">
-                        <span className="movieStateIcon" aria-hidden="true">{preview.availability === 'available' ? '✓' : preview.request ? '↗' : '＋'}</span>
-                        <div className="movieStateCopy">
-                            <div className="movieStateHeading"><h3>{preview.request ? 'Requested' : preview.availability === 'available' ? 'Available' : 'Not requested'}</h3><LibraryTags preview={preview} /></div>
-                            <p>{success || (preview.request ? `This shared request is ${preview.request.status}.` : preview.availability === 'available' ? 'This title is available in your connected library.' : 'Request it so everyone knows you want it.')}</p>
-                            {preview.request && <p className="movieSubscription" role="status">{preview.request.subscribed ? 'Notifications On' : 'You are not subscribed to this Request.'}</p>}
-                            {!session.capabilities.request && !preview.request && <p>Your viewer role cannot create Requests. Ask an administrator to make you a requester.</p>}
-                            {success && <span ref={successMessage} tabIndex={-1} className="sr-only" role="status">{success}</span>}
-                        </div>
-                    </section>}
-                    {overview && <section className="movieSynopsis" aria-label="Synopsis"><h3>Synopsis</h3><p id="movie-synopsis-text" className={overviewExpanded ? 'expanded' : ''}>{overview}</p>{overview.length > 160 && <button className="movieSynopsisToggle" aria-controls="movie-synopsis-text" aria-expanded={overviewExpanded} onClick={() => setOverviewExpanded(value => !value)}>{overviewExpanded ? 'Read less' : 'Read more'}</button>}</section>}
+                    {!authLost && <RequestState preview={preview} success={success} successRef={successMessage} viewer={!session.capabilities.request} />}
+                    {overview && <Synopsis text={overview} />}
                     {!!movie?.cast?.length && <section aria-label="Lead Cast"><h3>Lead Cast</h3><ul className="movieCast">{movie.cast.slice(0, 5).map((person, index) => <li key={`${person.name}-${index}`}><CastPhoto name={person.name} url={person.profileUrl} /><div><strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div></li>)}</ul></section>}
                     {movie?.detailsUnavailable && <p role="status">Some details unavailable.</p>}
                     {canSubmit && seasonList.length > 0 && <SeasonPicker items={seasonList} existing={preview.request?.selection} noun="series" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}

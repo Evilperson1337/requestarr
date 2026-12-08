@@ -46,12 +46,12 @@ test('game request needs a platform choice and sends it with the note', async ({
     const dialog = await openGame(page, game, 'requester', body => { sent = body })
     await dialog.getByLabel('PlayStation 5').check()
     await dialog.getByLabel('PlayStation 5').uncheck()
-    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ })).toBeDisabled()
     await dialog.getByLabel('PC', { exact: true }).check()
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('For the weekend')
-    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
-    await expect(dialog.getByText('Game requested')).toBeVisible()
+    await dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ }).click()
+    await expect(dialog.locator('.movieStateCopy')).toContainText('Game requested')
     expect(sent).toEqual({ catalogId: game.Item.ID, note: 'For the weekend', platforms: { any: false, platformKeys: ['igdb:6'] } })
     await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
 })
@@ -59,7 +59,7 @@ test('game request needs a platform choice and sends it with the note', async ({
 test('a viewer sees the game state but cannot request it', async ({ page }) => {
     const dialog = await openGame(page, { ...game, Preview: { availability: 'unknown', canRequest: false, canSubscribe: false } }, 'viewer')
     await expect(dialog).toContainText('Your viewer role cannot create Requests. Ask an administrator to make you a requester.')
-    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ })).toHaveCount(0)
 })
 
 test('game preview has no accessibility violations', async ({ page }) => {
@@ -90,8 +90,8 @@ test('choosing Any clears explicit platforms and choosing a platform clears Any,
     await expect(any).not.toBeChecked()
     await any.check()
     await expect(dialog.getByLabel('PC', { exact: true })).not.toBeChecked()
-    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
-    await expect(dialog.getByText('Game requested')).toBeVisible()
+    await dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ }).click()
+    await expect(dialog.locator('.movieStateCopy')).toContainText('Game requested')
     expect(sent).toEqual({ catalogId: game.Item.ID, note: '', platforms: { any: true, platformKeys: [] } })
 })
 

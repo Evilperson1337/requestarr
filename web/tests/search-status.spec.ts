@@ -60,5 +60,5 @@ test('clicking an already-requested result opens the usual modal with Notify Me,
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Notify Me' })).toBeVisible()
     await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Add to request' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Add to Request' })).toBeVisible()
 })

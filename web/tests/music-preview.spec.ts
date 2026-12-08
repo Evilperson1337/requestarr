@@ -36,7 +36,7 @@ test('album preview shows the artist, release type, genres, date and rating', as
     const dialog = await open(page, album)
     await expect(dialog).toContainText('Album preview')
     await expect(dialog).toContainText('Artist: Radiohead')
-    for (const text of ['Album', 'Live', 'electronic', 'art rock', 'Release date:', '4.5/5', '22 ratings']) await expect(dialog).toContainText(text)
+    for (const text of ['Album', 'Live', 'electronic', 'art rock', 'October', '4.5/5', '22 ratings']) await expect(dialog).toContainText(text)
     await expect(dialog.getByRole('link', { name: 'MusicBrainz (opens in a new tab)' })).toHaveAttribute('href', album.Item.ExternalURL)
     await expect(dialog.getByLabel('Any Platform')).toHaveCount(0)
     // Release type and genres are separate tags.
@@ -47,8 +47,8 @@ test('album preview shows the artist, release type, genres, date and rating', as
 test('song preview shows its length and the releases it appears on', async ({ page }) => {
     const dialog = await open(page, song)
     await expect(dialog).toContainText('Song preview')
-    await expect(dialog).toContainText('Length: 4:11')
-    await expect(dialog).toContainText('Appears on: Kid A, Amnesiac')
+    await expect(dialog).toContainText('4:11')
+    await expect(dialog).toContainText('Kid A, Amnesiac')
     await expect(dialog).toContainText('MusicBrainz · Not yet rated')
 })
 
@@ -57,8 +57,8 @@ test('requesting an album stays in the dialog, sends the note, and shows the sha
     const dialog = await open(page, album, 'requester', body => { sent = body })
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('For the car')
-    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
-    await expect(dialog.getByText('Album requested')).toBeVisible()
+    await dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ }).click()
+    await expect(dialog.locator('.movieStateCopy')).toContainText('Album requested')
     expect(sent).toEqual({ catalogId: album.Item.ID, note: 'For the car', platforms: { any: true } })
     await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
 })

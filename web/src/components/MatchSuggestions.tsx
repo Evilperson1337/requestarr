@@ -82,7 +82,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     </select>
                 </div>
                 <p role="status" className="fieldHelp">{selected ? `${visible.indexOf(selected) + 1} of ${visible.length}` : '0'} pending {visible.length === 1 ? 'match' : 'matches'}</p>
-                {visible.length === 0 && <EmptyState title="No Suggestions Match That Search." compact />}
+                {visible.length === 0 && <EmptyState title="No suggestions match that search." compact />}
                 <ul className="matchQueueList" aria-label="Pending Matches">{visible.map(item => <li key={item.id}>
                     <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => { setSelectedId(item.id); setReviewing(true) }}>
                         <strong>{item.catalogTitle}</strong>
@@ -100,7 +100,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={reportError}
                         onReviewLater={() => selectAfter(selected.id, items)}
                         onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
-                    : <EmptyState title="Choose a Match to Review." compact />}
+                    : <EmptyState title="Choose a match to review." compact />}
             </div>
         </div>}
     </SettingsSection>

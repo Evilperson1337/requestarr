@@ -35,8 +35,8 @@ test('a bare ASIN is accepted and previewed with author, narrator, edition and l
     expect(sent).toEqual({ url: 'B08G9PRS1K' })
     await expect(dialog).toContainText('Audiobook preview')
     await expect(dialog).toContainText('Author: Andy Weir')
-    await expect(dialog).toContainText('Narrated by: Ray Porter')
-    await expect(dialog).toContainText('Length: 16 h 10 min')
+    await expect(dialog).toContainText('Narrated by Ray Porter')
+    await expect(dialog).toContainText('16 h 10 min')
     await expect(dialog.getByRole('list', { name: 'Edition' }).getByRole('listitem')).toHaveText(['Unabridged', 'Hail Mary #1', 'Audible US'])
     await expect(dialog.getByRole('link', { name: 'Audible (opens in a new tab)' })).toHaveAttribute('href', book.Item.ExternalURL)
 })
@@ -46,8 +46,8 @@ test('an unresolved ASIN says its details will fill in and can still be requeste
     const dialog = await open(page, placeholder, 'B08G9PRS1K', undefined, body => { sent = body })
     await expect(dialog).toContainText('Details will fill in')
     await expect(dialog).toContainText('B08G9PRS1K')
-    await dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ }).click()
-    await expect(dialog.getByText('Audiobook requested')).toBeVisible()
+    await dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ }).click()
+    await expect(dialog.locator('.movieStateCopy')).toContainText('Audiobook requested')
     expect(sent).toEqual({ catalogId: ID, note: '', platforms: { any: true } })
 })
 
@@ -61,7 +61,7 @@ test('an Audible link with tracking parameters is sent as typed', async ({ page 
 test('an audiobook that a library holds says so and offers no new request', async ({ page }) => {
     const held = { ...book, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'Audiobookshelf', link: 'https://abs.example/item/li_1' }] } }
     const dialog = await open(page, held, 'B08G9PRS1K')
-    await expect(dialog.getByRole('button', { name: /^Request (album|song|audiobook|game)$/ })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ })).toHaveCount(0)
 })
 
 test('audiobook preview has no accessibility violations', async ({ page }) => {
@@ -103,6 +103,6 @@ test('a held audiobook previews the library record with its synopsis, genres and
         Metadata: { ...book.Item.Metadata, synopsis: 'A lone astronaut wakes with no memory.', genres: ['Science Fiction'], chapters: 37 } } }
     const dialog = await open(page, held, 'B08G9PRS1K')
     await expect(dialog).toContainText('A lone astronaut wakes with no memory.')
-    await expect(dialog).toContainText('Chapters: 37')
+    await expect(dialog).toContainText('37 chapters')
     await expect(dialog.getByRole('list', { name: 'Edition' }).getByRole('listitem')).toContainText(['Science Fiction'])
 })

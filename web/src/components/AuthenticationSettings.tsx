@@ -73,7 +73,7 @@ function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups:
         <p className="fieldHelp">{note}</p>
     </div>
     return <fieldset className="field wide authGroups" aria-describedby={help}>
-        <legend>Assign Roles from Groups</legend>
+        <legend className="sr-only">Assign Roles from Groups</legend>
         <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles from Groups</span></label>
         <p id={help} className="fieldHelp">{locked ? 'Set by environment. Group role mapping is not used while the environment configures OIDC.' : 'Off by default. When on, the groups in a person\u2019s ID token set their role every time they sign in, and can raise or lower it. Turning this on can change roles at the next sign-in. Someone in no mapped group keeps their role. Names ignore letter case and one leading slash. Groups are read from the ID token only: in Keycloak, add a Group Membership mapper (claim name groups) with Add to ID token on. Settings, Logs shows what each sign-in decided.'}</p>
         <div className="authFields">
@@ -209,7 +209,7 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
             {!locked && <div className="draftActions authFooter">
                 <span role="status" className="fieldHelp">{dirty ? 'Unsaved changes' : state.saved ? 'All changes saved' : 'Nothing saved yet'}</span>
                 {dirty && <button type="button" className="button secondary" disabled={!!busy} onClick={() => adopt(state)}>Discard Changes</button>}
-                <button className="button" type="submit" disabled={!dirty || !!busy || !state.canSaveSecret}>{busy === 'save' ? 'Saving…' : !state.saved && turnOn ? 'Save and turn on OIDC' : 'Save OIDC settings'}</button>
+                <button className="button" type="submit" disabled={!dirty || !!busy || !state.canSaveSecret}>{busy === 'save' ? 'Saving…' : !state.saved && turnOn ? 'Save and Turn On OIDC' : 'Save OIDC Settings'}</button>
             </div>}
             <section className="discoveryBlock" aria-labelledby={`${id}-discovery`}>
                 <h3 id={`${id}-discovery`}>Provider Discovery</h3>

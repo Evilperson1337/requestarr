@@ -131,7 +131,7 @@ test('expired bookmarked cursor restarts while preserving filters', async ({ pag
     await expect(page).not.toHaveURL(/cursor=/)
     expect(new URL(page.url()).searchParams.get('q')).toBe('arrival')
     expect(new URL(page.url()).searchParams.get('mediaType')).toBe('movie')
-    await expect(page.getByRole('heading', { name: 'No matching requests' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No matching requests.' })).toBeVisible()
 })
 
 for (const role of ['viewer', 'requester', 'admin']) {

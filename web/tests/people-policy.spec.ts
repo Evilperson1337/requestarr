@@ -38,7 +38,7 @@ test('an administrator chooses the role new people get', async ({ page }) => {
 test('a first sign-in notice links to Settings, Users', async ({ page }) => {
     await openApp(page, 'admin', [{ id: 'n1', title: 'Ann signed in for the first time as viewer', body: 'Open Settings, Users to change their role.', link: '/settings?tab=users', createdAt: '2026-10-01T12:00:00Z', readAt: null }])
     await page.goto('/notifications')
-    await page.getByRole('link', { name: 'View settings' }).click()
+    await page.getByRole('link', { name: 'View Settings' }).click()
     await expect(page).toHaveURL(/\/settings\?tab=users$/)
     await expect(page.getByLabel('Role for people who sign in for the first time')).toBeVisible()
 })

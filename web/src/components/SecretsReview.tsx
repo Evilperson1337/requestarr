@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type SecretsOverview } from '../api'
 
-// Review-step summary of stored secrets (D024): shadowed and unreadable values
-// are warned about, and secrets saved but not yet in effect are listed.
+// Stored secrets that need attention (D024): shadowed and unreadable values are warned
+// about, and secrets saved but not yet in effect are listed. Nothing to say, nothing shown.
 // Stored values are never deleted automatically; clearing is an explicit action.
 export function SecretsReview({ csrfToken, onRequestError }: { csrfToken: string; onRequestError?: (error: unknown) => void }) {
     const [overview, setOverview] = useState<SecretsOverview | null>(null)
@@ -38,6 +38,7 @@ export function SecretsReview({ csrfToken, onRequestError }: { csrfToken: string
     const shadowed = secrets.filter(s => s.source === 'stored (shadowed by environment)')
     const unreadable = secrets.filter(s => s.unreadable)
     const pending = secrets.filter(s => s.pendingRestart)
+    if (!error && !shadowed.length && !unreadable.length && !pending.length) return null
     return <section aria-label="Stored Secrets Review">
         <h3>Stored Secrets</h3>
         {error && <p role="alert" className="error">{error}</p>}
@@ -50,6 +51,5 @@ export function SecretsReview({ csrfToken, onRequestError }: { csrfToken: string
             <p>These changes apply after Requestarr restarts.</p>
             <ul aria-label="Saved, Pending Restart">{pending.map(s => <li key={s.name}>{s.label}</li>)}</ul>
         </>}
-        {overview && !shadowed.length && !unreadable.length && !pending.length && <p>{secrets.some(s => s.configured) ? 'Stored Secrets are in effect.' : 'No secrets are stored.'}</p>}
     </section>
 }

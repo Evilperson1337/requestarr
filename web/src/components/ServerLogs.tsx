@@ -80,7 +80,7 @@ export function ServerLogs({ onRequestError }: { onRequestError: (error: unknown
         </div>
         <p role="status" aria-live="polite">{loading ? 'Loading server logs…' : loaded ? `${shown.length} of ${entries.length} records shown.` : ''}</p>
         {error && <p role="alert" className="error">{error}</p>}
-        {held.length > 0 && <div className="logHeld"><Button variant="secondary" onClick={closeInspection}>Show {held.length} new {held.length === 1 ? 'record' : 'records'}</Button><span className="fieldHelp">Held while you read a record. Closing the record shows them.</span></div>}
+        {held.length > 0 && <div className="logHeld"><Button variant="secondary" onClick={closeInspection}>Show {held.length} New {held.length === 1 ? 'Record' : 'Records'}</Button><span className="fieldHelp">Held while you read a record. Closing the record shows them.</span></div>}
         {inspected && <section className="logDetail" aria-label="Record Details"><h3>Record Details</h3>
             <dl><dt>Time</dt><dd><time dateTime={inspected.time}>{new Date(inspected.time).toLocaleString()}</time></dd><dt>Level</dt><dd>{inspected.level}</dd><dt>Message</dt><dd>{inspected.message}</dd>
             {inspected.attrs.map((a, i) => <Fragment key={i}><dt>{a.key}</dt><dd>{a.value}</dd></Fragment>)}</dl>

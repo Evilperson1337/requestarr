@@ -53,7 +53,7 @@ test('a failed sync is named as a callout under Library Synchronization, and its
     const callout = page.getByRole('note').filter({ hasText: 'RomM · Last sync failed' })
     await expect(callout).toContainText('Connection timed out while reading library.')
     await expect(page.getByRole('heading', { name: 'Recent Errors' })).toHaveCount(0)
-    await callout.getByRole('button', { name: 'Run details' }).click()
+    await callout.getByRole('button', { name: 'Run Details' }).click()
     await expect(page.getByRole('heading', { name: 'Sync Run Details' })).toBeVisible()
 })
 

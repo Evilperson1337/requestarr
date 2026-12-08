@@ -28,9 +28,9 @@ test('movie preview exposes rich facts, genre tags and the whole official synops
     await expect(dialog).toContainText('Adventure')
     await expect(dialog).toContainText('7.8/10')
     await expect(dialog).toContainText('120 ratings')
-    await expect(dialog.getByRole('button', { name: 'Read more' })).toBeVisible()
-    await dialog.getByRole('button', { name: 'Read more' }).click()
-    await expect(dialog.getByRole('button', { name: 'Read less' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Read More' })).toBeVisible()
+    await dialog.getByRole('button', { name: 'Read More' }).click()
+    await expect(dialog.getByRole('button', { name: 'Read Less' })).toBeVisible()
     await expect(dialog.getByRole('list', { name: 'Genres' }).getByRole('listitem')).toHaveText(['Adventure'])
     await expect(dialog.getByRole('link', { name: 'TMDB (opens in a new tab)' })).toHaveAttribute('href', movie.Item.ExternalURL)
 })
@@ -56,14 +56,14 @@ test('movie request preserves a failed note and confirms success without navigat
     await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('Please add this')
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog.getByRole('alert')).toContainText('Please retry')
     await expect(dialog.getByLabel('Note (Optional)')).toHaveValue('Please add this')
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog).toContainText('Movie requested')
     await expect(dialog).toContainText('Notifications On')
     await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\/$/)
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
     await expect(dialog.getByRole('link', { name: 'View Request' })).toHaveAttribute('href', '/requests?requestId=22222222-2222-4222-8222-222222222222')
 })
 
@@ -73,13 +73,13 @@ test('credits and partial failures remain useful without a gallery', async ({ pa
     await expect(dialog.getByRole('region', { name: 'Lead Cast' })).toContainText('Fixture Actor')
     await expect(dialog).toContainText('The lead')
     await expect(dialog).toContainText('Some details unavailable')
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toBeEnabled()
 })
 
 test('existing shared Request offers notifications and an exact target, not creation', async ({ page }) => {
     const dialog = await openMovie(page, { ...movie, Preview: { availability: 'unknown', canRequest: false, canSubscribe: true, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } })
     await page.route('**/api/v1/requests/*/subscription', route => route.fulfill({ json: { subscribed: true, changed: true } }))
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Notify Me' }).click()
     await expect(dialog).toContainText('Notifications On')
     await dialog.getByRole('link', { name: 'View Request' }).click()
@@ -90,7 +90,7 @@ test('known availability offers the library without creating a Request', async (
     const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'Library', url: 'https://library.example.test/items/1' }] } })
     await expect(dialog.getByRole('list', { name: 'Library availability' })).toContainText('Library: Available')
     await expect(dialog.getByRole('link', { name: 'Library: Available' })).toHaveAttribute('href', 'https://library.example.test/items/1')
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
 })
 
 test('sparse upcoming movie remains requestable on a phone and keyboard close restores focus', async ({ page }) => {
@@ -101,7 +101,7 @@ test('sparse upcoming movie remains requestable on a phone and keyboard close re
     await expect(dialog).toContainText('Not yet rated')
     await expect(dialog).not.toContainText('0m')
     await expect(dialog.getByRole('img', { name: 'Poster unavailable' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toBeInViewport()
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
@@ -110,7 +110,7 @@ test('sparse upcoming movie remains requestable on a phone and keyboard close re
 
 test('viewer cannot create a Request', async ({ page }) => {
     const dialog = await openMovie(page, movie, 'viewer')
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
     await expect(dialog).toContainText('Your viewer role cannot create Requests. Ask an administrator to make you a requester.')
 })
 
@@ -119,18 +119,18 @@ test('authorization loss removes protected actions and does not retry a stale no
     await page.route('**/api/v1/requests', route => route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'Access changed. Sign in again.' } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('Private note')
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog.getByRole('alert')).toContainText('Access changed')
     await expect(dialog.getByRole('region', { name: 'Request and availability' })).toHaveCount(0)
     await expect(dialog.getByLabel('Note (Optional)')).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
 })
 
 test('a concurrent creator yields the existing Request without a false subscription claim', async ({ page }) => {
     const dialog = await openMovie(page)
     await page.route('**/api/v1/requests', route => route.fulfill({ json: { Created: false, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } }))
     await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: true, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } }))
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog).toContainText('This movie was already requested')
     await expect(dialog).not.toContainText('Notifications On')
     await expect(dialog.getByRole('button', { name: 'Notify Me' })).toBeVisible()
@@ -160,11 +160,11 @@ test('movie preview is keyboard-contained and has no serious accessibility viola
     const dialog = await openMovie(page)
     const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
     expect(results.violations.filter(violation => violation.impact === 'serious' || violation.impact === 'critical')).toEqual([])
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).focus()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).focus()
     await page.keyboard.press('Tab')
     await expect(dialog.getByRole('button', { name: 'Close Preview' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toBeFocused()
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toBeFocused()
 })
 
 test('in-flight submission is disabled and only one creation call is made', async ({ page }) => {
@@ -174,7 +174,7 @@ test('in-flight submission is disabled and only one creation call is made', asyn
     let calls = 0
     await page.route('**/api/v1/requests', async route => { calls++; await gate; await route.fulfill({ json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } }) })
     await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog.getByRole('button', { name: 'Submitting…', exact: true })).toBeDisabled()
     await expect.poll(() => calls).toBe(1)
     release()
@@ -221,7 +221,7 @@ test('a movie a library already holds names that library and cannot be requested
     const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, canExtend: false, libraries: [{ name: 'Plex' }] } })
     await expect(dialog.getByRole('list', { name: 'Library availability' }).getByRole('listitem')).toHaveText(['Plex: Available'])
     await expect(dialog.getByRole('link', { name: /Plex/ })).toHaveCount(0)
-    await expect(dialog.getByRole('button', { name: 'Request movie' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Request Movie' })).toHaveCount(0)
 })
 
 test('the cover keeps its 2:3 poster ratio', async ({ page }) => {

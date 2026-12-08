@@ -204,7 +204,7 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
         {!text.trim() && !search.query && <>
         <section className="recent" aria-labelledby="recent-heading">
             <div className="recentHeader"><h2 id="recent-heading">Your Recent Requests</h2><a href="/requests?mine=true" onClick={followLink}>Open the Full Queue</a></div>
-            {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing Yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RequestRail items={recent} />}
+            {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RequestRail items={recent} />}
         </section>
         {available.length > 0 && <section className="recent" aria-labelledby="available-heading">
             <div className="recentHeader"><h2 id="available-heading">Recently Available</h2><a href="/requests?status=available" onClick={followLink}>All Available</a></div>

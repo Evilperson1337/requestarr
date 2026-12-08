@@ -39,7 +39,7 @@ test('requesters never see the person picker and never fetch the people list', a
     let listed = false
     await page.route('**/api/v1/admin/users', route => { listed = true; return route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'no' } } }) })
     const dialog = await openMovie(page, 'requester')
-    await expect(dialog.getByRole('button', { name: 'Request movie', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toBeVisible()
     await expect(dialog.getByLabel('Request For')).toHaveCount(0)
     expect(listed).toBe(false)
 })
@@ -108,7 +108,7 @@ test('asking for myself sends no person', async ({ page }) => {
         body = route.request().postDataJSON()
         return route.fulfill({ status: 201, json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } })
     })
-    await dialog.getByRole('button', { name: 'Request movie', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog).toContainText('Movie requested')
     expect('onBehalfOf' in body).toBe(false)
 })

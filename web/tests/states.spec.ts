@@ -133,7 +133,7 @@ test('Requests shows a skeleton while the first page loads, then the shared empt
     await openLists(page, { requestsItems: [], libraryItems: [], requestsDelayMs: 1200 })
     await page.goto('/requests')
     await expect(page.getByRole('status', { name: 'Loading requests' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'No requests yet' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No requests yet.' })).toBeVisible()
     await expect(page.getByRole('status', { name: 'Loading requests' })).toHaveCount(0)
 })
 

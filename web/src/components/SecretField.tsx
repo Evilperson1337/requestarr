@@ -11,6 +11,9 @@ import { api, ApiError, type SecretStatus, type SecretsOverview } from '../api'
 // The server saved the value but could not rebuild the running providers from it.
 function notApplied(e: unknown) { return e instanceof ApiError && e.code === 'settings_not_applied' }
 
+// Credential names are sentence case as field labels; on a button they are Title Case.
+const titleCase = (words: string) => words.replace(/\b[a-z]/g, first => first.toUpperCase())
+
 export type SecretEntry = { value: string; onChange: (value: string) => void; disabled?: boolean }
 
 export function SecretField({ name, label, csrfToken, onRequestError, appliesImmediately, onChanged, onDraftChange, entry }: { name: string; label: string; csrfToken: string; onRequestError?: (error: unknown) => void; appliesImmediately?: boolean; onChanged?: () => void; onDraftChange?: (dirty: boolean) => void; entry?: SecretEntry }) {
@@ -73,7 +76,7 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
             placeholder={status?.configured ? 'Saved. Enter a new value to replace it' : ''}
             onChange={event => { if (entry) entry.onChange(event.target.value); else { setValue(event.target.value); onDraftChange?.(event.target.value !== '') } }}
             onKeyDown={event => { if (!entry && event.key === 'Enter') { event.preventDefault(); void save() } }} />
-        {!entry && <div className="draftActions"><button className="button secondary" type="button" disabled={disabled || busy || !value} onClick={() => void save()}>Save {label}</button></div>}
+        {!entry && <div className="draftActions"><button className="button secondary" type="button" disabled={disabled || busy || !value} onClick={() => void save()}>Save {titleCase(label)}</button></div>}
         {status && (status.source !== 'none' && status.source !== 'environment') && <p className="secretClear"><button className="linkButton" type="button" disabled={busy || !!entry?.disabled} onClick={() => void clear()}>Clear Stored Credential</button></p>}
         <p id={`${id}-help`}>
             {name === 'tmdb_read_token' && <>Use the API Read Access Token from TMDB API settings, not the v3 API key. Paste only the token, without a Bearer prefix. </>}

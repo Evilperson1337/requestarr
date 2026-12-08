@@ -4,9 +4,10 @@ import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 import { Notice } from './ui/Notice'
 import { SettingsSection } from './SettingsSection'
+import { roleLabel } from './AccountDialog'
 
-const roleLabels: Partial<Record<AdminUser['role'], string>> = { superuser: 'Superuser', admin: 'Admin' }
-const roleName = (role: string) => roleLabels[role as AdminUser['role']] ?? role
+// The roles that stand out in the table.
+const badged: Partial<Record<AdminUser['role'], true>> = { superuser: true, admin: true }
 
 type Props = {
     users: AdminUser[]
@@ -64,33 +65,33 @@ export function UserManagement({ users, rolesFromGroups, csrfToken, currentUserI
                 <label htmlFor={filterId}>Role</label>
                 <select id={filterId} value={roleFilter} onChange={event => setRoleFilter(event.target.value)}>
                     <option value="">All Roles</option>
-                    {roles.map(role => <option key={role} value={role}>{roleName(role)}</option>)}
+                    {roles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
                 </select>
             </div>
             <p role="status" className="fieldHelp">Showing {shown.length} of {users.length} people</p>
             <div className="table-wrap" role="region" aria-label="Users" tabIndex={0}><table><thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Action</th></tr></thead><tbody>
                 {shown.map(user => <tr key={user.id}>
                     <td><span className="userAvatar" aria-hidden="true">{(user.displayName || user.email || '?').trim().charAt(0).toUpperCase()}</span>{user.displayName || user.email || user.id}{user.builtin && <> <span className="badge">Local Administrator</span></>}<br /><small>{user.email}</small></td>
-                    <td>{roleLabels[user.role] ? <span className="badge">{roleLabels[user.role]}</span> : user.role}{user.roleFromGroups && <> <span className="badge" title="Set by this person’s groups at their last sign-in">Set by Groups at Last Sign-In</span></>}</td>
-                    <td>{user.builtin ? 'Always a superuser' : user.id === currentUserId ? 'Current user' : user.roleChoices.length === 0 ? 'Only a superuser can change this role' : <Button variant="secondary" aria-label={`Change role for ${user.displayName || user.email || user.id}`} onClick={() => open(user)}>Change role</Button>}</td>
+                    <td>{badged[user.role] ? <span className="badge">{roleLabel(user.role)}</span> : roleLabel(user.role)}{user.roleFromGroups && <> <span className="badge" title="Set by this person’s groups at their last sign-in">Set by Groups at Last Sign-In</span></>}</td>
+                    <td>{user.builtin ? 'Always a superuser' : user.id === currentUserId ? 'Current user' : user.roleChoices.length === 0 ? 'Only a superuser can change this role' : <Button variant="secondary" aria-label={`Change role for ${user.displayName || user.email || user.id}`} onClick={() => open(user)}>Change Role</Button>}</td>
                 </tr>)}
             </tbody></table></div>
         </>}
         {target && <Dialog labelledBy={roleId} size="compact" onClose={close}>
             <h2 id={roleId}>Change User Role</h2>
             <p className="fieldHelp">{target.displayName || target.email} · {target.email}</p>
-            <p>Current role: <strong>{roleName(target.role)}</strong></p>
+            <p>Current role: <strong>{roleLabel(target.role)}</strong></p>
             <div className="field">
                 <label htmlFor={`${roleId}-select`}>New Role</label>
                 <select id={`${roleId}-select`} value={newRole} onChange={event => setNewRole(event.target.value as AdminUser['role'])}>
-                    {target.roleChoices.map(choice => <option key={choice} value={choice}>{roleName(choice)}</option>)}
+                    {target.roleChoices.map(choice => <option key={choice} value={choice}>{roleLabel(choice)}</option>)}
                 </select>
             </div>
             <Notice tone="warning">Changing this role revokes the user’s active sessions. Matching mapped OIDC groups can override a manual assignment at the next sign-in.</Notice>
             {error && <p role="alert" className="error">{error}</p>}
             <div className="draftActions">
                 <Button variant="secondary" onClick={close} disabled={busy}>Cancel</Button>
-                <Button onClick={() => void confirm()} disabled={busy || newRole === target.role}>{busy ? 'Changing…' : 'Change role'}</Button>
+                <Button onClick={() => void confirm()} disabled={busy || newRole === target.role}>{busy ? 'Changing…' : 'Change Role'}</Button>
             </div>
         </Dialog>}
     </SettingsSection>

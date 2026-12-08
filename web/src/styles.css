@@ -770,6 +770,10 @@ p {
     margin: 0;
     padding: 32px 30px 20px;
 }
+/* Reporting an issue: a compact header with the cover beside the heading (reference report-v3). */
+.movieHero.compact { min-height: 0; }
+.movieModal .movieIdentity.reportIdentity { grid-template-columns: 86px minmax(0, 1fr); gap: 18px; align-items: center; padding: 20px 30px; }
+.movieModal .reportIdentity .moviePoster { width: 86px; }
 .movieModal .moviePoster {
     width: 184px;
     max-width: 100%;
@@ -2879,6 +2883,8 @@ a.tag-available:hover {
 .authFields .wide { grid-column: 1 / -1; }
 .authGroups { display: block; margin: 0; min-width: 0; }
 .authGroups .authFields { margin-top: 12px; }
+.authGroups > .switch { display: inline-flex; align-items: center; gap: 10px; }
+.authGroups > .switch input { width: 20px; min-height: 0; flex: none; padding: 0; }
 .authGroups > .fieldHelp { margin-top: 8px; }
 .authForm .field { display: grid; gap: 6px; align-content: start; margin: 0; }
 .authForm .draftActions, .reveal .draftActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }

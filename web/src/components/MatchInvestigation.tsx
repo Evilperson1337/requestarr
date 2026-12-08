@@ -164,7 +164,7 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
         {reviewError && <p role="alert" className="error">{reviewError}</p>}
         <div className="matchFooter">
             <Button variant="quiet" onClick={onReviewLater} disabled={busy}>Review Later</Button>
-            <Button variant="secondary" onClick={() => void review('dismiss')} disabled={busy}>Not a match</Button>
+            <Button variant="secondary" onClick={() => void review('dismiss')} disabled={busy}>Not a Match</Button>
             <Button onClick={() => void review('accept')} disabled={!canConfirm}>Confirm Match</Button>
         </div>
     </section>

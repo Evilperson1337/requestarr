@@ -9,7 +9,7 @@ type Filter = 'all' | 'unread'
 // The category chips (reference notifications-v3). '' is every category.
 const categories: [Category | '', string][] = [['', 'All activity'], ['availability', 'Availability'], ['requests', 'Requests'], ['issues', 'Issues'], ['other', 'Other']]
 // What the link says it opens (reference notifications-v3): a request, an issue, a settings page, or the item.
-const ctaLabel = (link: string) => link.startsWith('/requests') ? 'View request' : link.startsWith('/issues') ? 'View issue' : link.startsWith('/settings') ? 'View settings' : 'View item'
+const ctaLabel = (link: string) => link.startsWith('/requests') ? 'View Request' : link.startsWith('/issues') ? 'View Issue' : link.startsWith('/settings') ? 'View Settings' : 'View Item'
 const categoryName = (category: Category) => categories.find(([key]) => key === category)?.[1] ?? 'Other'
 type DateGroup = 'Today' | 'Yesterday' | 'Earlier'
 const groupOrder: DateGroup[] = ['Today', 'Yesterday', 'Earlier']
@@ -118,7 +118,7 @@ export function NotificationsPage({ session, onChanged }: { session: Session; on
         {error && <p role="alert" className="error">{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {items === null && <Skeleton label="Loading notifications" />}
-        {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No Unread Notifications." /> : <EmptyState title="No Notifications Yet." />)}
+        {items !== null && items.length === 0 && !error && (filter === 'unread' ? <EmptyState title="No unread notifications." /> : <EmptyState title="No notifications yet." />)}
         {items !== null && items.length > 0 && shown.length === 0 && <EmptyState title={emptyTitle(category, filter)} />}
         {items !== null && groups.map(([group, list]) => <section key={group} className="feedGroup" aria-labelledby={`feed-${group.toLowerCase()}`}>
             <h2 id={`feed-${group.toLowerCase()}`} className="feedGroupTitle">{group}</h2>

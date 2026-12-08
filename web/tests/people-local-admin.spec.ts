@@ -50,7 +50,7 @@ async function changeRoleTo(page: Page, name: string, role: string) {
     await page.getByRole('button', { name: `Change role for ${name}` }).click()
     const dialog = page.getByRole('dialog', { name: 'Change User Role' })
     await dialog.getByLabel('New Role').selectOption(role)
-    await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Change Role', exact: true }).click()
 }
 
 test('the Users list marks the local administrator and locks its role', async ({ page }) => {
