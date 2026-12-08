@@ -31,11 +31,20 @@ type LibraryDetails struct {
 	ContentRating  string   `json:"contentRating,omitempty"`
 	Genres         []string `json:"genres,omitempty"`
 	RuntimeMinutes int      `json:"runtimeMinutes,omitempty"`
+	// Narrators, Language, Abridged, ReleaseYear and Chapters describe an audiobook. Abridged is a
+	// pointer so an unknown format is not shown as unabridged.
+	Authors     []string `json:"authors,omitempty"`
+	Narrators   []string `json:"narrators,omitempty"`
+	Language    string   `json:"language,omitempty"`
+	Abridged    *bool    `json:"abridged,omitempty"`
+	ReleaseYear int      `json:"releaseYear,omitempty"`
+	Chapters    int      `json:"chapters,omitempty"`
 }
 
 const (
 	maxSynopsisRunes = 4000
 	maxGenres        = 8
+	maxNarrators     = 8
 	maxDetailRunes   = 64
 )
 
@@ -66,12 +75,40 @@ func (d LibraryDetails) Clean() LibraryDetails {
 			out.Genres = append(out.Genres, g)
 		}
 	}
+	for _, a := range d.Authors {
+		if a = short(a, maxDetailRunes); a != "" && len(out.Authors) < maxNarrators {
+			out.Authors = append(out.Authors, a)
+		}
+	}
+	for _, n := range d.Narrators {
+		if n = short(n, maxDetailRunes); n != "" && len(out.Narrators) < maxNarrators {
+			out.Narrators = append(out.Narrators, n)
+		}
+	}
+	out.Language = short(d.Language, maxDetailRunes)
+	out.Abridged = d.Abridged
+	if d.ReleaseYear > 1800 && d.ReleaseYear < 3000 {
+		out.ReleaseYear = d.ReleaseYear
+	}
+	if d.Chapters > 0 && d.Chapters <= 10000 {
+		out.Chapters = d.Chapters
+	}
 	return out
 }
 
 // Empty reports whether the library said nothing worth showing.
 func (d LibraryDetails) Empty() bool {
-	return d.Synopsis == "" && d.Rating == 0 && d.ContentRating == "" && len(d.Genres) == 0 && d.RuntimeMinutes == 0
+	return d.Synopsis == "" && d.Rating == 0 && d.ContentRating == "" && len(d.Genres) == 0 && d.RuntimeMinutes == 0 &&
+		len(d.Authors) == 0 && len(d.Narrators) == 0 && d.Language == "" && d.Abridged == nil && d.ReleaseYear == 0 && d.Chapters == 0
+}
+
+// LibraryAudiobook is what the library holds for one audiobook, found by its ASIN. The
+// catalog preview is built from it, so it needs no outside lookup for an audiobook already held.
+type LibraryAudiobook struct {
+	ItemID     string
+	Title      string
+	Details    LibraryDetails
+	HasArtwork bool
 }
 
 // LibraryCopy is one Source's copy of a canonical Library item.

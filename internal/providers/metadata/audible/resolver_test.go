@@ -199,3 +199,53 @@ func TestServiceResolvesABareASINAndDoesNotCachePlaceholders(t *testing.T) {
 		t.Fatalf("placeholder was cached: %d upstream calls for two resolves", first)
 	}
 }
+
+// fakeLibrary answers the library lookup with one held audiobook, or an error.
+type fakeLibrary struct {
+	held domain.LibraryAudiobook
+	ok   bool
+	err  error
+}
+
+func (f fakeLibrary) AudiobookByASIN(context.Context, string) (domain.LibraryAudiobook, bool, error) {
+	return f.held, f.ok, f.err
+}
+
+// A held audiobook is previewed from the library: no outside lookup runs, and the cover is the
+// library's own artwork route.
+func TestResolvesHeldAudiobookFromLibraryWithoutOutsideCalls(t *testing.T) {
+	r, calls := fakeUpstreams(t, status(500), status(500))
+	abridged := false
+	r.SetLibrary(fakeLibrary{ok: true, held: domain.LibraryAudiobook{ItemID: "9b1f0c2e-1111-4222-8333-444455556666", Title: "Project Hail Mary", HasArtwork: true,
+		Details: domain.LibraryDetails{Synopsis: "A lone astronaut.", Genres: []string{"Sci-Fi"}, Authors: []string{"Andy Weir"}, Narrators: []string{"Ray Porter"},
+			Language: "english", Abridged: &abridged, RuntimeMinutes: 970, Chapters: 12}}})
+	got, err := resolve(t, r, asin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := got.Item
+	if calls.Load() != 0 {
+		t.Fatalf("a held audiobook must not call an outside service; calls = %d", calls.Load())
+	}
+	if item.Title != "Project Hail Mary" || item.ProviderID != asin || item.ExternalURL != "https://www.audible.com/pd/"+asin ||
+		item.ArtworkURL != "/api/v1/library/items/9b1f0c2e-1111-4222-8333-444455556666/artwork" || item.ArtworkKind != domain.ArtworkSquare {
+		t.Fatalf("unexpected library item %+v", item)
+	}
+	if item.Metadata["abridged"] != false || item.Metadata["chapters"] != 12 || item.Metadata["runtimeMinutes"] != 970 || item.Metadata["synopsis"] != "A lone astronaut." {
+		t.Fatalf("library facts missing from metadata: %+v", item.Metadata)
+	}
+}
+
+// A library that does not hold the ASIN, or cannot be asked, leaves the outside lookup in charge.
+func TestLibraryMissOrFailureFallsBackToOutsideLookup(t *testing.T) {
+	for name, lib := range map[string]fakeLibrary{"miss": {}, "failure": {err: errors.New("database down")}} {
+		t.Run(name, func(t *testing.T) {
+			r, calls := fakeUpstreams(t, body(nexusBody), status(500))
+			r.SetLibrary(lib)
+			got, err := resolve(t, r, asin)
+			if err != nil || got.Item.Title != "Project Hail Mary" || calls.Load() == 0 {
+				t.Fatalf("expected the outside lookup to answer: err=%v calls=%d item=%+v", err, calls.Load(), got.Item)
+			}
+		})
+	}
+}

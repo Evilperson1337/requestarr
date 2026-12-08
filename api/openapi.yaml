@@ -1638,6 +1638,7 @@ paths:
                       properties:
                         key: { type: string, enum: [libraries, metadata, notifications, oidc, people] }
                         title: { type: string }
+                        pending: { type: boolean, description: "A connected library has not finished its first sync yet" }
                         required: { type: boolean }
                         done: { type: boolean }
                         detail: { type: string, description: "What is missing or what to do next; absent when done" }
@@ -2220,6 +2221,12 @@ components:
             contentRating: { type: string, description: A certification such as PG-13 }
             genres: { type: array, items: { type: string } }
             runtimeMinutes: { type: integer, minimum: 1 }
+            authors: { type: array, items: { type: string } }
+            narrators: { type: array, items: { type: string } }
+            language: { type: string }
+            abridged: { type: boolean, description: True for an abridged recording; absent when the library does not say }
+            releaseYear: { type: integer, minimum: 1801, maximum: 2999 }
+            chapters: { type: integer, minimum: 1, maximum: 10000 }
         tracks: { type: array, description: An album's tracks when its library reports them (single-item reads only), items: { type: object, required: [id, title], properties: { id: { type: string, format: uuid, description: The track's Library item id; a report's part names it }, title: { type: string }, disc: { type: integer }, position: { type: integer } } } }
         issueKinds: { type: array, description: The kinds of Issue that can be reported about this item, items: { type: object, required: [kind, label], properties: { kind: { $ref: '#/components/schemas/IssueKind' }, label: { type: string } } } }
     LibraryCopy:

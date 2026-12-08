@@ -167,7 +167,9 @@ func jsonKeys(t *testing.T, v any) []string {
 // A schema that lists a field the server never sends, or omits one it does send, is a lie.
 // Fill every field of the Go value so omitempty cannot hide one.
 func TestOpenAPILibrarySchemasMatchTheGoTypes(t *testing.T) {
-	details := domain.LibraryDetails{Synopsis: "s", Rating: 1, ContentRating: "R", Genres: []string{"g"}, RuntimeMinutes: 1}
+	abridged := true
+	details := domain.LibraryDetails{Synopsis: "s", Rating: 1, ContentRating: "R", Genres: []string{"g"}, RuntimeMinutes: 1,
+		Authors: []string{"a"}, Narrators: []string{"n"}, Language: "english", Abridged: &abridged, ReleaseYear: 2000, Chapters: 1}
 	item := domain.LibraryItem{ID: "i", Title: "t", Year: 1, MediaType: domain.MediaMovie, Source: "s", SourceKind: "plex", AddedAt: time.Now(), Detail: "d", ArtworkURL: "a", Link: "l",
 		OpenIssues: 1, IssueKinds: []domain.IssueKindOption{{}}, Details: &details, Tracks: []domain.LibraryTrack{{}}, Copies: []domain.LibraryCopy{{ID: "copy", Source: "s", SourceKind: "plex", AddedAt: time.Now(), OpenIssues: 1}}}
 	for name, c := range map[string]struct {
