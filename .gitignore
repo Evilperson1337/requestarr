@@ -56,8 +56,8 @@ web/src/generated/
 # External source references are fetched on demand
 references/source/checkouts/
 
-# Superseded exploratory mockups; authoritative mockups live under final/
-references/mockups/archive/
+# The Obsidian design handoff (D045): the approved screens, kept locally and out of git (58 MB)
+references/Requestarr-Obsidian/
 
 # Tool caches
 .claude/worktrees/

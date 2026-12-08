@@ -57,7 +57,7 @@ config/                     example configuration
 db/migrations/              PostgreSQL schema
 prompts/                    phased AI implementation prompts
 docs/                       product/architecture/security/UX documentation
-references/mockups/final/    authoritative UI decision mockups
+references/Requestarr-Obsidian/  approved screens, local and not in git (D045)
 references/source/           reference manifests/fetch instructions
 scripts/                    development/reference helper scripts
 .devcontainer/              VS Code Dev Container
@@ -132,7 +132,7 @@ External source trees are deliberately excluded from this repository. The fetch 
 2. Read `AGENTS.md` before using an AI coding agent.
 3. Review `docs/DECISIONS.md`; do not silently reverse accepted decisions.
 4. Use the prompts in `prompts/` in numeric order.
-5. Treat the images in `references/mockups/final/` as UX decision references, not pixel-perfect specifications.
+5. Treat the screens in `references/Requestarr-Obsidian/reference/` (local, not in git) as UX decision references, not pixel-perfect specifications.
 
 ## License
 

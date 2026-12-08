@@ -40,6 +40,8 @@ Remaining gaps (why ticket 26 is not fully closed):
 
 ## Differences from `references/mockups/final/`
 
+This section is historical. The mockups were removed on 2026-12-08 and are in git history; the current screens are the Obsidian reference (D045).
+
 Intentional:
 
 - **Top navigation bar instead of a left sidebar.** It keeps content full width on
