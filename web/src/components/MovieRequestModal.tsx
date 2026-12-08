@@ -102,10 +102,10 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
                 </header>
                 <div className="movieContent">
                     {!authLost && <RequestState preview={preview} success={success} successRef={successMessage} viewer={!session.capabilities.request} />}
+                    {canSubmit && seasonList.length > 0 && <SeasonPicker items={seasonList} existing={preview.request?.selection} noun="series" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
                     {overview && <Synopsis text={overview} />}
                     {!!movie?.cast?.length && <section aria-label="Lead Cast"><h3>Lead Cast</h3><ul className="movieCast">{movie.cast.slice(0, 5).map((person, index) => <li key={`${person.name}-${index}`}><CastPhoto name={person.name} url={person.profileUrl} /><div><strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div></li>)}</ul></section>}
                     {movie?.detailsUnavailable && <p role="status">Some details unavailable.</p>}
-                    {canSubmit && seasonList.length > 0 && <SeasonPicker items={seasonList} existing={preview.request?.selection} noun="series" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
                     {error && <p role="alert" className="error">{error}</p>}
                 </div>
             </div>

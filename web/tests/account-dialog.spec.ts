@@ -12,7 +12,7 @@ async function open(page: Page, role: 'requester' | 'superuser', localAdministra
         return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
     })
     await page.goto('/')
-    await page.getByRole('heading', { name: 'Search Media' }).waitFor()
+    await page.getByRole('heading', { name: 'Find Something to Request' }).waitFor()
 }
 
 async function openDialog(page: Page) {

@@ -30,6 +30,9 @@ export function TrackPicker({ items, existing, noun, onChange }: Props<Track>) {
     return <fieldset className="picker">
         <legend>What to Request</legend>
         <Mode id="track-mode" whole={whole} setWhole={setWhole} wholeLabel={`Whole ${noun}`} partLabel="Choose tracks" />
+        {whole && <ol className="pickList trackList" aria-label="Track Listing">{items.map(t => <li key={t.id}>
+            <span className="pickIndex">{t.position}</span><span className="pickName">{t.title}</span><span className="pickMeta">{length(t.lengthSeconds)}</span>
+        </li>)}</ol>}
         {!whole && <>
             <div className="pickActions">
                 <span role="status">{picked.size} of {open.length} selected</span>

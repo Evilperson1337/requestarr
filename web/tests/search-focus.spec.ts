@@ -55,7 +55,7 @@ for (const c of cases) {
 
 test('the search panel stays focused on search and provides a labeled paste path', async ({ page }) => {
     await open(page, cases[0])
-    await expect(page.getByRole('heading', { name: 'Search Media' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Find Something to Request' })).toBeVisible()
     await expect(page.getByLabel('Search by name, or paste a supported link or audiobook ASIN')).toBeVisible()
     await expect(page.locator('.providers')).toHaveCount(0)
 })

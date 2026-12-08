@@ -160,7 +160,7 @@ test('search categories follow the prototype order regardless of provider respon
     expect(labels.map(label => label.trim())).toEqual(['Movies & TV', 'Albums', 'Songs', 'Games', 'Audiobooks'])
 })
 
-test('the Search Media panel retains the bordered surface shown in the prototype', async ({ page }) => {
+test('the search panel retains the bordered surface shown in the prototype', async ({ page }) => {
     await openHome(page)
     const panel = page.locator('.appMain.page-home .card.hero')
     await expect(panel).toHaveCSS('border-top-style', 'solid')

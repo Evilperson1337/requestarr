@@ -3464,7 +3464,7 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .matchQueueItem[aria-pressed="true"] { border-color: var(--accent); background: rgb(213 180 131 / .12); }
 .matchFlag { color: var(--accent); font-weight: 600; }
 .matchDetail { min-width: 0; }
-.matchPane { display: grid; gap: 16px; min-width: 0; }
+.matchPane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .matchPane h2 { margin: 0; }
 .matchFooter { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .matchFooter .button { min-height: 44px; }
@@ -3584,7 +3584,25 @@ label > select, label > input { max-width: 100%; min-width: 0; }
 .matchStatusConflict { color: var(--negative); }
 .matchStatusMissing { color: var(--warning); }
 .matchRequests { margin: 0; padding-left: 18px; }
+/* The review as separate cards (matches-v4), so the queue and the evidence read apart. */
+.settingWide > .settingPanel:has(.matchSplit) { padding: 0; border: 0; background: none; box-shadow: none; }
+.matchCard { min-width: 0; padding: 16px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.matchCard > h3, .matchCardHead h3 { margin: 0 0 8px; font-size: 1.0625rem; }
+.matchCard > .matchEyebrow { color: var(--muted); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+.matchCardHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.matchCardHead .check { margin: 0; }
+.matchRecord > p { margin: 6px 0; }
+.matchRecord .matchTitle { font-size: 1.375rem; font-weight: 700; }
+.matchRecord > .matchStatusMissing { color: var(--warning); }
+.recordActions .button { gap: 6px; }
+.matchFooter .button.quiet { margin-right: auto; }
+.matchFooter .button.matchReject { color: var(--negative); }
 .matchFooter { position: sticky; bottom: 0; z-index: 2; background: var(--surface); padding: 12px 0 4px; }
+@media (max-width: 600px) {
+    /* Sit above the fixed tab bar, not under it. */
+    .matchFooter { bottom: calc(57px + env(safe-area-inset-bottom)); }
+    .matchFooter .button { flex: 1; margin: 0; }
+}
 
 /* Matches review records (matches-v4): the open link, the disclosures and the item ID. */
 .recordActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -4084,3 +4102,22 @@ main:focus { outline: none; }
     .railWrap .coverRail::-webkit-scrollbar { display: none; }
     .railWrap .coverRail > li { flex: 0 0 clamp(112px, 34vw, 140px); scroll-snap-align: start; }
 }
+
+/* Home, your latest requests (reference v5). */
+.recentCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.recentCards a { display: flex; gap: 16px; align-items: center; height: 100%; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: inherit; text-decoration: none; }
+.recentCards a:hover { border-color: var(--accent); }
+.recentCards img, .recentBlank { flex: 0 0 44px; width: 44px; height: 64px; border-radius: 4px; object-fit: contain; background: var(--ground); }
+.recentCards a > span:last-child { display: grid; gap: 2px; min-width: 0; font-size: .8125rem; color: var(--muted); }
+.recentCards strong { color: var(--text); font-size: .9rem; overflow-wrap: anywhere; }
+.recentStatus::before { content: '● '; }
+.recentStatus.requested { color: var(--warning); }
+.recentStatus.approved { color: var(--accent); }
+.recentStatus.available { color: var(--positive); }
+.recentStatus.denied { color: var(--negative); }
+
+/* Track listing when the whole album is requested, and the releases a song appears on. */
+.trackList li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; gap: 12px; padding: 6px 4px; }
+.appearsOn { margin: 0; padding: 0; list-style: none; }
+.appearsOn li { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; }
+.appearsOn li + li { margin-top: 8px; }

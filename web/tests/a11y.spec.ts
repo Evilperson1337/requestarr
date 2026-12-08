@@ -44,7 +44,7 @@ async function audit(page: Page) {
 }
 
 const pages: { name: string; open: (page: Page) => Promise<void> }[] = [
-    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Search Media' })).toBeVisible() } },
+    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Find Something to Request' })).toBeVisible() } },
     { name: 'Request preview dialog', open: async page => {
         await page.goto('/'); await page.getByPlaceholder('Search or paste a link…').fill('https://www.igdb.com/games/outer-wilds')
         await page.getByRole('button', { name: 'Preview' }).click(); await expect(page.getByRole('dialog')).toBeVisible() } },

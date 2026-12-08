@@ -2,10 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api, ApiError, type MatchSuggestion } from '../api'
 import { EmptyState } from './states/StateViews'
 import { MatchInvestigation } from './MatchInvestigation'
+import { mediaName } from './mediaName'
 import { SettingsSection } from './SettingsSection'
 
-const mediaLabels: Record<string, string> = { movie: 'Movie', tv: 'TV show', album: 'Album', song: 'Song', game: 'Game', audiobook: 'Audiobook' }
-const mediaName = (type: string) => mediaLabels[type] ?? type
 // Codes that mean the list on screen is out of date: a suggestion was reviewed elsewhere, went stale, or is gone.
 const staleCodes = new Set(['suggestion_stale', 'suggestion_already_reviewed', 'suggestion_not_found', 'match_not_found'])
 
@@ -87,7 +86,7 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => { setSelectedId(item.id); setReviewing(true) }}>
                         <strong>{item.catalogTitle}</strong>
                         <span>{mediaName(item.mediaType)} · {item.sourceName}</span>
-                        {item.confidence === 'title_only' && <span className="matchFlag">Title Only</span>}
+                        {item.confidence === 'title_only' ? <span className="matchFlag">Title Only</span> : <span>Title and Year</span>}
                     </button>
                 </li>)}</ul>
             </div>

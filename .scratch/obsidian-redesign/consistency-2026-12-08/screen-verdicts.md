@@ -3,7 +3,7 @@
 Compared from desktop captures with fixture data and blank covers. Phone layouts were not compared screen by screen.
 Pair sheets are in `pairs/`. Pass means the same structure and controls, with small differences noted.
 
-## Pass (14, plus 1 replaced)
+## Pass (15, plus 1 replaced; matches-v4 is described below)
 
 | Screen | Remaining difference |
 |---|---|
@@ -27,11 +27,11 @@ Pair sheets are in `pairs/`. Pass means the same structure and controls, with sm
 
 | Screen | What differs | Kind |
 |---|---|---|
-| v5 Home | Recent requests are cover rails, not compact cards; heading "Search Media" vs "Find something to request" | Layout |
-| tv-v2 | Season picker is below synopsis and cast, not above | Layout |
-| game-v5 | No platform icons or per-platform library status; no publisher or extra links | Layout and data |
-| album-v6 | No track list when requesting the whole album; no external link buttons; no footer summary | Layout |
-| song-v4 | "Appears On" is plain text, not rows with covers | Layout |
+| v5 Home | Heading and recent-request cards now match. "Recently Available" is an extra shelf; shelf titles say "New ... in Your Libraries" | Layout |
+| tv-v2 | Picker now above the synopsis. No per-season library status; no trailer or IMDb links | Data |
+| game-v5 | Platform heading and help now match. No platform icons, per-platform library status, publisher or extra links | Data and icons |
+| album-v6 | Track list now shows for the whole album. One source link, not four; no footer selection summary | Layout |
+| song-v4 | "Appears On" is now rows, without covers or years | Data |
 | audiobook-v3 | No publisher, release date, identifiers or rating | Data not available |
 | issues-v3 | "Manage Issue" is on the left, not the right | Layout |
 | get-started-v3 | No status circles or check icons; different description layout | Layout |
@@ -44,8 +44,7 @@ Pair sheets are in `pairs/`. Pass means the same structure and controls, with sm
 | password-v1 | Centred; no eyebrow; no Show toggles | Layout |
 | states-v3 | Card inside a card; no icon | Layout |
 
-## Fail (1)
+## Fail (0)
 
-| Screen | What differs |
-|---|---|
-| matches-v4 | No side-by-side record cards, no visible identity comparison table, cramped nested layout |
+matches-v4 failed in the first pass and was rebuilt the same day: record cards, identity comparison above the synopsis, action bar clear of the phone tab bar.
+It now passes with these differences: the queue sits inside Settings rather than its own sidebar; only stored fields are compared (no runtime or director).

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError, type LibraryItem, type MoviePreviewState, type SearchPage, type SearchResult, type RecentLibraryItem, type RequestItem, type RequestPage, type ResolvedItem, type Session } from '../api'
 import { EmptyState, PartialNotice, Skeleton } from '../components/states/StateViews'
-import { LibraryRail, RequestRail } from '../components/RequestRail'
+import { LibraryRail, RecentRequests, RequestRail } from '../components/RequestRail'
 import { RequestModal } from '../components/RequestModal'
 import { LibraryItemDialog } from '../components/LibraryItemDialog'
 import { followLink, navigate, useLocation } from '../navigation'
@@ -190,7 +190,7 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
         : search.status === 'error' ? 'Search unavailable'
         : ''
     return <main className="shell">
-        <section className="card hero"><h1>Search Media</h1>
+        <section className="card hero"><h1>Find Something to Request</h1>
             {types.length > 0 && <fieldset className="searchTypes" role="radiogroup"><legend>Search For</legend>{types.map(type => <label key={type}><input type="radio" name="searchType" value={type} checked={searchType === type} onChange={() => chooseType(type)} />{searchTypeLabels[type] ?? type}</label>)}</fieldset>}
             <form onSubmit={submit}><div className="urlBox"><label className="sr-only" htmlFor="search-query">Search by Name, or Paste a Supported Link or Audiobook ASIN</label><input id="search-query" type="text" inputMode="search" autoComplete="off" spellCheck={false} maxLength={2048} required aria-describedby={searchType && !typeaheadTypes.has(searchType) ? 'searchHint' : undefined} value={text} onChange={e => edit(e.target.value)} placeholder="Search or paste a link…" />{text && <button type="button" className="searchClear" aria-label="Clear Search" onClick={() => { edit(''); document.getElementById('search-query')?.focus() }}>×</button>}</div><button ref={previewButton} className="button" disabled={busy} onClick={event => { if (event.detail > 0) event.currentTarget.focus() }}>{busy ? 'Resolving…' : link || !text.trim() ? 'Preview' : 'Search'}</button></form>
             {singlesTypes.has(searchType) && <label className="searchOption"><input type="checkbox" checked={includeSingles} onChange={e => chooseSingles(e.target.checked)} />Include singles &amp; EPs</label>}
@@ -204,7 +204,7 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
         {!text.trim() && !search.query && <>
         <section className="recent" aria-labelledby="recent-heading">
             <div className="recentHeader"><h2 id="recent-heading">Your Recent Requests</h2><a href="/requests?mine=true" onClick={followLink}>Open the Full Queue</a></div>
-            {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RequestRail items={recent} />}
+            {recent === null ? (recentFailed ? <p className="error">Your recent requests could not be loaded.</p> : <Skeleton label="Loading your recent requests" />) : recent.length === 0 ? <EmptyState title="Nothing yet." compact><p>Paste a link above to make your first request.</p></EmptyState> : <RecentRequests items={recent} />}
         </section>
         {available.length > 0 && <section className="recent" aria-labelledby="available-heading">
             <div className="recentHeader"><h2 id="available-heading">Recently Available</h2><a href="/requests?status=available" onClick={followLink}>All Available</a></div>

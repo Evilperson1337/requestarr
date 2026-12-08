@@ -36,6 +36,7 @@ test('an album can be requested whole or by chosen tracks', async ({ page }) => 
     const dialog = await open(page, album, 'https://musicbrainz.org/release-group/x', posts)
     await expect(dialog.getByRole('radio', { name: 'Whole album' })).toBeChecked()
     await expect(dialog.getByRole('list', { name: 'Tracks' })).toHaveCount(0)
+    await expect(dialog.getByRole('list', { name: 'Track Listing' }).getByRole('listitem')).toHaveCount(3)
     await dialog.getByRole('radio', { name: 'Choose tracks' }).check()
     await expect(dialog.getByRole('button', { name: /^Request (Album|Song|Audiobook|Game)$/ })).toBeDisabled()
     await expect(dialog.getByRole('status').filter({ hasText: 'of 3 selected' })).toHaveText('0 of 3 selected')
@@ -134,4 +135,11 @@ test('the pickers have no serious accessibility violations', async ({ page }) =>
     await dialog.locator('details').first().locator('summary').click()
     const results = await new AxeBuilder({ page }).include('[role="dialog"]').analyze()
     expect(results.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
+})
+
+test('the season picker sits above the synopsis', async ({ page }) => {
+    const dialog = await open(page, series, 'https://www.themoviedb.org/tv/1', {})
+    const picker = (await dialog.getByRole('group', { name: 'What to Request' }).boundingBox())!
+    const synopsis = (await dialog.getByRole('region', { name: 'Synopsis' }).boundingBox())!
+    expect(picker.y).toBeLessThan(synopsis.y)
 })

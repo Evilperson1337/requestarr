@@ -22,6 +22,16 @@ export function RequestRail({ items }: { items: RequestItem[] }) {
     </li>)}</ul>
 }
 
+// Your latest requests as compact cards (reference v5): small cover, title, type and status.
+export function RecentRequests({ items }: { items: RequestItem[] }) {
+    return <ul className="recentCards">{items.slice(0, 3).map(req => <li key={req.ID}>
+        <a href={`/requests?requestId=${encodeURIComponent(req.ID)}`} onClick={followLink}>
+            {req.ArtworkURL ? <img src={req.ArtworkURL} alt={`Artwork for ${req.Title}`} loading="lazy" /> : <span className="recentBlank" aria-hidden="true" />}
+            <span><strong>{req.Title}</strong><span>{kinds[req.MediaType] ?? req.MediaType}</span><span className={`recentStatus ${req.Status}`}>{statusLabels[req.Status]}</span></span>
+        </a>
+    </li>)}</ul>
+}
+
 // What the libraries recently gained: covers from the library itself, each opening that item as in the Library.
 export function LibraryRail({ items, label, onOpen }: { items: RecentLibraryItem[]; label: string; onOpen: (item: RecentLibraryItem) => void }) {
     const { ref, columns } = useRailColumns<HTMLUListElement>()

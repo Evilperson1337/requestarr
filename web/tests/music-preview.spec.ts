@@ -48,7 +48,7 @@ test('song preview shows its length and the releases it appears on', async ({ pa
     const dialog = await open(page, song)
     await expect(dialog).toContainText('Song preview')
     await expect(dialog).toContainText('4:11')
-    await expect(dialog).toContainText('Kid A, Amnesiac')
+    await expect(dialog.getByRole('region', { name: 'Appears On' }).getByRole('listitem')).toHaveText(['Kid A', 'Amnesiac'])
     await expect(dialog).toContainText('MusicBrainz · Not yet rated')
 })
 

@@ -137,7 +137,7 @@ test('the records have open, details and copy controls that match what is stored
     const review = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(review.getByRole('button', { name: 'Open on TMDB' })).toBeDisabled()
     await expect(review.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toBeVisible()
-    const details = review.getByRole('button', { name: 'Full details' })
+    const details = review.getByRole('button', { name: 'Full Details' })
     await expect(details).toHaveAttribute('aria-expanded', 'false')
     await details.click()
     await expect(details).toHaveAttribute('aria-expanded', 'true')
@@ -186,6 +186,12 @@ test.describe('at phone width', () => {
         await open(page, { tmdbLibrary: '329865', conflict: false })
         await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
         expect(await statusesInFull(page)).toEqual([])
+        // Nothing in the review, cards and action bar included, reaches past the screen.
+        const right = await page.locator('.matchPane').evaluate(pane => Math.max(...[...pane.children].map(child => child.getBoundingClientRect().right)))
+        expect(right).toBeLessThanOrEqual(390)
+        const confirm = (await page.getByRole('button', { name: 'Confirm Match' }).boundingBox())!
+        const tabs = (await page.locator('.tabBar').boundingBox())!
+        expect(confirm.y + confirm.height).toBeLessThanOrEqual(tabs.y)
     })
     // The check above has to be able to fail: each injected defect is one the review could have meant.
     for (const [name, css] of [
@@ -210,4 +216,14 @@ test('on a phone the match under review replaces the queue, and Queue brings it 
     await expect(page.locator('.matchDetailBar')).toContainText('1 of 1')
     await page.locator('.matchDetailBar').getByRole('button', { name: '← Queue' }).click()
     await expect(page.locator('.matchQueue')).toBeVisible()
+})
+
+test('the records sit side by side and the identity comparison comes before the synopsis', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!
+    const catalog = await box('Catalog Record'), library = await box('Library Record')
+    expect(library.x).toBeGreaterThan(catalog.x + catalog.width)
+    expect(library.y).toBe(catalog.y)
+    expect((await box('Identity Comparison')).y).toBeLessThan((await box('Synopsis Comparison')).y)
 })

@@ -182,9 +182,10 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
                 <div className="movieContent">
                 {!authLost && <RequestState preview={preview} success={success} successRef={successMessage} viewer={!session.capabilities.request} />}
                 {overview && <Synopsis text={overview} />}
-                {facts.alsoOn && <section aria-label={facts.alsoOn.label}><h3>{facts.alsoOn.label}</h3><p>{facts.alsoOn.names.join(', ')}</p></section>}
+                {facts.alsoOn && <section aria-label={facts.alsoOn.label}><h3>{facts.alsoOn.label}</h3><ul className="appearsOn">{facts.alsoOn.names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul></section>}
                 {canSubmit && tracks.length > 0 && <TrackPicker items={tracks} existing={preview.request?.selection} noun="album" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
-                {canCreate && facts.needsPlatforms && <fieldset className="platformPicker"><legend>Platforms</legend>
+                {canCreate && facts.needsPlatforms && <fieldset className="platformPicker"><legend>Preferred Platforms</legend>
+                    <p className="fieldHelp">Choose which versions would satisfy your request.</p>
                     <label className="check"><input type="radio" checked={any} onChange={() => { setAny(true); setPlatforms([]) }} /> Any Platform</label>
                     {resolved.Platforms?.map(p => <label className="check" key={p.key}><input type="checkbox" checked={!any && platforms.includes(p.key)} onChange={() => toggle(p.key)} /> {p.name}</label>)}
                     {!platformsValid && <p role="status">Choose at least one platform, or select Any Platform.</p>}
