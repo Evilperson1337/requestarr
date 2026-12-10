@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { api, ApiError, type Session } from '../api'
 import { PASSWORD_MAX, PASSWORD_MIN, tooManyAttemptsMessage, validateNewPassword } from '../passwordRules'
 import { AuthScreen } from '../components/AuthScreen'
@@ -29,22 +29,34 @@ export function ChangePasswordPage({ session, onChanged, onSignOut }: { session:
         } finally { setBusy(false) }
     }
 
-    return <AuthScreen>
-        <h1>Choose a New Password</h1>
-        <p>You signed in with a one-time password. Choose your own before continuing: {PASSWORD_MIN} to {PASSWORD_MAX} characters, no other rules. Other sessions of this account end when you change it.</p>
-        <form className="setupForm" onSubmit={submit}>
-            <label>Current Password
-                <input required type="password" maxLength={1024} autoComplete="current-password" autoFocus value={current} onChange={e => setCurrent(e.target.value)} />
-            </label>
-            <label>New Password
-                <input required type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} />
-            </label>
-            <label>Confirm New Password
-                <input required type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} />
-            </label>
-            {error && <p role="alert" className="errorBox">{error}</p>}
-            <button className="button" disabled={busy}>{busy ? 'Changing…' : 'Change Password'}</button>
-        </form>
-        <p className="setupGuide"><button type="button" className="button secondary" onClick={onSignOut}>Sign Out</button></p>
+    return <AuthScreen start>
+        <div className="passwordCard">
+            <p className="authEyebrow">Administrator Account · Required Setup</p>
+            <h1>Choose a New Password</h1>
+            <p>You signed in with a one-time password. Set your own password to continue to Requestarr.</p>
+            <form className="setupForm" onSubmit={submit}>
+                <PasswordField label="Current Password" autoComplete="current-password" autoFocus value={current} onChange={setCurrent} />
+                <PasswordField label="New Password" autoComplete="new-password" value={next} onChange={setNext} hint={`${PASSWORD_MIN} to ${PASSWORD_MAX} characters. A passphrase works well.`} />
+                <PasswordField label="Confirm New Password" autoComplete="new-password" value={confirm} onChange={setConfirm} />
+                {error && <p role="alert" className="errorBox">{error}</p>}
+                <p className="passwordNotice"><span aria-hidden="true">⛨</span>Changing your password ends other sessions of this administrator account.</p>
+                <button className="button" disabled={busy}>{busy ? 'Changing…' : 'Change Password'}</button>
+            </form>
+            <button type="button" className="linkButton" onClick={onSignOut}>Sign Out</button>
+        </div>
     </AuthScreen>
+}
+
+// A password input with a Show button that reveals what was typed.
+function PasswordField({ label, value, onChange, autoComplete, autoFocus, hint }: { label: string; value: string; onChange: (value: string) => void; autoComplete: string; autoFocus?: boolean; hint?: string }) {
+    const [shown, setShown] = useState(false)
+    const id = useId()
+    return <div className="field">
+        <label htmlFor={id}>{label}</label>
+        <span className="passwordField">
+            <input id={id} required type={shown ? 'text' : 'password'} maxLength={1024} autoComplete={autoComplete} autoFocus={autoFocus} spellCheck={false} aria-describedby={hint ? `${id}-hint` : undefined} value={value} onChange={e => onChange(e.target.value)} />
+            <button type="button" className="revealButton" aria-pressed={shown} aria-label={`${shown ? 'Hide' : 'Show'} ${label}`} onClick={() => setShown(value => !value)}>{shown ? 'Hide' : 'Show'}</button>
+        </span>
+        {hint && <p id={`${id}-hint`} className="fieldHelp">{hint}</p>}
+    </div>
 }

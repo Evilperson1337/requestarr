@@ -54,6 +54,7 @@ export function GetStartedPage({ session, onChanged }: { session: Session; onCha
         <h2 id={`checklist-${label}`}>{label}</h2>
         <p>{intro}</p>
         <ul>{group(required).map(item => <li key={item.key}>
+            <span className={`checkMark ${item.done ? 'done' : ''}`} aria-hidden="true">{item.done ? '✓' : '○'}</span>
             <span className={`checkState ${item.done ? 'done' : ''}`}>{item.done ? 'Done' : item.pending ? 'Sync Pending' : 'To Do'}</span>
             <h3 className="checkTitle">{item.title}</h3>
             <a className="button secondary" href={targets[item.key]} onClick={followLink} aria-label={`${item.done ? 'Review' : 'Open'} Settings for ${item.title}`}>{item.done ? 'Review' : 'Open Settings'}</a>

@@ -1447,7 +1447,7 @@ legend {
 /* The status sits after the title, beside the action (reference get-started-v3). */
 .checklist li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
     gap: 6px 16px;
     align-items: start;
     padding: 16px 18px;
@@ -1458,7 +1458,9 @@ legend {
 .checklist li:last-child { border-bottom: 0; }
 
 .checklist .checkState {
-    grid-column: 2;
+    grid-column: 3;
+    align-self: center;
+    color: var(--warning);
     grid-row: 1;
     font-weight: 700;
     min-width: 5.5em;
@@ -1466,18 +1468,18 @@ legend {
 }
 
 .checklist .checkState.done {
-    color: var(--text);
+    color: var(--positive);
 }
 
 .checklist .checkTitle {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 1;
     margin: 0;
     font-size: 1rem;
 }
 
 .checklist .checkDetail {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 2;
     margin: 0;
     color: var(--muted);
@@ -1495,11 +1497,13 @@ legend {
     .checkWelcome { grid-template-columns: 1fr; }
     .checkWelcome .button { width: 100%; }
     .checklist li {
-        grid-template-columns: 1fr;
+        grid-template-columns: 24px minmax(0, 1fr);
     }
 
-    .checklist .checkDetail {
-        grid-column: 1;
+    .checklist .checkState, .checklist li > .button {
+        grid-column: 2;
+        grid-row: auto;
+        text-align: left;
     }
 }
 
@@ -3882,7 +3886,7 @@ main:focus { outline: none; }
 .issueFacts div { padding: 12px; color: var(--muted); }
 .issueFacts div + div { border-left: 1px solid var(--border); }
 .issueFacts strong { display: block; color: var(--text); }
-.issueDialogColumns { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 1.7fr); gap: 24px; }
+.issueDialogColumns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 24px; align-items: start; }
 .issueDiscussion:only-child { grid-column: 1 / -1; }
 .issueManage { background: var(--raised); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
 .issueManage h3 { margin: 0 0 12px; }
@@ -4075,6 +4079,8 @@ main:focus { outline: none; }
 
 
 /* User rows (users-v3): an initial in a small circle stands in for an avatar. */
+.table-wrap td .badge { white-space: nowrap; }
+.integrationKinds { display: block; margin-top: 2px; color: var(--muted); font-size: .875rem; font-weight: 400; }
 .userAvatar { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; background: var(--raised); color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: middle; }
 
 /* Stored credentials (credentials-v3): each status word carries a dot and its colour, and a short note says what to do. */
@@ -4125,3 +4131,25 @@ main:focus { outline: none; }
 /* Search links on the album and song previews. */
 .musicSearches { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
 .musicSearches .button { gap: 6px; min-height: 44px; text-decoration: none; }
+
+/* Get Started: a mark for each step's state, beside its title (reference get-started-v3). */
+.checklist .checkMark { grid-column: 1; grid-row: 1 / span 2; align-self: center; color: var(--warning); font-size: 1.1rem; text-align: center; }
+.checklist .checkMark.done { color: var(--positive); }
+.checklist li > .button { grid-column: 4; grid-row: 1 / span 2; align-self: center; }
+
+/* Choose a new password (reference password-v1): left-aligned, with an eyebrow and Show buttons. */
+.passwordCard { text-align: left; }
+.passwordField { position: relative; display: block; }
+.passwordField input { width: 100%; padding-right: 72px; }
+.passwordField .revealButton { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--muted); font-size: .8125rem; cursor: pointer; }
+.passwordField .revealButton:hover, .passwordField .revealButton:focus-visible { color: var(--text); }
+.passwordNotice { display: flex; gap: 10px; margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; color: var(--muted); font-size: .875rem; }
+.passwordCard .linkButton { display: block; margin: 8px auto 0; }
+
+/* Shared states (reference states-v3): an icon tile above the title; flat when inside another card. */
+.stateIcon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 10px; border: 1px solid rgb(213 180 131 / .3); border-radius: 12px; background: rgb(213 180 131 / .1); color: var(--accent); font-size: 1.5rem; }
+.stateView[role="alert"] .stateIcon { border-color: rgb(239 165 163 / .3); background: rgb(239 165 163 / .1); color: var(--negative); }
+.stateView.compact .stateIcon { display: none; }
+:is(.card, .settingPanel, .matchCard, .dialog) .stateView:not(.compact) { margin: 0; padding: 8px 0; border: 0; background: none; }
+.stateView .stateTitle { font-size: 1.5rem; }
+.stateView.compact .stateTitle { font-size: 1rem; }

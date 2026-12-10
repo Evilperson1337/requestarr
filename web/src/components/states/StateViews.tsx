@@ -12,6 +12,7 @@ type Props = { title: string; children?: ReactNode; actions?: ReactNode; role?: 
 export function StateView({ title, children, actions, role = 'status', level = 2 }: Props) {
     const Heading = level === 1 ? 'h1' : 'h2'
     return <section className="stateView" role={role} aria-live={role === 'alert' ? 'assertive' : 'polite'}>
+        <span className="stateIcon" aria-hidden="true">{role === 'alert' ? '!' : 'i'}</span>
         <Heading className="stateTitle">{title}</Heading>
         {children && <div className="stateBody">{children}</div>}
         {actions && <div className="stateActions">{actions}</div>}
@@ -73,7 +74,7 @@ export function Skeleton({ label }: { label: string }) {
 // screen's own status message (search results, counts) keeps that job.
 // compact is for an empty list inside a page section: no card, no outer margin.
 export function EmptyState({ title, children, compact = false }: { title: string; children?: ReactNode; compact?: boolean }) {
-    return <section className={compact ? 'stateView compact' : 'stateView'}><h2 className="stateTitle">{title}</h2>{children && <div className="stateBody">{children}</div>}</section>
+    return <section className={compact ? 'stateView compact' : 'stateView'}>{!compact && <span className="stateIcon" aria-hidden="true">○</span>}<h2 className="stateTitle">{title}</h2>{children && <div className="stateBody">{children}</div>}</section>
 }
 
 // Shown above data the server authorised earlier but cannot confirm now.

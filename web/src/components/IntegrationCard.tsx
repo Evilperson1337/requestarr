@@ -7,8 +7,8 @@ export type Tone = 'on' | 'off' | 'warn'
 
 // One service Requestarr talks to: its mark and name, whether it is working, what
 // it last did, and (folded away until wanted) how it is configured.
-export function IntegrationCard({ slug, name, status, tone, meta, actions, defaultOpen = false, configurable = true, setUp = false, hidden = false, panelId, modalEditor = false, isDirty = false, onEditorClose, children }: {
-    slug: string; name: string; status: string; tone: Tone; meta?: ReactNode; actions?: ReactNode; defaultOpen?: boolean; configurable?: boolean; setUp?: boolean; hidden?: boolean; panelId?: string; modalEditor?: boolean; isDirty?: boolean; onEditorClose?: () => void; children?: ReactNode
+export function IntegrationCard({ slug, name, status, tone, meta, actions, defaultOpen = false, configurable = true, setUp = false, hidden = false, panelId, modalEditor = false, isDirty = false, onEditorClose, kinds, children }: {
+    slug: string; name: string; kinds?: string; status: string; tone: Tone; meta?: ReactNode; actions?: ReactNode; defaultOpen?: boolean; configurable?: boolean; setUp?: boolean; hidden?: boolean; panelId?: string; modalEditor?: boolean; isDirty?: boolean; onEditorClose?: () => void; children?: ReactNode
 }) {
     const id = useId()
     const [open, setOpen] = useState(defaultOpen)
@@ -40,7 +40,7 @@ export function IntegrationCard({ slug, name, status, tone, meta, actions, defau
         <div className="integrationHead">
             <ProviderLogo slug={slug} />
             <div className="integrationTitle">
-                <h3 id={`${id}-name`}>{name}</h3>
+                <h3 id={`${id}-name`}>{name}</h3>{kinds && <span className="integrationKinds">{kinds}</span>}
                 <span className={`integrationState ${tone}`}>{status}</span>
             </div>
             <div className="integrationActions">

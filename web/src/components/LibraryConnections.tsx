@@ -17,6 +17,9 @@ function summary(c: LibraryConnection, source: Source | undefined, test: Connect
 
 const when = (value: string | null | undefined) => (value ? new Date(value).toLocaleString() : 'Never')
 
+// What each library holds, under its name (reference settings-v4).
+const libraryKinds: Record<string, string> = { plex: 'Movies, TV and music', jellyfin: 'Movies, TV and music', romm: 'Games', navidrome: 'Music', audiobookshelf: 'Audiobooks' }
+
 function Connection({ connection, source, syncing, syncDisabled, onSync, csrfToken, reload, onRequestError }: { connection: LibraryConnection; source?: Source; syncing: boolean; syncDisabled: boolean; onSync: (slug: string) => void; csrfToken: string; reload: () => Promise<void>; onRequestError: (error: unknown) => void }) {
     const id = useId()
     const [url, setURL] = useState(connection.url)
@@ -77,7 +80,7 @@ function Connection({ connection, source, syncing, syncDisabled, onSync, csrfTok
             ? <>Last Sync {when(source.lastRun?.startedAt)} · {syncStatus}{source.lastSuccessAt ? <> · Last Success {when(source.lastSuccessAt)}</> : null}{source.lastError ? <> · <span className="error">{source.lastError}</span></> : null}</>
             : undefined
     const sync = connection.active ? <button className="button secondary" type="button" aria-label={source?.lastRun?.status === 'failed' ? `Retry sync ${connection.name}` : `Sync ${connection.name} now`} disabled={syncDisabled} onClick={() => onSync(connection.slug)}>{syncing ? 'Syncing…' : source?.lastRun?.status === 'failed' ? 'Retry Sync' : 'Sync Now'}</button> : undefined
-    return <IntegrationCard slug={connection.slug} name={connection.name} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active} modalEditor isDirty={dirty} onEditorClose={discardDraft}>
+    return <IntegrationCard slug={connection.slug} name={connection.name} kinds={libraryKinds[connection.slug]} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active} modalEditor isDirty={dirty} onEditorClose={discardDraft}>
         <form onSubmit={save}>
             <h3 className="editorHeading">Connection</h3>
             <label htmlFor={`${id}-url`}>Address</label>
