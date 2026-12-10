@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // The Users list among people: the local administrator is marked and its role is
@@ -14,13 +15,13 @@ async function openUsers(page: Page, signedInAs: 'admin' | 'superuser', byGroups
     const owner = signedInAs === 'superuser'
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u2', role: signedInAs, displayName: 'Ann' }, capabilities: capabilitiesFor(signedInAs), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u2', role: signedInAs, displayName: 'Ann' }, capabilities: capabilitiesFor(signedInAs), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/users') return route.fulfill({ json: { users: [
-            { id: 'u1', email: '', displayName: 'Administrator', role: 'superuser', builtin: true, createdAt: '2026-10-01T00:00:00Z', roleChoices: [] },
-            { id: 'u2', email: 'ann@example.test', displayName: 'Ann', role: signedInAs, builtin: false, createdAt: '2026-10-02T00:00:00Z', roleChoices: [] },
-            { id: 'u3', email: 'bob@example.test', displayName: 'Bob', role: 'viewer', builtin: false, roleFromGroups: byGroups, createdAt: '2026-10-03T00:00:00Z', roleChoices: owner ? all : lower },
-            { id: 'u4', email: 'cy@example.test', displayName: 'Cy', role: 'admin', builtin: false, createdAt: '2026-10-04T00:00:00Z', roleChoices: owner ? all : [] },
-            { id: 'u5', email: 'di@example.test', displayName: 'Di', role: 'superuser', builtin: false, createdAt: '2026-10-05T00:00:00Z', roleChoices: owner ? all : [] },
+            { id: 'u1', email: '', displayName: 'Administrator', role: 'superuser', builtin: true, canRequest: true, roleFromGroups: false, createdAt: '2026-10-01T00:00:00Z', roleChoices: [] },
+            { id: 'u2', email: 'ann@example.test', displayName: 'Ann', role: signedInAs, builtin: false, canRequest: true, roleFromGroups: false, createdAt: '2026-10-02T00:00:00Z', roleChoices: [] },
+            { id: 'u3', email: 'bob@example.test', displayName: 'Bob', role: 'viewer', builtin: false, roleFromGroups: byGroups, canRequest: false, createdAt: '2026-10-03T00:00:00Z', roleChoices: owner ? all : lower },
+            { id: 'u4', email: 'cy@example.test', displayName: 'Cy', role: 'admin', builtin: false, canRequest: true, roleFromGroups: false, createdAt: '2026-10-04T00:00:00Z', roleChoices: owner ? all : [] },
+            { id: 'u5', email: 'di@example.test', displayName: 'Di', role: 'superuser', builtin: false, canRequest: true, roleFromGroups: false, createdAt: '2026-10-05T00:00:00Z', roleChoices: owner ? all : [] },
         ], rolesFromGroups: byGroups } })
         if (path.startsWith('/admin/users/') && request.method() === 'PUT') { puts.push({ path, body: request.postDataJSON() }); return route.fulfill({ status: 204 }) }
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
@@ -30,8 +31,8 @@ async function openUsers(page: Page, signedInAs: 'admin' | 'superuser', byGroups
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=users')
     await expect(page.getByRole('region', { name: 'Users' })).toBeVisible()
@@ -50,7 +51,7 @@ async function changeRoleTo(page: Page, name: string, role: string) {
     await page.getByRole('button', { name: `Change role for ${name}` }).click()
     const dialog = page.getByRole('dialog', { name: 'Change User Role' })
     await dialog.getByLabel('New Role').selectOption(role)
-    await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Change Role', exact: true }).click()
 }
 
 test('the Users list marks the local administrator and locks its role', async ({ page }) => {

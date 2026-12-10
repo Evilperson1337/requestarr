@@ -96,11 +96,16 @@ type itemPage struct {
 				Description      string   `json:"description"`
 				DescriptionPlain string   `json:"descriptionPlain"`
 				Genres           []string `json:"genres"`
+				Language         string   `json:"language"`
+				// Abridged is a boolean; publishedYear is a string on current servers, so it is read loosely.
+				Abridged      *bool `json:"abridged"`
+				PublishedYear any   `json:"publishedYear"`
 			} `json:"metadata"`
 			// Duration is in seconds.
-			Duration  float64 `json:"duration"`
-			CoverPath string  `json:"coverPath"`
-			NumTracks *int    `json:"numTracks"`
+			Duration    float64 `json:"duration"`
+			CoverPath   string  `json:"coverPath"`
+			NumTracks   *int    `json:"numTracks"`
+			NumChapters *int    `json:"numChapters"`
 		} `json:"media"`
 	} `json:"results"`
 	Total *int `json:"total"`
@@ -193,7 +198,11 @@ func (c *Client) libraryItems(ctx context.Context, lib library, items *[]invento
 			if strings.TrimSpace(synopsis) == "" {
 				synopsis = plainText(md.Description)
 			}
-			details := domain.LibraryDetails{Synopsis: synopsis, Genres: md.Genres}
+			details := domain.LibraryDetails{Synopsis: synopsis, Genres: md.Genres, Authors: splitNames(md.AuthorName), Narrators: splitNames(md.NarratorName),
+				Language: md.Language, Abridged: md.Abridged, ReleaseYear: releaseYear(md.PublishedYear)}
+			if r.Media.NumChapters != nil {
+				details.Chapters = *r.Media.NumChapters
+			}
 			if d := r.Media.Duration; d > 0 && d < 1e8 {
 				details.RuntimeMinutes = int(d/60 + 0.5)
 			}
@@ -212,6 +221,33 @@ func (c *Client) libraryItems(ctx context.Context, lib library, items *[]invento
 		}
 	}
 	return fmt.Errorf("Audiobookshelf item listing exceeds page limit")
+}
+
+// splitNames splits Audiobookshelf's comma-joined author or narrator names into names.
+func splitNames(joined string) []string {
+	var out []string
+	for _, name := range strings.Split(joined, ",") {
+		if name = strings.TrimSpace(name); name != "" {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// releaseYear reads publishedYear whether the server sends it as a string or a number. Zero when unusable.
+func releaseYear(v any) int {
+	var s string
+	switch t := v.(type) {
+	case string:
+		s = t
+	case float64:
+		s = strconv.FormatFloat(t, 'f', -1, 64)
+	}
+	y, err := strconv.Atoi(strings.TrimSpace(s))
+	if err != nil {
+		return 0
+	}
+	return y
 }
 
 // detail is the short library note: the author, and the narrator when known.

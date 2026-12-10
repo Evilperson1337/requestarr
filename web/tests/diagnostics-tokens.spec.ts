@@ -1,13 +1,14 @@
 import { openNav } from './nav'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import type { DiagnosticsToken } from '../src/api'
 import { capabilitiesFor } from './capabilities'
 
 // Settings, Logs: diagnostics tokens (D043). Every response is a deterministic mock and every
 // token value is synthetic.
 const VALUE = 'rqd_SyntheticTokenValueForTestOnly0123456789abc'
-const existing: DiagnosticsToken = { id: '00000000-0000-4000-8000-000000000001', name: 'old laptop', createdAt: '2026-10-01T09:00:00Z', expiresAt: '2026-12-01T09:00:00Z', lastUsedAt: '2026-11-07T10:00:00Z' }
+const existing: DiagnosticsToken = { id: '00000000-0000-4000-8000-000000000001', name: 'old laptop', createdBy: '00000000-0000-4000-8000-0000000000aa', createdAt: '2026-10-01T09:00:00Z', expiresAt: '2026-12-01T09:00:00Z', lastUsedAt: '2026-11-07T10:00:00Z', revokedAt: null }
 
 type Call = { path: string; method: string; body: Record<string, unknown> | null; csrf?: string }
 
@@ -18,7 +19,7 @@ async function open(page: Page, role = 'superuser', options: Options = {}) {
     const world = { tokens: options.tokens ?? [existing] }
     await page.route('**/api/v1/**', async route => {
         const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1', ''), method = req.method()
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.startsWith('/admin/diagnostics-tokens')) {
             calls.push({ path, method, body: req.postData() ? (req.postDataJSON() as Record<string, unknown>) : null, csrf: req.headers()['x-csrf-token'] })
             if (method === 'GET') {
@@ -28,7 +29,7 @@ async function open(page: Page, role = 'superuser', options: Options = {}) {
             if (method === 'POST' && options.createFails) return route.fulfill({ status: options.createFails.status, json: { error: { code: options.createFails.code, message: options.createFails.message, requestId: 'r2' } } })
             if (method === 'POST') {
                 const body = req.postDataJSON() as { name: string; lifetimeDays: number }
-                const token: DiagnosticsToken = { id: '00000000-0000-4000-8000-000000000002', name: body.name, createdAt: '2026-11-08T12:00:00Z', expiresAt: '2026-12-08T12:00:00Z', lastUsedAt: null }
+                const token: DiagnosticsToken = { id: '00000000-0000-4000-8000-000000000002', name: body.name, createdBy: '00000000-0000-4000-8000-0000000000aa', createdAt: '2026-11-08T12:00:00Z', expiresAt: '2026-12-08T12:00:00Z', lastUsedAt: null, revokedAt: null }
                 world.tokens = [...world.tokens, token]
                 return route.fulfill({ status: 201, json: { value: VALUE, token } })
             }
@@ -37,10 +38,10 @@ async function open(page: Page, role = 'superuser', options: Options = {}) {
         if (path === '/admin/logs') return route.fulfill({ json: { entries: [], capacity: 1000 } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     return calls
 }
@@ -60,7 +61,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
 
         await page.getByLabel('Token Name').fill('  my agent  ')
         await page.getByLabel('Lifetime').selectOption('90')
-        await page.getByRole('button', { name: 'Create token' }).click()
+        await page.getByRole('button', { name: 'Create Token' }).click()
 
         const once = page.getByRole('group', { name: /New token: my agent/ })
         await expect(once).toBeVisible()
@@ -77,7 +78,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await expect(once.getByRole('status')).toHaveText('Token copied.')
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(VALUE)
 
-        await once.getByRole('button', { name: 'I have saved the token' }).click()
+        await once.getByRole('button', { name: 'I Have Saved the Token' }).click()
         await expect(page.getByRole('group', { name: /New token/ })).toHaveCount(0)
         await expect(page.getByText(VALUE)).toHaveCount(0)
         expect(await page.content()).not.toContain(VALUE)
@@ -99,7 +100,7 @@ test('revoking the token whose value is on screen clears the value', async ({ pa
     await open(page)
     await page.goto('/logs?tab=tokens')
     await page.getByLabel('Token Name').fill('temp')
-    await page.getByRole('button', { name: 'Create token' }).click()
+    await page.getByRole('button', { name: 'Create Token' }).click()
     await expect(page.getByText(VALUE)).toBeVisible()
     await page.getByRole('button', { name: 'Revoke temp' }).click()
     await expect(page.getByText(VALUE)).toHaveCount(0)
@@ -109,7 +110,7 @@ test('switching from diagnostic tokens to server logs clears the one-time value'
     await open(page)
     await page.goto('/logs?tab=tokens')
     await page.getByLabel('Token Name').fill('temp')
-    await page.getByRole('button', { name: 'Create token' }).click()
+    await page.getByRole('button', { name: 'Create Token' }).click()
     await expect(page.getByText(VALUE)).toBeVisible()
     await page.getByRole('button', { name: 'Server Logs', exact: true }).click()
     await expect(page.getByText(VALUE)).toHaveCount(0)
@@ -124,7 +125,7 @@ test('an admin has no diagnostics tokens card and makes no request for them', as
     expect(calls).toEqual([])
 })
 
-const farFuture = (n: number): DiagnosticsToken => ({ id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`, name: `agent ${n}`, createdAt: '2026-10-01T09:00:00Z', expiresAt: '2099-01-01T00:00:00Z', lastUsedAt: null })
+const farFuture = (n: number): DiagnosticsToken => ({ id: `00000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`, name: `agent ${n}`, createdBy: '00000000-0000-4000-8000-0000000000aa', createdAt: '2026-10-01T09:00:00Z', expiresAt: '2099-01-01T00:00:00Z', lastUsedAt: null, revokedAt: null })
 
 for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phone', width: 390, height: 844 }]) {
     for (const failure of [
@@ -136,7 +137,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
             await open(page, 'superuser', { createFails: failure })
             await page.goto('/logs?tab=tokens')
             await page.getByLabel('Token Name').fill('my agent')
-            await page.getByRole('button', { name: 'Create token' }).click()
+            await page.getByRole('button', { name: 'Create Token' }).click()
             await expect(page.getByRole('alert').filter({ hasText: failure.message })).toBeVisible()
             await expect(page.getByRole('group', { name: /New token/ })).toHaveCount(0)
             await axe(page); await noOverflow(page)
@@ -148,7 +149,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await open(page, 'superuser', { tokens: [1, 2, 3, 4, 5].map(farFuture) })
         await page.goto('/logs?tab=tokens')
         await page.getByLabel('Token Name').fill('one more')
-        await expect(page.getByRole('button', { name: 'Create token' })).toBeDisabled()
+        await expect(page.getByRole('button', { name: 'Create Token' })).toBeDisabled()
         await expect(page.getByText('Revoke a token to make another.')).toBeVisible()
         await axe(page); await noOverflow(page)
     })
@@ -183,7 +184,7 @@ for (const size of [{ name: 'desktop', width: 1280, height: 900 }, { name: 'phon
         await open(page)
         await page.goto('/logs?tab=tokens')
         await page.getByLabel('Token Name').fill('temp')
-        await page.getByRole('button', { name: 'Create token' }).click()
+        await page.getByRole('button', { name: 'Create Token' }).click()
         await expect(page.getByText(VALUE)).toBeVisible()
         await axe(page); await noOverflow(page)
         await openNav(page)

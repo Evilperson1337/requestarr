@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 import { capabilitiesFor } from './capabilities'
 import { expectTouchTargets } from './touchTargets'
 
@@ -16,9 +16,9 @@ async function mockApp(page: Page) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
         const json: Record<string, unknown> = {
-            '/auth/me': { user: { id: 'user-1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' },
+            '/auth/me': { user: { id: 'user-1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] },
             '/requests': { items: [request], nextCursor: null },
-            '/notifications': { items: [{ id: 'n1', title: 'Arrival is available', body: 'Now in Jellyfin', createdAt: '2026-10-01T12:00:00Z' }] },
+            '/notifications': { items: [{ id: 'n1', title: 'Arrival is available', body: 'Now in Jellyfin', link: null, category: 'other', artwork: null, createdAt: '2026-10-01T12:00:00Z', readAt: null }], asOf: '2026-10-02T00:00:00Z' },
             '/admin/checklist': { dismissed: false, visible: true, items: [
                 { key: 'libraries', title: 'Connect a media library', required: true, done: false, detail: 'Connect Jellyfin, Plex, Navidrome, RomM or Audiobookshelf.' },
                 { key: 'metadata', title: 'Add a metadata provider', required: true, done: true },
@@ -26,11 +26,11 @@ async function mockApp(page: Page) {
                 { key: 'people', title: 'Review who can do what', required: false, done: true },
             ] },
             '/admin/settings/igdb': { clientId: 'twitch-client', fromEnvironment: false },
-            '/admin/job-runs': { sources: [] }, '/admin/secrets': { enabled: true, secrets: [{ name: 'plex_token', label: 'Plex token', envVar: 'X', configured: false, source: 'none', unreadable: false, pendingRestart: false }, { name: 'tmdb_read_token', label: 'TMDb read token', envVar: 'X', configured: true, source: 'stored', unreadable: false, pendingRestart: false }] }, '/admin/library-connections': { connections: [{ slug: 'plex', name: 'Plex', url: '', urlFromEnvironment: false, urlEnv: 'REQUESTARR_PLEX_URL', saved: false, takesUsername: false, username: '', active: false, missing: [], credentials: [{ secret: 'plex_token', label: 'Plex token', configured: false, source: 'none', unreadable: false }] }] }, '/admin/users': { users: [] }, '/admin/match-suggestions': { items: [] },
+            '/admin/job-runs': { sources: [] }, '/admin/secrets': { enabled: true, secrets: [{ name: 'plex_token', label: 'Plex token', envVar: 'X', configured: false, source: 'none', unreadable: false, pendingRestart: false }, { name: 'tmdb_read_token', label: 'TMDB read token', envVar: 'X', configured: true, source: 'stored', unreadable: false, pendingRestart: false }] }, '/admin/library-connections': { connections: [{ slug: 'plex', name: 'Plex', url: '', urlFromEnvironment: false, urlEnv: 'REQUESTARR_PLEX_URL', saved: false, takesUsername: false, username: '', active: false, missing: [], credentials: [{ secret: 'plex_token', label: 'Plex token', configured: false, source: 'none', unreadable: false }] }] }, '/admin/users': { users: [], rolesFromGroups: false }, '/admin/match-suggestions': { items: [] },
             '/admin/status': { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }], sources: [{ slug: 'jellyfin', name: 'Jellyfin', configured: false, lastRun: null, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' }], recentErrors: [] },
             '/resolve': { Item: { ID: 'c1', MediaType: 'game', Provider: 'igdb', Title: 'Outer Wilds', Year: 2019, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: '' }, Platforms: [{ providerId: '6', key: 'pc', name: 'PC' }] },
         }
-        return route.fulfill(path in json ? { json: json[path] } : { status: 404, json: { error: { code: 'not_found', message: 'unmocked' } } })
+        return route.fulfill(path in json ? { json: json[path] } : { status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } })
     })
 }
 
@@ -44,14 +44,14 @@ async function audit(page: Page) {
 }
 
 const pages: { name: string; open: (page: Page) => Promise<void> }[] = [
-    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Search Media' })).toBeVisible() } },
+    { name: 'Home', open: async page => { await page.goto('/'); await expect(page.getByRole('heading', { name: 'Find Something to Request' })).toBeVisible() } },
     { name: 'Request preview dialog', open: async page => {
         await page.goto('/'); await page.getByPlaceholder('Search or paste a link…').fill('https://www.igdb.com/games/outer-wilds')
         await page.getByRole('button', { name: 'Preview' }).click(); await expect(page.getByRole('dialog')).toBeVisible() } },
     { name: 'Requests', open: async page => { await page.goto('/requests'); await expect(page.getByRole('heading', { name: 'Arrival', exact: true })).toBeVisible() } },
     { name: 'Notifications', open: async page => { await page.goto('/notifications'); await expect(page.getByText('Arrival is available')).toBeVisible() } },
     { name: 'Settings', open: async page => { await page.goto('/settings'); await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible(); await page.getByRole('button', { name: 'Set Up' }).click(); await expect(page.getByLabel('Address')).toBeVisible() } },
-    { name: 'Settings · Activity', open: async page => { await page.goto('/settings'); await page.getByRole('button', { name: 'Activity', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Recent errors' })).toBeVisible() } },
+    { name: 'Settings · Activity', open: async page => { await page.goto('/settings'); await page.getByRole('button', { name: 'Activity', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Library Synchronization' })).toBeVisible() } },
     { name: 'Get Started', open: async page => { await page.goto('/get-started'); await expect(page.getByRole('heading', { name: 'Get Started', level: 1 })).toBeVisible(); await expect(page.getByRole('region', { name: 'Required' })).toBeVisible() } },
 ]
 

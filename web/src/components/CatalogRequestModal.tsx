@@ -1,17 +1,17 @@
 import { Dialog } from './ui/Dialog'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { RequesterPicker } from './RequesterPicker'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { RequesterPicker, requestForLabel } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type Selection, type ResolvedItem, type Session } from '../api'
 import { followLink } from '../navigation'
-import { LibraryTags } from './LibraryTags'
-import { isWhole } from '../selection'
+import { RequestState, Synopsis } from './PreviewParts'
+import { describeChoice, isWhole } from '../selection'
 import { TrackPicker } from './SelectionPicker'
 
 // What the confirmation screen shows for one catalog item, whatever its media
 // type. Each media type fills it from its own provider details.
 type Facts = {
     eyebrow: string; noun: string; source: string; tagLabel: string
-    backdropUrl?: string; badges: string[]; upcoming: boolean
+    backdropUrl?: string; badges: string[]; upcoming: boolean; narrators?: string[]; subtitle?: string; unresolved?: boolean
     lines: ReactNode[]; rating: ReactNode
     overview: string; credit?: { label: string; names: string[] }
     alsoOn?: { label: string; names: string[] }
@@ -34,7 +34,7 @@ function describe(resolved: ResolvedItem): Facts {
         return {
             eyebrow: 'Game preview', noun: 'game', source: 'IGDB', tagLabel: 'Genres', backdropUrl: game?.backdropUrl, badges: game?.genres ?? [],
             upcoming: !!game?.releaseDate && game.releaseDate > todayISO(),
-            lines: [date ? <><strong>Release date:</strong> {date}</> : 'Release date unknown'],
+            lines: [date ?? 'Release date unknown'],
             rating: game?.ratingCount && game.score !== undefined ? <><strong>{Math.round(game.score)}/100</strong> · {game.ratingCount.toLocaleString()} {game.ratingCount === 1 ? 'rating' : 'ratings'}</> : '· Not yet rated',
             overview: game?.overview ?? '', credit: game?.developers?.length ? { label: game.developers.length > 1 ? 'Developers' : 'Developer', names: game.developers } : undefined,
             needsPlatforms: true,
@@ -49,36 +49,49 @@ function describe(resolved: ResolvedItem): Facts {
         eyebrow: isSong ? 'Song preview' : 'Album preview', noun: isSong ? 'song' : 'album', source: 'MusicBrainz', tagLabel: 'Type and genres',
         badges: [music?.primaryType, ...(music?.secondaryTypes ?? []), ...(music?.genres ?? [])].filter((x): x is string => !!x),
         upcoming: !!music?.releaseDate && music.releaseDate > todayISO(),
-        lines: [date ? <><strong>Release date:</strong> {date}</> : item.Year ? <><strong>Released:</strong> {item.Year}</> : 'Release date unknown', ...(length ? [<><strong>Length:</strong> {length}</>] : [])],
+        lines: [...(date ? [date] : item.Year ? [] : ['Release date unknown']), ...(length ? [length] : [])],
         rating: music?.ratingCount && music.score !== undefined ? <><strong>{music.score.toFixed(1)}/5</strong> · {music.ratingCount.toLocaleString()} {music.ratingCount === 1 ? 'rating' : 'ratings'}</> : '· Not yet rated',
         overview: '', credit: music?.artists?.length ? { label: music.artists.length > 1 ? 'Artists' : 'Artist', names: music.artists } : undefined,
-        alsoOn: music?.appearsOn?.length ? { label: 'Appears on', names: music.appearsOn } : undefined,
+        alsoOn: music?.appearsOn?.length ? { label: 'Appears On', names: music.appearsOn } : undefined,
         needsPlatforms: false,
     }
 }
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string' && x !== '') : []
 
-// Audiobooks come from Audnexus or Audible; every field is optional, and a
-// title whose providers were unreachable carries only its ASIN (D031).
+// An audiobook the library already holds is previewed from the library's record; otherwise it
+// comes from Audnexus or Audible. Every field is optional, and a title whose providers were
+// unreachable carries only its ASIN (D031).
 function describeAudiobook(item: ResolvedItem['Item']): Facts {
     const meta = item.Metadata ?? {}
     const unresolved = meta.unresolved === true
     const narrators = strings(meta.narrators)
     const minutes = typeof meta.runtimeMinutes === 'number' ? meta.runtimeMinutes : 0
+    const chapters = typeof meta.chapters === 'number' ? meta.chapters : 0
+    const genres = strings(meta.genres)
     const region = typeof meta.region === 'string' ? meta.region.toUpperCase() : ''
     const series = typeof meta.series === 'string' ? `${meta.series}${typeof meta.seriesPosition === 'string' && meta.seriesPosition ? ` #${meta.seriesPosition}` : ''}` : ''
     const subtitle = typeof meta.subtitle === 'string' ? meta.subtitle : ''
     const authors = strings(meta.authors)
     return {
         eyebrow: 'Audiobook preview', noun: 'audiobook', source: 'Audible', tagLabel: 'Edition', backdropUrl: undefined, needsPlatforms: false, upcoming: false,
-        badges: [meta.abridged === true ? 'Abridged' : meta.abridged === false ? 'Unabridged' : '', series, region ? `Audible ${region}` : ''].filter(Boolean),
-        lines: unresolved ? [<>Details will fill in once Audible answers. The request is by ASIN <strong>{item.ProviderID}</strong>.</>]
-            : [...(subtitle ? [subtitle] : []), ...(narrators.length ? [<><strong>Narrated by:</strong> {narrators.join(', ')}</>] : []),
-                ...(minutes ? [<><strong>Length:</strong> {Math.floor(minutes / 60)} h {minutes % 60} min</>] : [])],
-        rating: '', overview: '', credit: authors.length ? { label: authors.length > 1 ? 'Authors' : 'Author', names: authors } : undefined,
+        badges: [meta.abridged === true ? 'Abridged' : meta.abridged === false ? 'Unabridged' : '', series, ...genres, region ? `Audible ${region}` : ''].filter(Boolean),
+        lines: [...(minutes ? [`${Math.floor(minutes / 60)} h ${minutes % 60} min`] : []), ...(chapters ? [`${chapters} ${chapters === 1 ? 'chapter' : 'chapters'}`] : [])],
+        narrators: unresolved ? [] : narrators, subtitle: unresolved ? '' : subtitle, unresolved,
+        rating: '', overview: typeof meta.synopsis === 'string' ? meta.synopsis : '', credit: authors.length ? { label: authors.length > 1 ? 'Authors' : 'Author', names: authors } : undefined,
     }
 }
+
+// Plain search links, so a person can check they picked the right release (reference album-v6, song-v4).
+// Nothing is fetched from these sites: the title and artist reach one only when its link is followed.
+const musicSearches: [string, (query: string) => string][] = [
+    ['Spotify', query => `https://open.spotify.com/search/${query}`],
+    ['Apple Music', query => `https://music.apple.com/search?term=${query}`],
+    ['Discogs', query => `https://www.discogs.com/search/?q=${query}`],
+]
+
+// The submit button names what it requests in Title Case: "Request Album".
+const catalogNoun: Record<string, string> = { album: 'Album', song: 'Song', audiobook: 'Audiobook', game: 'Game' }
 
 export function CatalogRequestModal({ resolved, session, onClose }: { resolved: ResolvedItem; session: Session; onCreated: () => void; onClose: () => void }) {
     const item = resolved.Item
@@ -94,7 +107,7 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const [success, setSuccess] = useState('')
     const [authLost, setAuthLost] = useState(false)
     const pending = useRef<AbortController | null>(null)
-    const successMessage = useRef<HTMLParagraphElement>(null)
+    const successMessage = useRef<HTMLSpanElement>(null)
     const [busy, setBusy] = useState(false)
     const [selection, setSelection] = useState<Selection>({})
     const [selectionValid, setSelectionValid] = useState(true)
@@ -117,6 +130,7 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
     const canExtend = !authLost && !success && !!preview.canExtend && tracks.length > 0 && session.capabilities.request
     const canSubmit = canCreate || canExtend
     const [onBehalfOf, setOnBehalfOf] = useState('')
+    const [onBehalfName, setOnBehalfName] = useState('')
     async function create() {
         if (pending.current || !canSubmit || !platformsValid || !selectionValid) return
         const controller = new AbortController(); pending.current = controller
@@ -148,51 +162,54 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
         finally { if (!controller.signal.aborted) { pending.current = null; setBusy(false) } }
     }
     const overview = facts.overview
-    // Album and single art is square: it keeps its own shape, and with no backdrop it hangs over a flat band.
+    // MusicBrainz titles arrive as "Artist — Title"; the artist has its own line under the title.
+    const artistPrefix = (item.MediaType === 'album' || item.MediaType === 'song') && facts.credit ? `${facts.credit.names[0]} — ` : ''
+    const title = artistPrefix && item.Title.startsWith(artistPrefix) ? item.Title.slice(artistPrefix.length) : item.Title
+    // Album, single and audiobook art is square and keeps its own shape.
     const square = item.ArtworkKind === 'square'
-    const banner = facts.backdropUrl && !backdropFailed ? facts.backdropUrl : ''
-    // With no backdrop (albums), the banner is a flat band so the cover still hangs over an edge.
-    const flatBanner = !banner && !!item.ArtworkURL && !posterFailed
     const hasActions = canSubmit || (!authLost && (!!preview.request || preview.canSubscribe))
     const source = item.ExternalURL ? <a href={item.ExternalURL} target="_blank" rel="noreferrer" aria-label={`${facts.source} (opens in a new tab)`}>{facts.source}</a> : facts.source
-    return <Dialog ref={dialog} labelledBy="catalog-preview-title" size="media" className="movieModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
+    return <Dialog ref={dialog} labelledBy="catalog-preview-title" size="media" className="movieModal movieEditorialModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
             <button className="close movieClose" aria-label="Close Preview" onClick={onClose}>×</button>
             <div className="movieScroll">
-                {banner && <div className="movieBanner"><img className="bannerImg" src={banner} alt="" onError={() => setBackdropFailed(true)} /></div>}
-                {flatBanner && <div className="movieBanner flat" aria-hidden="true" />}
-                <div className={`movieIdentity${banner || flatBanner ? ' overlap' : ''}${square ? ' square' : ''}`}>
-                    {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`${item.MediaType === 'game' ? 'Cover' : 'Cover art'} for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Cover Unavailable">Cover unavailable</div>}
-                    <div className="movieHeading"><span className="movieKind">{facts.eyebrow}</span><h2 id="catalog-preview-title">{item.Title}{item.Year ? ` (${item.Year})` : ''}</h2>
-                        {facts.credit && <p className="movieCredit"><span className="sr-only">{facts.credit.label}: </span>{facts.credit.names.join(', ')}</p>}
-                        <div className="movieFacts">{facts.upcoming && <span className="movieBadge">Upcoming</span>}</div>
-                        {facts.badges.length > 0 && <ul className="tags" aria-label={facts.tagLabel}>{facts.badges.map((badge, index) => <li className="tag" key={`${badge}-${index}`}>{badge}</li>)}</ul>}
-                        {facts.lines.map((line, index) => <p key={index}>{line}</p>)}
-                        <p className="movieRating">{source} {facts.rating}</p>
-                        {!authLost && <LibraryTags preview={preview} />}
+                <header className="movieHero">
+                    {facts.backdropUrl && !backdropFailed && <img className="movieBackdrop" src={facts.backdropUrl} alt="" onError={() => setBackdropFailed(true)} />}
+                    <div className={`movieIdentity${square ? ' square' : ''}`}>
+                        {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`${item.MediaType === 'game' ? 'Cover' : 'Cover art'} for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Cover Unavailable">Cover unavailable</div>}
+                        <div className="movieHeading"><span className="movieKind">{facts.eyebrow}{item.Year ? ` · ${item.Year}` : ''}</span><h2 id="catalog-preview-title">{title}</h2>
+                            {facts.credit && <p className="movieCredit">{item.MediaType === 'game' ? <strong>{facts.credit.label}: </strong> : <span className="sr-only">{facts.credit.label}: </span>}{facts.credit.names.join(', ')}</p>}
+                            {facts.subtitle && <p className="movieCredit">{facts.subtitle}</p>}
+                            {(facts.upcoming || facts.lines.length > 0) && <div className="movieFacts">{facts.lines.map((line, index) => <Fragment key={index}>{index > 0 && <span aria-hidden="true">·</span>}<span>{line}</span></Fragment>)}{facts.upcoming && <span className="movieBadge">Upcoming</span>}</div>}
+                            {!!facts.narrators?.length && <p className="movieCredit">Narrated by {facts.narrators.join(', ')}</p>}
+                            {facts.badges.length > 0 && <ul className="tags movieGenres" aria-label={facts.tagLabel}>{facts.badges.map((badge, index) => <li className="tag" key={`${badge}-${index}`}>{badge}</li>)}</ul>}
+                            {facts.unresolved && <p className="movieCredit">Details will fill in once Audible answers. The request is by ASIN <strong>{item.ProviderID}</strong>.</p>}
+                            <p className="movieRating">{source} {facts.rating}</p>
+                            {(item.MediaType === 'album' || item.MediaType === 'song') && <ul className="musicSearches" aria-label="Search Links">{musicSearches.map(([site, url]) => <li key={site}><a className="button secondary" href={url(encodeURIComponent([facts.credit?.names[0], title].filter(Boolean).join(' ')))} target="_blank" rel="noreferrer">Search {site}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></li>)}</ul>}
+                        </div>
                     </div>
-                </div>
-                {overview && <section aria-label="Synopsis"><h3>Synopsis</h3><p>{overview}</p></section>}
-                {facts.alsoOn && <p><strong>{facts.alsoOn.label}:</strong> {facts.alsoOn.names.join(', ')}</p>}
+                </header>
+                <div className="movieContent">
+                {!authLost && <RequestState preview={preview} success={success} successRef={successMessage} viewer={!session.capabilities.request} />}
+                {overview && <Synopsis text={overview} />}
+                {facts.alsoOn && <section aria-label={facts.alsoOn.label}><h3>{facts.alsoOn.label}</h3><ul className="appearsOn">{facts.alsoOn.names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}</ul></section>}
                 {canSubmit && tracks.length > 0 && <TrackPicker items={tracks} existing={preview.request?.selection} noun="album" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
-                {canCreate && facts.needsPlatforms && <fieldset className="platformPicker"><legend>Platforms</legend>
+                {canCreate && facts.needsPlatforms && <fieldset className="platformPicker"><legend>Preferred Platforms</legend>
+                    <p className="fieldHelp">Choose which versions would satisfy your request.</p>
                     <label className="check"><input type="radio" checked={any} onChange={() => { setAny(true); setPlatforms([]) }} /> Any Platform</label>
                     {resolved.Platforms?.map(p => <label className="check" key={p.key}><input type="checkbox" checked={!any && platforms.includes(p.key)} onChange={() => toggle(p.key)} /> {p.name}</label>)}
                     {!platformsValid && <p role="status">Choose at least one platform, or select Any Platform.</p>}
                 </fieldset>}
-                {!authLost && <section className="movieState" aria-label="Request And Availability">
-                    {success && <p ref={successMessage} tabIndex={-1} role="status"><strong>{success}</strong></p>}
-                    {preview.request && <><p>Shared Request: {preview.request.status}</p><p role="status">{preview.request.subscribed ? 'Notifications On' : 'You are not subscribed to this Request.'}</p></>}
-                    {!session.capabilities.request && !preview.request && <p>Your viewer role cannot create Requests. Ask an administrator to make you a requester.</p>}
-                </section>}
-                {canCreate && <><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide note' : 'Add a note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (Optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</>}
                 {error && <p role="alert" className="error">{error}</p>}
+                </div>
             </div>
             {hasActions && <footer className="movieFooter" aria-busy={busy}>
-                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={setOnBehalfOf} disabled={busy} />}
+                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={(id, name) => { setOnBehalfOf(id); setOnBehalfName(name) }} disabled={busy} />}
+                <p className="movieFooterNote">{canSubmit && tracks.length > 0 && <strong className="movieFooterChoice">{describeChoice(selection, 'Entire album')}</strong>}Requests are shared with other users.</p>
                 <div className="movieFooterActions">
+                    {canCreate && <section className="movieNote" aria-label="Request Note"><button className="button secondary" aria-expanded={noteOpen} aria-controls="catalog-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide Note' : 'Add a Note'}</button>{noteOpen && <label className="field" id="catalog-note">Note (optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</section>}
                     {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View Request</a>}
                     {!authLost && preview.canSubscribe && <button className="button" disabled={busy} onClick={() => void subscribe()}>{busy ? 'Saving…' : 'Notify Me'}</button>}
-                    {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to request' : 'Create request'}</button>}
+                    {canSubmit && <button className="button" disabled={busy || !platformsValid || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to Request' : onBehalfName ? requestForLabel(onBehalfName) : `Request ${catalogNoun[item.MediaType] ?? 'Item'}`}</button>}
                     {busy && <span className="sr-only" role="status">Saving your request…</span>}
                 </div>
             </footer>}

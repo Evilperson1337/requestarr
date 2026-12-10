@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useState } from 'react'
 import { api, ApiError, type MatchArtwork, type MatchEvidence } from '../api'
+import { mediaName } from './mediaName'
 import { EmptyState, Skeleton } from './states/StateViews'
 import { Button } from './ui/Button'
 import { Notice } from './ui/Notice'
@@ -12,7 +13,7 @@ const statusText: Record<MatchEvidence['comparisons'][number]['status'], string>
 }
 
 // The field names a reader knows, in place of the stored keys (externalId:tmdb and the like).
-const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDb ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
+const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDB ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
 const fieldName = (field: string) => fieldNames[field] ?? field.replace(/^externalId:/, '').toUpperCase() + ' ID'
 // Names of the providers as people know them (the stored key is lower case).
 const providerNames: Record<string, string> = { tmdb: 'TMDB', igdb: 'IGDB', musicbrainz: 'MusicBrainz', audible: 'Audible' }
@@ -24,7 +25,7 @@ function Details({ label, rows }: { label: string; rows: [string, string][] }) {
     const [open, setOpen] = useState(false)
     const id = useId()
     return <div className="recordDisclosure">
-        <button type="button" className="button quiet" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>{label} <span aria-hidden="true">{open ? '↑' : '↓'}</span></button>
+        <button type="button" className="button secondary" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>{label} <span aria-hidden="true">{open ? '↑' : '↓'}</span></button>
         <dl id={id} className="recordDetails" hidden={!open}>{rows.map(([term, value]) => <Fragment key={term}><dt>{term}</dt><dd>{value}</dd></Fragment>)}</dl>
     </div>
 }
@@ -44,7 +45,8 @@ const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1
 
 // Cover art keeps its stored ratio: 2:3 for posters, 1:1 for squares. Nothing is stretched or invented.
 function Artwork({ art, title }: { art: MatchArtwork; title: string }) {
-    if (!art) return <div className="matchArt matchArtEmpty" role="img" aria-label={`No artwork stored for ${title}`}>No artwork stored</div>
+    // Without stored artwork there is no block to show (reference matches-v4): the words of the comparison carry the item.
+    if (!art) return null
     return <img className={`matchArt ${art.kind === 'square' ? 'square' : 'poster'}`} src={art.url} alt={`Artwork for ${title}`} />
 }
 
@@ -63,6 +65,7 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
     const headingId = useId()
     const ackId = useId()
     const synopsisId = useId()
+    const identityId = useId()
 
     useEffect(() => {
         const controller = new AbortController()
@@ -110,60 +113,68 @@ export function MatchInvestigation({ suggestionId, title, csrfToken, onRequestEr
             <label className="check" htmlFor={ackId}><input id={ackId} type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /> I have checked the identifiers and this is the same title</label>
         </Notice>}
         <div className="matchColumns">
-            <section aria-label="Catalog Record">
-                <h3>Catalog</h3>
+            <section className="matchCard matchRecord" aria-label="Catalog Record">
+                <h3 className="matchEyebrow">Catalog Record</h3>
+                <p className="fieldHelp">{providerName(evidence.catalog.provider)}{evidence.catalog.mediaType ? ` · ${mediaName(evidence.catalog.mediaType)}` : ''}</p>
                 <Artwork art={evidence.catalog.artwork} title={evidence.catalog.title} />
-                <p><strong>{evidence.catalog.title}</strong>{evidence.catalog.year ? ` (${evidence.catalog.year})` : ''}</p>
+                <p className="matchTitle">{evidence.catalog.title}</p>
+                <p className={evidence.catalog.year ? undefined : 'matchStatusMissing'}>{evidence.catalog.year || 'Year unknown'}</p>
                 <div className="recordActions">
                     {evidence.catalog.externalUrl
                         ? <a className="button secondary" href={evidence.catalog.externalUrl} target="_blank" rel="noreferrer">Open on {providerName(evidence.catalog.provider)}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
                         : <button type="button" className="button secondary" disabled title="No safe provider link is stored">Open on {providerName(evidence.catalog.provider)}</button>}
-                    <Details label="Full details" rows={[['Provider', providerName(evidence.catalog.provider)], ['Provider ID', evidence.catalog.providerId || 'Not Stored'], ['Media Type', evidence.catalog.mediaType || 'Not Stored'], ['Release year', evidence.catalog.year ? String(evidence.catalog.year) : 'Not Stored']]} />
+                    <Details label="Full Details" rows={[['Provider', providerName(evidence.catalog.provider)], ['Provider ID', evidence.catalog.providerId || 'Not Stored'], ['Media Type', evidence.catalog.mediaType || 'Not Stored'], ['Release year', evidence.catalog.year ? String(evidence.catalog.year) : 'Not Stored']]} />
                 </div>
                 {!evidence.catalog.externalUrl && <p className="fieldHelp">No safe provider link is stored.</p>}
             </section>
-            <section aria-label="Library Record">
-                <h3>Library</h3>
-                <Artwork art={evidence.library.artwork} title={evidence.library.title} />
-                <p><strong>{evidence.library.title}</strong>{evidence.library.year ? ` (${evidence.library.year})` : ''}</p>
+            <section className="matchCard matchRecord" aria-label="Library Record">
+                <h3 className="matchEyebrow">Library Record</h3>
                 <p className="fieldHelp">{evidence.library.sourceName}{evidence.library.platformKey ? ` · ${evidence.library.platformKey}` : ''}</p>
+                <Artwork art={evidence.library.artwork} title={evidence.library.title} />
+                <p className="matchTitle">{evidence.library.title}</p>
+                <p className={evidence.library.year ? undefined : 'matchStatusMissing'}>{evidence.library.year || 'Year unknown'}</p>
                 <div className="recordActions">
                     {evidence.library.externalUrl
-                        ? <a className="button secondary" href={evidence.library.externalUrl} target="_blank" rel="noreferrer">Open In {evidence.library.sourceName}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
-                        : <button type="button" className="button secondary" disabled title={`${evidence.library.sourceName} gives no link to this title`}>Open In {evidence.library.sourceName}</button>}
-                    <Details label="Source details" rows={[['Source', evidence.library.sourceName], ['Kind', evidence.library.sourceKind || 'Not Stored'], ['Platform', evidence.library.platformKey || 'Not Stored'], ['First seen', dateOf(evidence.library.provenance.firstSeenAt)], ['Last seen', dateOf(evidence.library.provenance.lastSeenAt)]]} />
+                        ? <a className="button secondary" href={evidence.library.externalUrl} target="_blank" rel="noreferrer">Open in {evidence.library.sourceName}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a>
+                        : <button type="button" className="button secondary" disabled title={`${evidence.library.sourceName} gives no link to this title`}>Open in {evidence.library.sourceName}</button>}
+                    <Details label="Source Details" rows={[['Source', evidence.library.sourceName], ['Kind', evidence.library.sourceKind || 'Not Stored'], ['Platform', evidence.library.platformKey || 'Not Stored'], ...Object.entries(evidence.library.externalIds).map(([k, v]): [string, string] => [fieldName(`externalId:${k}`), v]), ['First seen', dateOf(evidence.library.provenance.firstSeenAt)], ['Last seen', dateOf(evidence.library.provenance.lastSeenAt)]]} />
                 </div>
                 {!evidence.library.externalUrl && <p className="fieldHelp">{evidence.library.sourceName} doesn’t give a link to this title.</p>}
                 <ItemId id={evidence.library.sourceItemId} />
-                {Object.keys(evidence.library.externalIds).length > 0 && <ul className="tags" aria-label="Library Identifiers">{Object.entries(evidence.library.externalIds).map(([k, v]) => <li className="tag" key={k}>{k}: {v}</li>)}</ul>}
             </section>
         </div>
-        <section aria-labelledby={synopsisId} className="matchSynopsis">
+        <section className="matchCard" aria-labelledby={identityId}>
+            <div className="matchCardHead">
+                <h3 id={identityId}>Identity Comparison</h3>
+                <label className="check"><input type="checkbox" checked={differencesOnly} onChange={event => setDifferencesOnly(event.target.checked)} /> Show Differences Only</label>
+            </div>
+            <div className="table-wrap" role="region" aria-label="Field Comparison" tabIndex={0}><table>
+                <caption className="sr-only">{shown.length} of {evidence.comparisons.length} fields shown</caption>
+                <thead><tr><th scope="col">Field</th><th scope="col">Catalog</th><th scope="col">Library</th><th scope="col">Comparison</th></tr></thead>
+                <tbody>{shown.map(c => <tr key={c.field}>
+                    <th scope="row">{fieldName(c.field)}</th>
+                    <td>{c.catalogValue || 'Not Stored'}</td>
+                    <td>{c.libraryValue || 'Not Stored'}</td>
+                    <td><span className={`matchStatus ${statusClass[c.status]}`}>{statusText[c.status]}</span></td>
+                </tr>)}</tbody>
+            </table></div>
+            <p className="fieldHelp">Matching fields are evidence, not proof of identity.</p>
+        </section>
+        <section aria-labelledby={synopsisId} className="matchCard matchSynopsis">
             <h3 id={synopsisId}>Synopsis Comparison</h3>
             <div className="matchColumns">
                 <div><h4>Catalog</h4><p className={evidence.catalog.synopsis ? undefined : 'fieldHelp'}>{evidence.catalog.synopsis || 'Not Stored'}</p></div>
                 <div><h4>Library</h4><p className={evidence.library.synopsis ? undefined : 'fieldHelp'}>{evidence.library.synopsis || 'Not Stored'}</p></div>
             </div>
         </section>
-        <div className="matchFilter"><label className="check"><input type="checkbox" checked={differencesOnly} onChange={event => setDifferencesOnly(event.target.checked)} /> Show Differences Only</label></div>
-        <div className="table-wrap" role="region" aria-label="Field Comparison" tabIndex={0}><table>
-            <caption>{shown.length} of {evidence.comparisons.length} fields shown</caption>
-            <thead><tr><th scope="col">Field</th><th scope="col">Catalog</th><th scope="col">Library</th><th scope="col">Status</th></tr></thead>
-            <tbody>{shown.map(c => <tr key={c.field}>
-                <th scope="row">{fieldName(c.field)}</th>
-                <td>{c.catalogValue || 'Not Stored'}</td>
-                <td>{c.libraryValue || 'Not Stored'}</td>
-                <td><span className={`matchStatus ${statusClass[c.status]}`}>{statusText[c.status]}</span></td>
-            </tr>)}</tbody>
-        </table></div>
-        <section aria-label="Requests For This Title">
-            <h3>Requests For This Title</h3>
+        <section className="matchCard" aria-label="Requests for This Title">
+            <h3>Requests for This Title</h3>
             {evidence.affectedRequests.length === 0 ? <p className="fieldHelp">No request is made for this catalog item.</p> : <ul className="matchRequests">{evidence.affectedRequests.map(r => <li key={r.id}>{capitalise(r.status)}, made {new Date(r.requestedAt).toLocaleDateString()}</li>)}</ul>}
         </section>
         {reviewError && <p role="alert" className="error">{reviewError}</p>}
         <div className="matchFooter">
             <Button variant="quiet" onClick={onReviewLater} disabled={busy}>Review Later</Button>
-            <Button variant="secondary" onClick={() => void review('dismiss')} disabled={busy}>Not a match</Button>
+            <Button variant="secondary" className="matchReject" onClick={() => void review('dismiss')} disabled={busy}>Not a Match</Button>
             <Button onClick={() => void review('accept')} disabled={!canConfirm}>Confirm Match</Button>
         </div>
     </section>

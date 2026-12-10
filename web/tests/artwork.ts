@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test'
+import { expect, type Locator } from './contract'
 
 // A 1x1 PNG so a fixture's cover loads without a network request. The ratio test
 // measures the rendered box, not the CSS value, so it checks what a person sees.

@@ -111,6 +111,8 @@ func Run(ctx context.Context, cfg config.Config, logger *slog.Logger, build buil
 	providers := newProviderSet(cfg, boot.Unreadable, store, func(ctx context.Context) (booted, error) {
 		return resolveConfig(ctx, envCfg, store, logger)
 	}, nil)
+	// An audiobook the library holds is previewed from the library's own record (no outside lookup).
+	providers.useLibrary(store)
 	workers.Add(1)
 	go func() {
 		defer workers.Done()

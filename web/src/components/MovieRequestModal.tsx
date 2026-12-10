@@ -1,17 +1,17 @@
 import { Dialog } from './ui/Dialog'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { RequesterPicker } from './RequesterPicker'
+import { RequesterPicker, requestForLabel } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type ResolvedItem, type Selection, type Session } from '../api'
 import { followLink } from '../navigation'
-import { LibraryTags } from './LibraryTags'
-import { isWhole } from '../selection'
+import { RequestState, Synopsis } from './PreviewParts'
+import { describeChoice, isWhole } from '../selection'
 import { SeasonPicker } from './SelectionPicker'
 
 export function MovieRequestModal({ resolved, session, onClose }: { resolved: ResolvedItem; session: Session; onCreated: () => void; onClose: () => void }) {
     const item = resolved.Item, tv = resolved.TV
     const isTV = item.MediaType === 'tv'
     const movie = isTV ? tv && { ...tv, runtime: tv.episodeRuntime, releaseDate: tv.firstAirDate, releaseStatus: tv.seriesStatus, directors: tv.creators } : resolved.Movie
-    const requestLabel = isTV ? 'Request series' : 'Request movie'
+    const requestLabel = isTV ? 'Request Series' : 'Request Movie'
     const dialog = useRef<HTMLElement>(null)
     const [posterFailed, setPosterFailed] = useState(false)
     const [backdropFailed, setBackdropFailed] = useState(false)
@@ -21,7 +21,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
     const [success, setSuccess] = useState('')
     const [authLost, setAuthLost] = useState(false)
     const pending = useRef<AbortController | null>(null)
-    const successMessage = useRef<HTMLParagraphElement>(null)
+    const successMessage = useRef<HTMLSpanElement>(null)
     const [busy, setBusy] = useState(false)
     const [selection, setSelection] = useState<Selection>({})
     const [selectionValid, setSelectionValid] = useState(true)
@@ -38,6 +38,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
     }, [])
     useEffect(() => { if (success) successMessage.current?.focus() }, [success])
     const [onBehalfOf, setOnBehalfOf] = useState('')
+    const [onBehalfName, setOnBehalfName] = useState('')
     async function create() {
         if (pending.current || !canSubmit || !selectionValid) return
         const controller = new AbortController(); pending.current = controller
@@ -70,7 +71,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
     }
     const canCreate = !authLost && !success && preview.canRequest && !preview.request && preview.availability !== 'available' && session.capabilities.request
     const hasActions = canCreate || (!authLost && (!!preview.request || preview.canSubscribe))
-    const tmdb = item.ExternalURL ? <a href={item.ExternalURL} target="_blank" rel="noreferrer" aria-label="TMDB (Opens In A New Tab)">TMDB</a> : 'TMDB'
+    const tmdb = item.ExternalURL ? <a href={item.ExternalURL} target="_blank" rel="noreferrer" aria-label="TMDB (Opens in a New Tab)">TMDB</a> : 'TMDB'
     const seasonList = isTV ? tv?.seasonList ?? [] : []
     const canExtend = !authLost && !success && !!preview.canExtend && seasonList.length > 0 && session.capabilities.request
     const canSubmit = canCreate || canExtend
@@ -82,41 +83,40 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
         ? !['Ended', 'Canceled'].includes(tv?.seriesStatus || '') && (releaseDate ? movie!.releaseDate! > todayISO : ['Planned', 'In Production', 'Pilot'].includes(tv?.seriesStatus || ''))
         : movie?.releaseStatus !== 'Canceled' && (releaseDate ? movie!.releaseDate! > todayISO : movie?.releaseStatus && movie.releaseStatus !== 'Released')
     const lastAirDate = tv?.lastAirDate && /^\d{4}-\d{2}-\d{2}$/.test(tv.lastAirDate) ? new Date(`${tv.lastAirDate}T12:00:00`) : null
-    return <Dialog ref={dialog} labelledBy="movie-preview-title" size="media" className="movieModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
+    return <Dialog ref={dialog} labelledBy="movie-preview-title" size="media" className="movieModal movieEditorialModal" overlayClassName="movieOverlay" closeButton={false} onClose={onClose}>
             <button className="close movieClose" aria-label="Close Preview" onClick={onClose}>×</button>
             <div className="movieScroll">
-                {movie?.backdropUrl && !backdropFailed && <img className="movieBackdrop" src={movie.backdropUrl} alt="" onError={() => setBackdropFailed(true)} />}
-                <div className={`movieIdentity${movie?.backdropUrl && !backdropFailed ? ' overlap' : ''}`}>
-                    {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`Poster for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Poster Unavailable">Poster unavailable</div>}
-                    <div className="movieHeading"><span className="movieKind">{isTV ? 'TV preview' : 'Movie preview'}</span><h2 id="movie-preview-title">{item.Title}{item.Year ? ` (${item.Year})` : ''}</h2>
-                        <div className="movieFacts">{upcoming ? <span className="movieBadge">Upcoming</span> : movie?.releaseStatus && <span>{movie.releaseStatus}</span>}{movie?.runtime ? <span>{Math.floor(movie.runtime / 60) ? `${Math.floor(movie.runtime / 60)}h ` : ''}{movie.runtime % 60}m{isTV ? ' per episode' : ''}</span> : null}{isTV && tv?.seasons ? <span>{tv.seasons.toLocaleString()} {tv.seasons === 1 ? 'season' : 'seasons'}</span> : null}{isTV && tv?.episodes ? <span>{tv.episodes.toLocaleString()} {tv.episodes === 1 ? 'episode' : 'episodes'}</span> : null}</div>
-                        {!!movie?.genres?.length && <ul className="tags" aria-label="Genres">{movie.genres.map((genre, index) => <li className="tag" key={`${genre}-${index}`}>{genre}</li>)}</ul>}
-                        <p>{releaseDate && !Number.isNaN(releaseDate.getTime()) ? <><strong>{isTV ? 'First aired:' : 'Release date:'}</strong> <time dateTime={movie?.releaseDate}>{releaseDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</time></> : isTV ? 'First air date unknown' : 'Release date unknown'}</p>
-                        {isTV && lastAirDate && !Number.isNaN(lastAirDate.getTime()) && <p><strong>Last aired:</strong> <time dateTime={tv?.lastAirDate}>{lastAirDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</time></p>}
-                        {isTV && !seasonList.length && <p>Requests cover the whole series.</p>}
-                        <p className="movieRating">{movie?.ratingCount && movie.score !== undefined ? <>{tmdb} <strong>{movie.score.toFixed(1)}/10</strong> · {movie.ratingCount.toLocaleString()} {movie.ratingCount === 1 ? 'rating' : 'ratings'}</> : <>{tmdb} · Not yet rated</>}</p>
-                        {!authLost && <LibraryTags preview={preview} />}
+                <header className="movieHero">
+                    {movie?.backdropUrl && !backdropFailed && <img className="movieBackdrop" src={movie.backdropUrl} alt="" onError={() => setBackdropFailed(true)} />}
+                    <div className="movieIdentity">
+                        {item.ArtworkURL && !posterFailed ? <img className="moviePoster" src={item.ArtworkURL} alt={`Poster for ${item.Title}`} onError={() => setPosterFailed(true)} /> : <div className="moviePoster moviePlaceholder" role="img" aria-label="Poster unavailable">Poster unavailable</div>}
+                        <div className="movieHeading"><span className="movieKind">{isTV ? 'TV preview' : 'Movie preview'}{item.Year ? ` · ${item.Year}` : ''}</span><h2 id="movie-preview-title">{item.Title}</h2>
+                            <div className="movieFacts">{movie?.runtime ? <span>{Math.floor(movie.runtime / 60) ? `${Math.floor(movie.runtime / 60)}h ` : ''}{movie.runtime % 60}m{isTV ? ' per episode' : ''}</span> : null}{releaseDate && !Number.isNaN(releaseDate.getTime()) ? <><span aria-hidden="true">·</span><span>{isTV ? 'First aired: ' : ''}<time dateTime={movie?.releaseDate}>{releaseDate.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</time></span></> : <span>{isTV ? 'First air date unknown' : 'Release date unknown'}</span>}{isTV && tv?.seasons ? <><span aria-hidden="true">·</span><span>{tv.seasons.toLocaleString()} {tv.seasons === 1 ? 'season' : 'seasons'}</span></> : null}{isTV && tv?.episodes ? <><span aria-hidden="true">·</span><span>{tv.episodes.toLocaleString()} {tv.episodes === 1 ? 'episode' : 'episodes'}</span></> : null}{upcoming ? <span className="movieBadge">Upcoming</span> : movie?.releaseStatus && <span>{movie.releaseStatus}</span>}</div>
+                            {!!movie?.genres?.length && <ul className="tags movieGenres" aria-label="Genres">{movie.genres.map((genre, index) => <li className="tag" key={`${genre}-${index}`}>{genre}</li>)}</ul>}
+                            {!!movie?.directors?.length && <p className="movieCredit"><strong>{isTV ? 'Creator' : 'Director'}{movie.directors.length > 1 ? 's' : ''}:</strong> {movie.directors.join(', ')}</p>}
+                            {isTV && !seasonList.length && <p className="movieCredit">Requests cover the whole series.</p>}
+                            {isTV && lastAirDate && !Number.isNaN(lastAirDate.getTime()) && <p className="movieCredit"><strong>Last aired:</strong> <time dateTime={tv?.lastAirDate}>{lastAirDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}</time></p>}
+                            <p className="movieRating">{movie?.ratingCount && movie.score !== undefined ? <>{tmdb} <strong>{movie.score.toFixed(1)}/10</strong> · {movie.ratingCount.toLocaleString()} {movie.ratingCount === 1 ? 'rating' : 'ratings'}</> : <>{tmdb} · Not yet rated</>}</p>
+                        </div>
                     </div>
+                </header>
+                <div className="movieContent">
+                    {!authLost && <RequestState preview={preview} success={success} successRef={successMessage} viewer={!session.capabilities.request} />}
+                    {canSubmit && seasonList.length > 0 && <SeasonPicker items={seasonList} existing={preview.request?.selection} noun="series" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
+                    {overview && <Synopsis text={overview} />}
+                    {!!movie?.cast?.length && <section aria-label="Lead Cast"><h3>Lead Cast</h3><ul className="movieCast">{movie.cast.slice(0, 5).map((person, index) => <li key={`${person.name}-${index}`}><CastPhoto name={person.name} url={person.profileUrl} /><div><strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div></li>)}</ul></section>}
+                    {movie?.detailsUnavailable && <p role="status">Some details unavailable.</p>}
+                    {error && <p role="alert" className="error">{error}</p>}
                 </div>
-                {overview && <section aria-label="Synopsis"><h3>Synopsis</h3><p>{overview}</p></section>}
-                {!!movie?.directors?.length && <p><strong>{isTV ? 'Creator' : 'Director'}{movie.directors.length > 1 ? 's' : ''}:</strong> {movie.directors.join(', ')}</p>}
-                {!!movie?.cast?.length && <section aria-label="Lead Cast"><h3>Lead Cast</h3><ul className="movieCast">{movie.cast.slice(0, 5).map((person, index) => <li key={`${person.name}-${index}`}><CastPhoto name={person.name} url={person.profileUrl} /><div><strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div></li>)}</ul></section>}
-                {movie?.detailsUnavailable && <p role="status">Some details unavailable.</p>}
-                {!authLost && <section className="movieState" aria-label="Request And Availability">
-                    {success && <p ref={successMessage} tabIndex={-1} role="status"><strong>{success}</strong></p>}
-                    {preview.request && <><p>Shared Request: {preview.request.status}</p><p role="status">{preview.request.subscribed ? 'Notifications On' : 'You are not subscribed to this Request.'}</p></>}
-                    {!session.capabilities.request && !preview.request && <p>Your viewer role cannot create Requests. Ask an administrator to make you a requester.</p>}
-                </section>}
-                {canSubmit && seasonList.length > 0 && <SeasonPicker items={seasonList} existing={preview.request?.selection} noun="series" onChange={(next, valid) => { setSelection(next); setSelectionValid(valid) }} />}
-                {canCreate && <><button className="button secondary" aria-expanded={noteOpen} aria-controls="movie-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide Note' : 'Add A Note'}</button>{noteOpen && <label className="field" id="movie-note">Note (Optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</>}
-                {error && <p role="alert" className="error">{error}</p>}
             </div>
             {hasActions && <footer className="movieFooter" aria-busy={busy}>
-                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={setOnBehalfOf} disabled={busy} />}
+                {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={(id, name) => { setOnBehalfOf(id); setOnBehalfName(name) }} disabled={busy} />}
+                <p className="movieFooterNote">{canSubmit && seasonList.length > 0 && <strong className="movieFooterChoice">{describeChoice(selection, 'Entire series')}</strong>}Requests are shared with other users.</p>
                 <div className="movieFooterActions">
+                    {canCreate && <section className="movieNote" aria-label="Request Note"><button className="button secondary" aria-expanded={noteOpen} aria-controls="movie-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide Note' : 'Add a Note'}</button>{noteOpen && <label className="field" id="movie-note">Note (optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</section>}
                     {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View Request</a>}
                     {!authLost && preview.canSubscribe && <button className="button" disabled={busy} onClick={() => void subscribe()}>{busy ? 'Saving…' : 'Notify Me'}</button>}
-                    {canSubmit && <button className="button" disabled={busy || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add To Request' : requestLabel}</button>}
+                    {canSubmit && <button className="button" disabled={busy || !selectionValid} onClick={() => void create()}>{busy ? 'Submitting…' : canExtend ? 'Add to Request' : onBehalfName ? requestForLabel(onBehalfName) : requestLabel}</button>}
                     {busy && <span className="sr-only" role="status">Saving your request…</span>}
                 </div>
             </footer>}

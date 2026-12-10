@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 type Conn = { slug: string; name: string; url: string; urlFromEnvironment: boolean; urlEnv: string; saved: boolean; takesUsername: boolean; username: string; active: boolean; missing: string[]; credentials: { secret: string; label: string; configured: boolean; source: string; unreadable: boolean }[] }
@@ -11,10 +12,10 @@ const conn = (slug: string, name: string, secret: string, label: string, extra: 
 
 async function openSettings(page: Page, conns: Conn[], failWith?: { status: number; code: string; message: string }) {
     const calls: { method: string; path: string; body?: any }[] = []
-    const secretNames = [['tmdb_read_token', 'TMDb read token'], ...conns.flatMap(c => c.credentials.map(k => [k.secret, k.label]))]
+    const secretNames = [['tmdb_read_token', 'TMDB read token'], ...conns.flatMap(c => c.credentials.map(k => [k.secret, k.label]))]
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: secretNames.map(([name, label]) => { const k = conns.flatMap(c => c.credentials).find(item => item.secret === name); return { name, label, envVar: 'X', configured: !!k?.configured, source: k?.source ?? 'none', unreadable: false, pendingRestart: false } }) } })
         if (path.startsWith('/admin/secrets/') && request.method() === 'PUT') {
             const c = conns.find(item => item.credentials.some(k => k.secret === path.split('/').pop()))
@@ -39,15 +40,15 @@ async function openSettings(page: Page, conns: Conn[], failWith?: { status: numb
         }
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.goto('/settings')
     return calls
 }
 
-const open = (item: import('@playwright/test').Locator) => item.getByRole('button', { name: /^(Settings|Set Up)$/ }).click()
+const open = (item: import('./contract').Locator) => item.getByRole('button', { name: /^(Configure|Set Up)$/ }).click()
 
 const set = () => [
     conn('jellyfin', 'Jellyfin', 'jellyfin_api_key', 'Jellyfin API key', { url: 'https://jf.example.test', urlFromEnvironment: true, active: true, credentials: [{ secret: 'jellyfin_api_key', label: 'Jellyfin API key', configured: true, source: 'environment', unreadable: false }] }),
@@ -61,10 +62,10 @@ test('Settings lists each library server and locks an address set by the environ
     const list = page.getByRole('list', { name: 'Library connections' })
     await expect(list.getByRole('listitem')).toHaveCount(4)
     const jellyfin = list.getByRole('listitem').filter({ hasText: 'Jellyfin' })
-    await expect(jellyfin).toContainText('Configured · Address Set By REQUESTARR_JELLYFIN_URL')
+    await expect(jellyfin).toContainText('Configured · Address Set by REQUESTARR_JELLYFIN_URL')
     await open(jellyfin)
     await expect(jellyfin.getByLabel('Address')).toBeDisabled()
-    await expect(jellyfin.getByRole('button', { name: 'Save And Apply' })).toBeDisabled()
+    await expect(jellyfin.getByRole('button', { name: 'Save and Apply' })).toBeDisabled()
     await expect(list.getByRole('listitem').filter({ hasText: 'Plex' })).toContainText('Not Set Up')
     // Each credential lives only in its own card.
     await jellyfin.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
@@ -75,7 +76,7 @@ test('Settings lists each library server and locks an address set by the environ
 test('closing a connection editor returns focus to its card', async ({ page }) => {
     await openSettings(page, set())
     const plex = page.getByRole('listitem').filter({ hasText: 'Plex' })
-    const opener = plex.getByRole('button', { name: /^(Settings|Set Up)$/ })
+    const opener = plex.getByRole('button', { name: /^(Configure|Set Up)$/ })
     await opener.click()
     await expect(page.getByRole('dialog', { name: 'Configure Plex' })).toBeVisible()
     await page.keyboard.press('Escape')
@@ -96,10 +97,10 @@ test('a running sync only labels its own service as syncing', async ({ page }) =
     const connections = set()
     connections[1].active = true
     await openSettings(page, connections)
-    const running = { id: 'run-1', status: 'running', startedAt: '2026-01-01T00:00:00Z', trigger: 'manual', finishedAt: null, error: '' }
+    const running = { sourceId: 'source-1', id: 'run-1', status: 'running', startedAt: '2026-01-01T00:00:00Z', trigger: 'manual', finishedAt: null, error: '' }
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers: [], recentErrors: [], sources: [
-        { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: running, lastSuccessAt: null, lastError: '' },
-        { slug: 'plex', name: 'Plex', configured: true, lastRun: null, lastSuccessAt: null, lastError: '' },
+        { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: running, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' },
+        { slug: 'plex', name: 'Plex', configured: true, lastRun: null, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' },
     ] } }))
     await page.route('**/api/v1/admin/job-runs', route => route.fulfill({ json: { sources: [{ sourceId: 'jellyfin', name: 'Jellyfin', runs: [running] }] } }))
     await page.reload()
@@ -119,7 +120,7 @@ test('the address and credential are saved together in one request and the secre
     await open(plex)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
     await plex.getByLabel('Plex token').fill('secret-token')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByText('Plex saved and applied.')).toBeVisible()
     const puts = calls.filter(c => c.method === 'PUT')
     expect(puts).toHaveLength(1)
@@ -172,7 +173,7 @@ test('an empty credential field keeps the saved credential and is not sent', asy
     await open(plex)
     await expect(plex.getByLabel('Plex token')).toHaveAttribute('placeholder', /Saved/)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByText('Plex saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ url: 'http://192.168.1.20:32400' })
     await expect(plex).toContainText('Configured')
@@ -186,9 +187,9 @@ test('an environment-locked address stays read-only while the credential is save
     const jellyfin = page.getByRole('list', { name: 'Library connections' }).getByRole('listitem').filter({ hasText: 'Jellyfin' })
     await open(jellyfin)
     await expect(jellyfin.getByLabel('Address')).toBeDisabled()
-    await expect(jellyfin.getByRole('button', { name: 'Save And Apply' })).toBeDisabled()
+    await expect(jellyfin.getByRole('button', { name: 'Save and Apply' })).toBeDisabled()
     await jellyfin.getByLabel('Jellyfin API key').fill('jf-key')
-    await jellyfin.getByRole('button', { name: 'Save And Apply' }).click()
+    await jellyfin.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(jellyfin.getByText('Jellyfin saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ credentials: { jellyfin_api_key: 'jf-key' } })
 })
@@ -199,7 +200,7 @@ test('a failed save says which part failed, nothing is kept, and the page passes
     await open(plex)
     await plex.getByLabel('Address').fill('http://192.168.1.20:32400')
     await plex.getByLabel('Plex token').fill('secret-token')
-    await plex.getByRole('button', { name: 'Save And Apply' }).click()
+    await plex.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(plex.getByRole('alert')).toContainText('the credential was not saved, and nothing was changed')
     await expect(plex.getByLabel('Plex token')).toHaveValue('')
     await expect(plex.getByLabel('Address')).toHaveValue('http://192.168.1.20:32400')
@@ -211,7 +212,7 @@ test('a failed save says which part failed, nothing is kept, and the page passes
 test('a library can be connected from the keyboard alone', async ({ page }) => {
     const calls = await openSettings(page, set())
     const plex = page.getByRole('list', { name: 'Library connections' }).getByRole('listitem').filter({ hasText: 'Plex' })
-    await plex.getByRole('button', { name: /^(Settings|Set Up)$/ }).focus()
+    await plex.getByRole('button', { name: /^(Configure|Set Up)$/ }).focus()
     await page.keyboard.press('Enter')
     await plex.getByLabel('Address').focus()
     await page.keyboard.type('http://192.168.1.20:32400')
@@ -231,12 +232,12 @@ test('Navidrome takes a username, and a saved connection can be tested and remov
     await expect(navidrome.getByRole('button', { name: 'Test Connection' })).toBeDisabled()
     await navidrome.getByLabel('Address').fill('https://music.example.test')
     await navidrome.getByLabel('Username').fill('alice')
-    await navidrome.getByRole('button', { name: 'Save And Apply' }).click()
+    await navidrome.getByRole('button', { name: 'Save and Apply' }).click()
     await expect(navidrome.getByText('Navidrome saved and applied.')).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ url: 'https://music.example.test', username: 'alice' })
     await navidrome.getByRole('button', { name: 'Test Connection' }).click()
     await expect(navidrome.getByText('Navidrome answered. The current form values were not saved.')).toBeVisible()
-    await navidrome.getByRole('button', { name: 'Remove' }).click()
+    await navidrome.getByRole('button', { name: 'Remove Integration' }).click()
     await expect(navidrome.getByText('Navidrome removed.')).toBeVisible()
     await expect(navidrome).toContainText('Not Set Up')
     await expect(navidrome.getByLabel('Address')).toHaveValue('')

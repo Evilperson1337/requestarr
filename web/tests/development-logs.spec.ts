@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page, type Route } from './contract'
+import { fallback } from './api-defaults'
 import type { DevelopmentLogEntry } from '../src/api'
 import { capabilitiesFor } from './capabilities'
 
@@ -17,23 +18,23 @@ async function mock(page: Page, options: { enabled?: boolean; role?: string; sta
         const request = route.request()
         const path = new URL(request.url()).pathname.replace('/api/v1', '')
         state.calls.push(`${request.method()} ${path}`)
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-1', role: options.role ?? 'superuser', displayName: 'Test admin', email: 'admin@example.test' }, capabilities: capabilitiesFor(options.role ?? 'superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-1', role: options.role ?? 'superuser', displayName: 'Test admin', email: 'admin@example.test' }, capabilities: capabilitiesFor(options.role ?? 'superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/auth/logout') return route.fulfill({ status: 204 })
         if (path === '/admin/status') {
             if (state.status) return state.status(route)
-            return route.fulfill({ status: options.statusCode ?? 200, json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }], sources: [{ slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: null, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' }], recentErrors: [], ...(options.enabled === undefined ? {} : { developmentLogsEnabled: options.enabled }) } })
+            return route.fulfill(options.statusCode ? { status: options.statusCode, json: { error: { code: 'status_unavailable', message: 'status unavailable', requestId: 'req-test' } } } : { json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }], sources: [{ slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: null, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' }], recentErrors: [], ...(options.enabled ? { developmentLogsEnabled: true } : {}) } })
         }
         if (path === '/admin/development-logs') {
             if (state.logs) return state.logs(route)
-            return route.fulfill({ status: state.logStatus, json: state.logStatus === 200 ? { entries: state.entries, capacity: 200 } : { error: { code: 'private_error', message: 'RAW_ERROR_SECRET_MUST_NOT_RENDER' } } })
+            return route.fulfill({ status: state.logStatus, json: state.logStatus === 200 ? { entries: state.entries, capacity: 200 } : { error: { code: 'private_error', message: 'RAW_ERROR_SECRET_MUST_NOT_RENDER', requestId: 'req-test' } } })
         }
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: false, secrets: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [{ slug: 'jellyfin', name: 'Jellyfin', url: 'https://jf.example.test', urlFromEnvironment: false, urlEnv: 'REQUESTARR_JELLYFIN_URL', saved: true, takesUsername: false, username: '', active: true, missing: [], credentials: [] }] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     return state
 }
@@ -55,17 +56,17 @@ for (const status of [401, 403]) {
             const statusGate = new Promise<void>(resolve => { releaseStatus = resolve })
             await page.route('**/api/v1/admin/**', async route => {
                 const path = new URL(route.request().url()).pathname.replace('/api/v1/admin/', '')
-                const denied = () => route.fulfill({ status, json: { error: { code: 'unauthorized', message: 'Authorization lost' } } })
+                const denied = () => route.fulfill({ status, json: { error: { code: 'unauthorized', message: 'Authorization lost', requestId: 'req-test' } } })
                 if (path === 'sources/jellyfin/sync' || path === 'users/other/role') return denied()
-                if (path === 'users') return route.fulfill({ json: { users: [{ id: 'other', displayName: 'Other user', role: 'viewer', roleChoices: ['viewer', 'requester'] }] } })
+                if (path === 'users') return route.fulfill({ json: { users: [{ id: 'other', email: 'other@example.test', displayName: 'Other user', role: 'viewer', builtin: false, canRequest: false, roleFromGroups: false, roleChoices: ['viewer', 'requester'], createdAt: '2026-01-01T00:00:00Z' }], rolesFromGroups: false } })
                 if (path === 'match-suggestions' && fail) return denied()
-                if (path === 'match-suggestions') return route.fulfill({ json: { items: [{ id: 'candidate', catalogTitle: 'Test movie', sourceName: 'Test library', confidence: 'title_year' }] } })
+                if (path === 'match-suggestions') return route.fulfill({ json: { items: [{ id: 'candidate', catalogItemId: 'catalog-1', catalogTitle: 'Test movie', catalogYear: 2026, inventoryTitle: 'Test movie', inventoryYear: 2026, mediaType: 'movie', platformKey: '', sourceName: 'Test library', sourceItemId: 'item-1', confidence: 'title_year', reason: 'Title and year match', observedAt: '2026-01-01T00:00:00Z' }] } })
                 if (path === 'match-suggestions/candidate' && route.request().method() === 'GET') return route.fulfill({ json: { suggestion: { id: 'candidate', status: 'pending', confidence: 'title_year', reason: 'Title and year match', observedAt: '2026-11-01T00:00:00Z' }, catalog: { id: 'c', mediaType: 'movie', title: 'Test movie', year: 2001, provider: 'tmdb', providerId: '1', externalUrl: null, artwork: null }, library: { id: 'l', title: 'Test movie', year: 2001, platformKey: '', sourceName: 'Test library', sourceKind: 'plex', sourceItemId: 'x', externalUrl: null, externalIds: {}, artwork: null, provenance: { firstSeenAt: '2026-11-01T00:00:00Z', lastSeenAt: '2026-11-01T00:00:00Z' } }, comparisons: [], strongIdConflict: false, conflictFingerprint: null, affectedRequests: [] } })
                 if (path === 'match-suggestions/candidate/accept') return denied()
                 if (path === 'secrets/tmdb_read_token') return denied()
                 if (path === 'secrets') {
                     if (action === 'secret status') { await statusGate; return denied() }
-                    return route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDb read token', source: 'stored', configured: true }] } })
+                    return route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDB read token', envVar: 'REQUESTARR_TMDB_READ_TOKEN', source: 'stored', configured: true, unreadable: false, pendingRestart: false }] } })
                 }
                 return route.fallback()
             })
@@ -80,15 +81,15 @@ for (const status of [401, 403]) {
                 await page.getByRole('button', { name: 'Change role for Other user' }).click()
                 const dialog = page.getByRole('dialog', { name: 'Change User Role' })
                 await dialog.getByLabel('New Role').selectOption('requester')
-                await dialog.getByRole('button', { name: 'Change role', exact: true }).click()
+                await dialog.getByRole('button', { name: 'Change Role', exact: true }).click()
             }
             if (action === 'suggestions') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Refresh Suggestions' }).click() }
             if (action === 'review') { await tab(page, 'Matches'); await page.getByRole('button', { name: 'Review Match for Test movie from Test library' }).click(); await page.getByRole('button', { name: 'Confirm match' }).click() }
-            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata Providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set Up/ }).click() }
-            if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).click() }
+            if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata Providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Configure|Set Up/ }).click() }
+            if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear Stored Credential', exact: true }).click() }
             if (action === 'secret') {
-                await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
-                await page.getByRole('button', { name: 'Save TMDb read token', exact: true }).click()
+                await page.getByLabel('TMDB read token', { exact: true }).fill('test-value')
+                await page.getByRole('button', { name: 'Save TMDB Read Token', exact: true }).click()
             }
             releaseStatus()
             await expect(summary(page)).toHaveCount(0)
@@ -111,7 +112,7 @@ for (const status of [401, 403]) {
         state.logs = async route => { await gate; await route.fulfill({ json: { entries: [record], capacity: 200 } }).catch(() => undefined) }
         await page.getByRole('button', { name: 'Refresh Logs' }).click()
         await expect.poll(() => logCalls(state.calls).length).toBe(2)
-        await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { message: 'Authorization lost' } } }))
+        await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { code: 'unavailable', message: 'Authorization lost', requestId: 'req-test' } } }))
         await tab(page, 'Matches')
         await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
         await expect(summary(page)).toHaveCount(0)
@@ -134,7 +135,7 @@ for (const status of [401, 403]) {
         await tab(page, 'Matches')
         await expect(page.getByRole('button', { name: 'Refresh Suggestions' })).toBeEnabled()
         aborted = false // Ignore StrictMode's initial effect cleanup.
-        await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { message: 'Authorization lost' } } }))
+        await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status, json: { error: { code: 'unavailable', message: 'Authorization lost', requestId: 'req-test' } } }))
         await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
         await expect.poll(() => aborted).toBe(true)
         release()
@@ -150,7 +151,7 @@ for (const status of [401, 403]) {
             const gate = new Promise<void>(resolve => { release = resolve })
             await page.route(`**/api/v1/admin/${path}`, async route => {
                 await gate
-                await route.fulfill({ status, json: { error: { message: 'Authorization lost' } } }).catch(() => undefined)
+                await route.fulfill({ status, json: { error: { code: 'unavailable', message: 'Authorization lost', requestId: 'req-test' } } }).catch(() => undefined)
             })
             await page.goto('/settings')
             await activity(page)
@@ -171,10 +172,10 @@ test('Settings non-authentication action failure keeps displayed diagnostics', a
     await activity(page)
     await summary(page).click()
     await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
-    await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status: 503, json: { error: { message: 'Service unavailable' } } }))
+    await page.route('**/api/v1/admin/match-suggestions', route => route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Service unavailable', requestId: 'req-test' } } }))
     await tab(page, 'Matches')
     await page.getByRole('button', { name: 'Refresh Suggestions' }).click()
-    await expect(page.getByRole('alert')).toHaveText('Service unavailable')
+    await expect(page.getByRole('alert')).toHaveText('Service unavailable (request req-test)')
     await activity(page)
     await expect(page.getByRole('cell', { name: 'igdb', exact: true })).toBeVisible()
     expect(logCalls(state.calls)).toHaveLength(1)
@@ -257,7 +258,7 @@ for (const status of [401, 403]) {
     })
 }
 
-test('bounded history is text only, even for unexpected markup', async ({ page }) => {
+test('bounded history is text only, even for unexpected markup', { annotation: { type: 'breaks-contract', description: 'serves more entries than the contract allows and an unknown code' } }, async ({ page }) => {
     const state = await mock(page, { enabled: true })
     state.entries = Array.from({ length: 205 }, (_, index) => ({ ...record, seq: index + 1 }))
     state.entries[204].code = '<img src=x onerror=alert(1)>' as DevelopmentLogEntry['code']
@@ -293,7 +294,7 @@ test('unmount cancels pending capability and logs reads; remount starts empty', 
     const state = await mock(page, { enabled: true })
     let releaseStatus!: () => void
     const statusGate = new Promise<void>(resolve => { releaseStatus = resolve })
-    state.status = async route => { await statusGate; await route.fulfill({ json: { developmentLogsEnabled: true } }).catch(() => undefined) }
+    state.status = async route => { await statusGate; await route.fulfill({ json: { developmentLogsEnabled: true, providers: [], sources: [], recentErrors: [] } }).catch(() => undefined) }
     await page.goto('/settings')
     await activity(page)
     await expect.poll(() => state.calls.includes('GET /admin/status')).toBe(true)

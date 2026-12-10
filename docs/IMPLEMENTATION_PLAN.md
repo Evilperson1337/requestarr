@@ -13,7 +13,7 @@ This snapshot describes shipped repository behavior, not the historical target a
 | M3 — notifications | Durable in-app notifications and a global Apprise outbox/worker. Apprise delivery is at-least-once and can duplicate. |
 | M4 / V1 hardening | Operational status view, frontend smoke and accessibility tests, upgrade/backup notes, release pipeline that builds the UI in every path. Supply-chain policy proposed (D023) but not implemented. |
 
-**Remaining gaps:** see section 4 of [PROJECT_STATUS](research/PROJECT_STATUS.md): no live-service acceptance, release workflow and image publishing unverified, accessibility pass incomplete, no log viewer, no security review.
+**Remaining gaps:** see section 3 of [PROJECT_STATUS](research/PROJECT_STATUS.md): no recorded live-service acceptance run, no security review, no `Content-Security-Policy` header, accessibility pass incomplete.
 
 **Verified checks (2026-10-24):** `make fmt test vet web-check`, the PostgreSQL integration suite, the scripted Keycloak login, 59 frontend tests, `goreleaser check`/snapshot, Docker build and the container check all pass; see [PROJECT_STATUS](research/PROJECT_STATUS.md) and [RELEASES](RELEASES.md).
 

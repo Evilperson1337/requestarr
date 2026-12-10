@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { sessionFixture } from './capabilities'
 
 // Settings and the navigation show each role only what it can use: an admin has
@@ -14,10 +15,10 @@ async function openSettings(page: Page, role: Role, url = '/settings') {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
         asked.push(path)
         if (path === '/auth/me') return route.fulfill({ json: sessionFixture(role, { id: 'u2', displayName: 'Ann' }) })
-        if (path === '/admin/settings/authentication') return route.fulfill({ json: { state: 'not_configured', missing: [], ignored: [], differing: [], saved: null, effective: { enabled: false, providerName: '', issuer: '', clientId: '', scopes: 'openid profile email groups' }, secretConfigured: false, secretUnreadable: false, canSaveSecret: true, readOnly: false, redirectUri: 'https://requestarr.example.test/api/v1/auth/callback', working: false, problem: '' } })
-        if (path === '/admin/settings/authentication/local-administrator') return route.fulfill({ json: { exists: true, disabled: false, canDisable: false } })
-        if (path === '/admin/checklist') return route.fulfill({ json: { visible: true, items: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/settings/authentication') return route.fulfill({ json: { state: 'not_configured', missing: [], ignored: [], differing: [], saved: null, effective: { enabled: false, providerName: '', issuer: '', clientId: '', scopes: 'openid profile email groups', assignRolesFromGroups: false, groupsClaim: 'groups', ownerGroup: 'owner', adminGroup: 'admin', userGroup: 'user', viewerGroup: 'viewer' }, secretConfigured: false, secretUnreadable: false, canSaveSecret: true, readOnly: false, redirectUri: 'https://requestarr.example.test/api/v1/auth/callback', working: false, problem: '' } })
+        if (path === '/admin/settings/authentication/local-administrator') return route.fulfill({ json: { exists: true, disabled: false, canDisable: false, otherAdminExists: false, oidcWorking: false } })
+        if (path === '/admin/checklist') return route.fulfill({ json: { items: [], dismissed: false, visible: true } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
         if (path === '/admin/settings/approvals') return route.fulfill({ json: { autoApproveTypes: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
@@ -25,9 +26,9 @@ async function openSettings(page: Page, role: Role, url = '/settings') {
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications' || path === '/notifications/summary') return route.fulfill({ json: { items: [], unread: 0 } })
-        if (path === '/requests/summary' || path === '/issues/count') return route.fulfill({ json: { awaitingApproval: 0, open: 0 } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
+        if (path === '/requests/summary') return route.fulfill({ json: { requested: 0 } })
+        return fallback(route)
     })
     await page.goto(url)
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()

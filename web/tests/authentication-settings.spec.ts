@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // Settings, Authentication (D040). Every response is a deterministic mock and every credential is synthetic.
@@ -17,28 +18,28 @@ const savedState = (over: Partial<typeof saved> = {}): Partial<State> => ({ stat
 type Call = { path: string; method: string; body: Record<string, unknown> | null; csrf?: string }
 async function setup(page: Page, patch: Partial<State> = {}, local: Local = { exists: true, disabled: false, canDisable: true }, localAdministrator = true) {
     const calls: Call[] = []
-    const world = { auth: { ...base, ...patch } as State, local: { ...local } }
+    const world = { auth: { ...base, ...patch } as State, local: { otherAdminExists: false, oidcWorking: false, ...local } }
     page.on('request', req => {
         const path = new URL(req.url()).pathname.replace('/api/v1', '')
         if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') calls.push({ path, method: req.method(), body: req.postData() ? (req.postDataJSON() as Record<string, unknown>) : null, csrf: req.headers()['x-csrf-token'] })
     })
     await page.route('**/api/v1/**', async route => {
         const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1', ''), method = req.method()
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-local', role: 'superuser', displayName: 'Administrator', email: '' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'test-csrf', mustChangePassword: false, localAdministrator } })
-        if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') return route.fulfill({ status: 501, json: { error: { code: 'unmocked', message: `unmocked ${method} ${path}` } } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-local', role: 'superuser', displayName: 'Administrator', email: '' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'test-csrf', mustChangePassword: false, localAdministrator, automaticApproval: [] } })
+        if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') return route.fulfill({ status: 501, json: { error: { code: 'unmocked', message: `unmocked ${method} ${path}`, requestId: 'req-test' } } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.route('**/api/v1/admin/settings/authentication**', route => {
         const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1/admin/settings/authentication', '')
         const fail = (status: number, code: string, message: string) => route.fulfill({ status, json: { error: { code, message, requestId: 'req-1' } } })
         if (path === '/local-administrator' && req.method() === 'GET') return route.fulfill({ json: world.local })
-        if (path === '/local-administrator' && req.method() === 'POST') { world.local = { exists: true, disabled: false, canDisable: false }; return route.fulfill({ status: 201, json: { username: 'admin', password: GENERATED, mustChangePassword: true } }) }
+        if (path === '/local-administrator' && req.method() === 'POST') { world.local = { exists: true, disabled: false, canDisable: false, otherAdminExists: false, oidcWorking: false }; return route.fulfill({ status: 201, json: { username: 'admin', password: GENERATED, mustChangePassword: true } }) }
         if (path === '/local-administrator/disabled') {
             const disabled = (req.postDataJSON() as { disabled: boolean }).disabled
             if (disabled && !world.local.canDisable) return fail(409, 'last_admin', 'Disabling the local administrator needs another enabled administrator.')
@@ -95,7 +96,7 @@ for (const width of [1440, 768, 390]) for (const sample of states) {
         await expect(card.getByText(sample.message, { exact: false }).first()).toBeVisible()
         if (sample.patch.readOnly) {
             await expect(card.getByLabel('Issuer', { exact: true })).toHaveAttribute('readonly', '')
-            await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toHaveCount(0)
+            await expect(card.getByRole('button', { name: 'Save OIDC Settings' })).toHaveCount(0)
             await expect(card.getByRole('switch', { name: 'Enable OIDC' })).toBeDisabled()
         }
         if (sample.patch.state === 'environment_only') await expect(card.getByText('Set by environment', { exact: false }).first()).toBeVisible()
@@ -126,11 +127,11 @@ for (const width of [1440, 390]) test(`Test names what failed and changes nothin
     let failTest = true
     await page.route('**/api/v1/admin/settings/authentication/test', route => failTest
         ? route.fulfill({ status: 422, json: { error: { code: 'oidc_discovery_failed', message: 'OIDC discovery failed: issuer could not be reached', requestId: 'req-2' } } })
-        : route.fulfill({ json: { ok: true } }))
+        : route.fulfill({ json: { ok: true, warnings: [] } }))
     const card = oidc(page)
     await card.getByLabel('Issuer', { exact: true }).fill('https://changed.example.test')
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).focus()
+    await card.getByRole('button', { name: 'Test Discovery' }).focus()
     await page.keyboard.press('Enter')
     await expect(card.getByRole('alert').filter({ hasText: 'issuer could not be reached' })).toBeVisible()
     await expect(card.getByRole('alert')).toContainText('previous configuration')
@@ -142,14 +143,14 @@ for (const width of [1440, 390]) test(`Test names what failed and changes nothin
     await expect(card.getByLabel('Client Secret', { exact: true })).toHaveValue('')
     await axe(page)
     failTest = false
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
 
     await page.route('**/api/v1/admin/settings/authentication', route => route.request().method() === 'PUT'
         ? route.fulfill({ status: 422, json: { error: { code: 'oidc_discovery_failed', message: 'OIDC discovery failed: provider metadata is invalid', requestId: 'req-3' } } })
         : route.fallback())
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Save OIDC settings' }).press('Enter')
+    await card.getByRole('button', { name: 'Save OIDC Settings' }).press('Enter')
     await expect(card.getByRole('alert').filter({ hasText: 'metadata is invalid' })).toBeVisible()
     await expect(card.getByLabel('Client Secret', { exact: true })).toHaveValue('')
     await expect(card.getByLabel('Issuer', { exact: true })).toHaveValue('https://changed.example.test')
@@ -164,7 +165,7 @@ test('saving, enabling and disabling work from the keyboard and the secret never
     const { calls, world } = await setup(page)
     const card = oidc(page)
     await expect(card.getByRole('switch', { name: 'Enable OIDC' })).toBeEnabled()
-    await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toBeDisabled()
+    await expect(card.getByRole('button', { name: 'Save OIDC Settings' })).toBeDisabled()
     await card.getByLabel('Provider Name', { exact: true }).fill('Keycloak')
     await card.getByLabel('Issuer', { exact: true }).fill(saved.issuer)
     await card.getByLabel('Client ID', { exact: true }).fill('requestarr')
@@ -174,7 +175,7 @@ test('saving, enabling and disabling work from the keyboard and the secret never
         world.auth = { ...base, ...savedState() } as State
         return route.fulfill({ json: world.auth })
     })
-    await card.getByRole('button', { name: 'Save OIDC settings' }).press('Enter')
+    await card.getByRole('button', { name: 'Save OIDC Settings' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'OIDC settings saved' })).toBeVisible()
     await expect(card.getByLabel('Client Secret', { exact: true })).toHaveValue('')
     await expect(card.getByText('Stored encrypted, never shown again. A client secret is saved; leave this blank to keep it.')).toBeVisible()
@@ -218,6 +219,22 @@ test('discarding saved settings that the environment overrides', async ({ page }
     await expect(card.getByRole('status').filter({ hasText: 'Saved settings discarded' })).toBeVisible()
     await expect(card.getByRole('button', { name: 'Discard Saved Settings' })).toHaveCount(0)
     expect(calls.filter(c => c.method === 'DELETE').map(c => c.csrf)).toEqual(['test-csrf'])
+})
+
+// The editor footer says what is saved: nothing yet, all saved, or unsaved edits, and Discard Changes restores the saved values.
+test('the OIDC footer says whether changes are saved and Discard Changes restores the saved values', async ({ page }) => {
+    await setup(page)
+    const card = oidc(page)
+    await expect(card.getByRole('status').filter({ hasText: 'Nothing saved yet' })).toBeVisible()
+    await expect(card.getByRole('button', { name: 'Discard Changes' })).toHaveCount(0)
+    await setup(page, savedState())
+    const footer = oidc(page).locator('.authFooter')
+    await expect(footer.getByRole('status')).toHaveText('All changes saved')
+    await oidc(page).getByLabel('Provider Name', { exact: true }).fill('Changed Name')
+    await expect(footer.getByRole('status')).toHaveText('Unsaved changes')
+    await oidc(page).getByRole('button', { name: 'Discard Changes' }).click()
+    await expect(footer.getByRole('status')).toHaveText('All changes saved')
+    await expect(oidc(page).getByLabel('Provider Name', { exact: true })).toHaveValue('Keycloak')
 })
 
 for (const width of [1440, 390]) test(`the local administrator card shows its status and refuses to disable the last administrator (${width}px)`, async ({ page }) => {
@@ -276,7 +293,7 @@ for (const width of [1440, 390]) test(`creating the local administrator shows th
     const card = local(page)
     await expect(card.getByText('No local administrator', { exact: false }).first()).toBeVisible()
     await expect(card.getByLabel('Current Password')).toHaveCount(0)
-    await card.getByRole('button', { name: 'Create local administrator' }).press('Enter')
+    await card.getByRole('button', { name: 'Create Local Administrator' }).press('Enter')
     const reveal = card.getByRole('group', { name: 'One-time password' })
     await expect(reveal).toContainText(GENERATED)
     await expect(reveal).toContainText('shown once')
@@ -284,7 +301,7 @@ for (const width of [1440, 390]) test(`creating the local administrator shows th
     expect(calls.find(c => c.method === 'POST')!.csrf).toBe('test-csrf')
     await axe(page)
     expect(JSON.stringify([{ ...await page.evaluate(() => ({ ...localStorage })) }, await page.evaluate(() => ({ ...sessionStorage }))])).not.toContain(GENERATED)
-    await reveal.getByRole('button', { name: 'I have saved the password' }).press('Enter')
+    await reveal.getByRole('button', { name: 'I Have Saved the Password' }).press('Enter')
     await expect(page.getByText(GENERATED)).toHaveCount(0)
     await expect(card.getByText('Enabled', { exact: true })).toBeVisible()
     await page.reload()
@@ -297,7 +314,7 @@ test('creating the local administrator when one exists reports the conflict', as
     await page.route('**/api/v1/admin/settings/authentication/local-administrator', route => route.request().method() === 'POST'
         ? route.fulfill({ status: 409, json: { error: { code: 'local_admin_exists', message: 'a local administrator already exists', requestId: 'req-5' } } }) : route.fallback())
     const card = local(page)
-    await card.getByRole('button', { name: 'Create local administrator' }).press('Enter')
+    await card.getByRole('button', { name: 'Create Local Administrator' }).press('Enter')
     await expect(card.getByRole('alert')).toContainText('already exists')
     await expect(page.getByText(GENERATED)).toHaveCount(0)
 })
@@ -388,7 +405,7 @@ test('on a first setup the switch can be ticked first and Save turns OIDC on in 
         world.auth = { ...base, ...savedState({ enabled: true }), working: true } as State
         return route.fulfill({ json: world.auth })
     })
-    await card.getByRole('button', { name: 'Save and turn on OIDC' }).click()
+    await card.getByRole('button', { name: 'Save and Turn On OIDC' }).click()
     await expect(card.getByRole('status').filter({ hasText: 'OIDC settings saved and OIDC turned on' })).toBeVisible()
     await expect(toggle).toBeChecked()
     expect(calls.find(c => c.method === 'PUT')!.body).toMatchObject({ enabled: true, clientSecret: SECRET })
@@ -406,7 +423,7 @@ test('a first setup that fails the provider check saves nothing and says so', as
     await card.getByLabel('Issuer', { exact: true }).fill(saved.issuer)
     await card.getByLabel('Client ID', { exact: true }).fill('requestarr')
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Save and turn on OIDC' }).click()
+    await card.getByRole('button', { name: 'Save and Turn On OIDC' }).click()
     await expect(card.getByRole('alert').filter({ hasText: 'issuer could not be reached' })).toContainText('Nothing was saved.')
     await expect(card.getByText('OIDC is not configured', { exact: false }).first()).toBeVisible()
 })
@@ -432,7 +449,7 @@ for (const width of [1440, 390]) test(`a new setup starts with the groups scope 
         world.auth = { ...base, ...savedState({ scopes: 'openid profile groups offline_access' }) } as State
         return route.fulfill({ json: world.auth })
     })
-    await card.getByRole('button', { name: 'Save OIDC settings' }).press('Enter')
+    await card.getByRole('button', { name: 'Save OIDC Settings' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'OIDC settings saved' })).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toMatchObject({ scopes: 'profile groups offline_access' })
     // The server's normalised list (openid added first) is what the field shows now.
@@ -445,14 +462,14 @@ test('a setup saved before scopes existed shows what it already asks for and cha
     const card = oidc(page)
     const scopes = card.getByLabel('Scopes', { exact: true })
     await expect(scopes).toHaveValue('openid profile email')
-    await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toBeDisabled()
+    await expect(card.getByRole('button', { name: 'Save OIDC Settings' })).toBeDisabled()
     await scopes.fill('openid profile email groups')
     await page.route('**/api/v1/admin/settings/authentication', route => {
         if (route.request().method() !== 'PUT') return route.fallback()
         world.auth = { ...base, ...savedState({ scopes: 'openid profile email groups' }) } as State
         return route.fulfill({ json: world.auth })
     })
-    await card.getByRole('button', { name: 'Save OIDC settings' }).press('Enter')
+    await card.getByRole('button', { name: 'Save OIDC Settings' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'OIDC settings saved' })).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ enabled: false, providerName: 'Keycloak', issuer: saved.issuer, clientId: 'requestarr', scopes: 'openid profile email groups', ...groupDefaults })
 })
@@ -463,7 +480,7 @@ for (const width of [1440, 390]) test(`Test shows a warning, not a failure, when
     await page.route('**/api/v1/admin/settings/authentication/test', route => route.fulfill({ json: { ok: true, warnings: ['The provider does not list the groups scope, so the groups claim may be missing from ID tokens.'] } }))
     const card = oidc(page)
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
     await expect(card.getByText('does not list the groups scope', { exact: false })).toBeVisible()
     await expect(card.getByRole('alert')).toHaveCount(0)
@@ -476,7 +493,7 @@ test('a passing Test with no warnings shows none', async ({ page }) => {
     await setup(page, savedState())
     await page.route('**/api/v1/admin/settings/authentication/test', route => route.fulfill({ json: { ok: true, warnings: [] } }))
     const card = oidc(page)
-    await card.getByRole('button', { name: 'Test OIDC connection' }).press('Enter')
+    await card.getByRole('button', { name: 'Test Discovery' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'Discovery passed' })).toBeVisible()
     await expect(card.getByText('does not list', { exact: false })).toHaveCount(0)
 })
@@ -501,7 +518,7 @@ for (const width of [1440, 390]) test(`Assign roles from groups is off, shows th
     await setup(page, savedState())
     await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
-    await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).not.toBeChecked()
+    await expect(box.getByRole('switch', { name: 'Assign roles from groups' })).not.toBeChecked()
     await expect(box.getByText('can change roles', { exact: false })).toBeVisible()
     await expect(box.getByLabel('Group claim')).toHaveValue('groups')
     await expect(box.getByLabel('Superuser group')).toHaveValue('owner')
@@ -518,8 +535,8 @@ for (const width of [1440, 390]) test(`switching mapping on and renaming a group
     await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const card = oidc(page)
     const box = groupsBox(card)
-    await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toBeDisabled()
-    await box.getByRole('checkbox', { name: 'Assign roles from groups' }).check()
+    await expect(card.getByRole('button', { name: 'Save OIDC Settings' })).toBeDisabled()
+    await box.getByRole('switch', { name: 'Assign roles from groups' }).check()
     await box.getByLabel('Superuser group').fill('Household-Owners')
     await box.getByLabel('Group claim').fill('roles')
     await page.route('**/api/v1/admin/settings/authentication', route => {
@@ -527,11 +544,11 @@ for (const width of [1440, 390]) test(`switching mapping on and renaming a group
         world.auth = { ...base, ...savedState({ assignRolesFromGroups: true, ownerGroup: 'Household-Owners', groupsClaim: 'roles' }) } as State
         return route.fulfill({ json: world.auth })
     })
-    await card.getByRole('button', { name: 'Save OIDC settings' }).press('Enter')
+    await card.getByRole('button', { name: 'Save OIDC Settings' }).press('Enter')
     await expect(card.getByRole('status').filter({ hasText: 'OIDC settings saved' })).toBeVisible()
     expect(calls.find(c => c.method === 'PUT')!.body).toMatchObject({ assignRolesFromGroups: true, ownerGroup: 'Household-Owners', groupsClaim: 'roles', adminGroup: 'admin', userGroup: 'user', viewerGroup: 'viewer' })
-    await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).toBeChecked()
-    await expect(card.getByRole('button', { name: 'Save OIDC settings' })).toBeDisabled()
+    await expect(box.getByRole('switch', { name: 'Assign roles from groups' })).toBeChecked()
+    await expect(card.getByRole('button', { name: 'Save OIDC Settings' })).toBeDisabled()
     await noOverflow(page)
     await axe(page)
 })
@@ -541,21 +558,21 @@ for (const width of [1440, 390]) test(`the group settings are read-only when the
     await setup(page, { state: 'environment_only', effective: { ...saved, enabled: true }, readOnly: true, secretConfigured: true, working: true })
     await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
-    await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).toBeDisabled()
+    await expect(box.getByRole('switch', { name: 'Assign roles from groups' })).toBeDisabled()
     for (const name of ['Group claim', 'Superuser group', 'Admin group', 'Requester group', 'Viewer group']) await expect(box.getByLabel(name)).toHaveAttribute('readonly', '')
     await expect(box.getByText('Set by environment', { exact: false })).toBeVisible()
     await noOverflow(page)
     await axe(page)
 })
 
-test('a response from before the group settings existed shows the defaults with mapping off', async ({ page }) => {
+test('a response from before the group settings existed shows the defaults with mapping off', { annotation: { type: 'breaks-contract', description: 'answers as a server from before the group settings existed' } }, async ({ page }) => {
     const { effective } = savedState()
     const old = { ...effective } as Record<string, unknown>
     for (const key of Object.keys(groupDefaults)) delete old[key]
     await setup(page, { ...savedState(), effective: old as typeof saved })
     await page.getByRole('tab', { name: 'Group-to-role mappings' }).click()
     const box = groupsBox(oidc(page))
-    await expect(box.getByRole('checkbox', { name: 'Assign roles from groups' })).not.toBeChecked()
+    await expect(box.getByRole('switch', { name: 'Assign roles from groups' })).not.toBeChecked()
     await expect(box.getByLabel('Admin group')).toHaveValue('admin')
 })
 

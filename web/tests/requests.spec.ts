@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test, type Page, type Route } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 function request(overrides = {}) {
@@ -14,7 +15,8 @@ function request(overrides = {}) {
 async function mockApp(page: Page, handler: (route: Route, url: URL) => Promise<void>, role = 'requester') {
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
-        if (url.pathname === '/api/v1/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role, email: 'user@example.test', displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token' } })
+        if (url.pathname === '/api/v1/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role, email: 'user@example.test', displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        if (url.pathname.endsWith('/summary')) return fallback(route)
         return handler(route, url)
     })
 }
@@ -58,7 +60,7 @@ test('request detail uses the reference status treatments and gives managers the
     await expect(dialog.getByText('Unknown', { exact: true })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'Manage request' })).toBeVisible()
     await dialog.getByRole('button', { name: 'Approve' }).click()
-    await expect(dialog.getByRole('group', { name: 'Confirm Request Status Change' })).toContainText('Change Request Status To Approved?')
+    await expect(dialog.getByRole('group', { name: 'Confirm Request Status Change' })).toContainText('Change Request Status to Approved?')
     await dialog.getByRole('button', { name: 'Confirm', exact: true }).click()
     await expect(dialog.locator('.requestDetailFacts .badge')).toHaveText('Approved')
     expect(calls).toHaveLength(1)
@@ -80,7 +82,7 @@ test('bookmark opens Requests, reflects all controls, and survives reload', asyn
     await expect(page.getByLabel('Sort by')).toHaveValue('oldest')
     await expect(page.getByLabel('Requests per page')).toHaveValue('25')
     await expect(page.getByRole('button', { name: 'My Requests', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    expect(calls.at(-1)?.searchParams.toString()).toBe(new URLSearchParams(query).toString())
+    await expect.poll(() => calls.at(-1)?.searchParams.toString()).toBe(new URLSearchParams(query).toString())
     await page.reload()
     await expect(page.getByRole('searchbox', { name: 'Search Titles' })).toHaveValue('arrival')
     await expect(page.getByRole('heading', { name: 'Arrival', exact: true })).toBeVisible()
@@ -131,7 +133,7 @@ test('expired bookmarked cursor restarts while preserving filters', async ({ pag
     await expect(page).not.toHaveURL(/cursor=/)
     expect(new URL(page.url()).searchParams.get('q')).toBe('arrival')
     expect(new URL(page.url()).searchParams.get('mediaType')).toBe('movie')
-    await expect(page.getByRole('heading', { name: 'No matching requests' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No matching requests.' })).toBeVisible()
 })
 
 for (const role of ['viewer', 'requester', 'admin']) {

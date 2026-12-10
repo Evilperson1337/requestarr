@@ -24,13 +24,13 @@ func TestBrowseLibraryGroupsCopiesAndKeepsIssuesSourceSpecificIntegration(t *tes
 	plexItems := []inventory.Item{
 		{SourceID: plex.ID, SourceItemID: "no-id", MediaType: domain.MediaMovie, Title: title("No IDs"), Year: 2020, ExternalURL: "https://plex.example.test/no-id"},
 		{SourceID: plex.ID, SourceItemID: "different-id-kind", MediaType: domain.MediaMovie, Title: title("No Shared ID"), Year: 2021, ExternalIDs: map[string]string{"tmdb": "42"}, ExternalURL: "https://plex.example.test/different-id-kind"},
-		{SourceID: plex.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Old Catalog Title"), Year: 2018, ExternalIDs: map[string]string{"tmdb": "9001"}},
+		{SourceID: plex.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Old Catalog Title"), Year: 2018, ExternalIDs: map[string]string{"tmdb": "9001"}, AddedAt: observed.Add(-48 * time.Hour)},
 		{SourceID: plex.ID, SourceItemID: "edition-a", MediaType: domain.MediaMovie, Title: title("Distinct Editions"), Year: 2019, ExternalIDs: map[string]string{"tmdb": "111"}},
 	}
 	jellyfinItems := []inventory.Item{
 		{SourceID: jellyfin.ID, SourceItemID: "no-id", MediaType: domain.MediaMovie, Title: title("No IDs"), Year: 2020, ExternalURL: "https://jellyfin.example.test/no-id"},
 		{SourceID: jellyfin.ID, SourceItemID: "different-id-kind", MediaType: domain.MediaMovie, Title: title("No Shared ID"), Year: 2021, ExternalIDs: map[string]string{"imdb": "tt42"}, ExternalURL: "https://jellyfin.example.test/different-id-kind"},
-		{SourceID: jellyfin.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Current Catalog Title"), Year: 2022, ExternalIDs: map[string]string{"tmdb": "9001"}},
+		{SourceID: jellyfin.ID, SourceItemID: "shared-id", MediaType: domain.MediaMovie, Title: title("Current Catalog Title"), Year: 2022, ExternalIDs: map[string]string{"tmdb": "9001"}, AddedAt: observed.Add(-24 * time.Hour)},
 		{SourceID: jellyfin.ID, SourceItemID: "edition-b", MediaType: domain.MediaMovie, Title: title("Distinct Editions"), Year: 2019, ExternalIDs: map[string]string{"tmdb": "222"}},
 	}
 	for _, fixture := range []struct {
@@ -54,7 +54,8 @@ func TestBrowseLibraryGroupsCopiesAndKeepsIssuesSourceSpecificIntegration(t *tes
 	for _, item := range page.Items {
 		byTitle[fixtureName(item.Title)] = item
 	}
-	for _, name := range []string{"No IDs", "No Shared ID", "Old Catalog Title"} {
+	// The shared-identity group is named by its most recently added copy, here Jellyfin's.
+	for _, name := range []string{"No IDs", "No Shared ID", "Current Catalog Title"} {
 		item := byTitle[name]
 		if len(item.Copies) != 2 {
 			t.Fatalf("%s item = %+v, want one Plex and one Jellyfin copy", name, item)

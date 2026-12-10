@@ -1,67 +1,53 @@
 # Requestarr project status
 
-Date: 2026-10-24. Replaces the 2026-10-21 assessment (about 35-40% complete, not releasable), which is in git history. Scope reference: [V1_SCOPE](../V1_SCOPE.md). Work was tracked as tickets 01-28 in `.scratch/v1-completion/`.
+Date: 2026-12-08. Replaces the 2026-10-24 assessment, which is in git history. Scope reference: [V1_SCOPE](../V1_SCOPE.md). The V1 build was tracked as tickets 01-28 in `.scratch/v1-completion/`.
 
 ## Verdict
 
-**Feature-complete for V1 scope against fixtures and mocks; not yet release-ready.** Every V1 "Required" item below is implemented and tested except that settings and operational status lack a log view, but nothing has been run against real third-party services, the release workflow has never run on a tag, and a few quality gaps are open (listed in section 4). Calling this "V1 complete" would overstate what was verified.
+**Every V1 required item is implemented. A stable release still needs a recorded live acceptance run, a security review and a manual screen-reader pass.** Release candidates up to `v0.1.0-rc.12` have been published. Work done after rc.12 is not in any published image.
 
-## 1. Acceptance run (2026-10-24)
+## 1. Checks
 
-| Check | Result |
-|---|---|
-| `make fmt test vet web-check` | PASS |
-| `make test-integration` (PostgreSQL 17, compose) | PASS, run twice. The earlier Plex music failure was test pollution (a cleanup that ignored a foreign-key error left open music requests that crowded the test's 50-item work list); fixed in `aliases_integration_test.go` |
-| `make check-login` (scripted Keycloak login) | PASS against Keycloak 26.3 |
-| Frontend tests (`npm test`, Playwright, 59 tests incl. axe audit) | PASS |
-| `goreleaser check`, `goreleaser release --snapshot`, Docker build, `make check-container` | PASS (recorded in [RELEASES](../RELEASES.md)) |
+`scripts/check.sh` runs formatting, Go tests, `go vet`, the PostgreSQL integration tests, the web type check and the browser tests. It passed on 2026-12-08. `govulncheck ./...` and `npm audit` reported nothing on the same day.
 
-Ran with `REQUESTARR_POSTGRES_PORT=5433` because port 5432 was in use on the test machine.
+The `Release` workflow succeeded for `v0.1.0-rc.10`, `rc.11` and `rc.12`. What it builds and signs is in [RELEASES](../RELEASES.md).
 
 ## 2. V1 scope status
 
 | V1 required item | Status | Notes |
 |---|---|---|
-| Go service, React/TS UI, PostgreSQL | Done | Single binary embeds the UI; built in every release path |
-| First-run Get started checklist | Done | After local administrator sign-in, a checklist computed from live state links to the Settings that apply each item (D038). It replaced the inactive draft wizard, which applied nothing |
-| OIDC-only auth, Keycloak tested | Done | Scripted login passes; dev-only HTTP loopback issuer (D022) |
-| Viewer / requester / admin roles | Done | Role matrix tests cover every mutating route |
-| TMDB, MusicBrainz, IGDB resolvers | Done (fixtures) | Never run against the live services |
-| Resolved-item modal | Done | Keyboard operable (focus trap, Escape) |
+| Go service, React/TS UI, PostgreSQL | Done | One binary embeds the UI |
+| First-run Get started checklist | Done | Computed from live state (D038) |
+| OIDC for people, one local administrator (D040), Keycloak tested | Done | Scripted login against the development Keycloak |
+| Viewer, requester and admin roles | Done | Role matrix tests cover every mutating route |
+| TMDB, MusicBrainz, IGDB resolvers | Done | See gap 1 |
+| Resolved-item dialog | Done | Keyboard operable |
 | One request per canonical item | Done | Integration-tested |
-| Requests page: search, filter, sort, My Requests, pagination | Done | URL-bookmarkable |
-| Auto-subscribe requester; Notify Me | Done | |
-| IGDB game platforms, Any / OR semantics | Done | Per-platform availability (D021) |
-| Request states incl. cancel; admin actions with audit | Done | |
-| Metadata cache / local catalog | Done (cache TTL/refresh not re-verified) | No TTL/refresh behaviour was re-verified in this pass |
-| Audiobook requests by ASIN, Audiobookshelf source (D031) | Done (fixtures) | Audnexus/Audible resolver, read-only Audiobookshelf adapter, request UI, Library tab; never run against a real Audiobookshelf, Audnexus or Audible; no retry job for unresolved ASINs; title-only (not author) suggested matches |
-| Plex, Jellyfin, Navidrome, RomM sources | Done (fixtures) | One adapter contract suite; none run against a real server |
+| Requests page with search, filter, sort, My Requests, pagination | Done | URL-bookmarkable |
+| Auto-subscribe requester, Notify Me | Done | |
+| IGDB game platforms with Any and OR matching | Done | Per-platform availability (D021) |
+| Request states including cancel, admin actions with audit | Done | |
+| Metadata cache and local catalog | Done | Cache expiry and refresh have not been re-verified since 2026-10-24 |
+| Audiobook requests by ASIN, Audiobookshelf source (D031) | Done | A book the library holds is previewed from the library record. No retry job for unresolved ASINs. Suggested matches use the title only |
+| Plex, Jellyfin, Navidrome, RomM sources | Done | One shared adapter contract suite |
 | Background sync into normalized inventory | Done | Persistent runner, no-overlap lease, retry, Sync now |
-| Automatic reconciliation and availability notification | Done | Failed syncs never create absence; suggested-matches review |
-| In-app notifications and Apprise | Done | Apprise delivery is at-least-once (duplicates possible) |
-| Settings and operational status | Mostly done | Providers, Sources, jobs and recent errors shown; **no log viewer** |
+| Automatic reconciliation and availability notification | Done | A failed sync never creates absence |
+| In-app notifications and Apprise | Done | See gap 5 |
+| Settings and operational status | Done | Providers, Sources, jobs, recent errors and a server log viewer |
 | Artwork shape per media type | Done | |
 
-## 3. What changed since the last assessment
+## 3. Open gaps
 
-Tickets 01-28 delivered: documentation refresh, branch rename, AGPL licence and module path, role/last-admin guards, consistent error shape, availability evidence, request cancel and leave, the persistent job runner and Sync now, the shared adapter contract suite and the Plex, RomM, Jellyfin and Navidrome adapters, suggested matches, request search/pagination and its page controls, role-matrix tests, the setup wizard (all steps and Finish; retired later in D038), the operational status view, frontend smoke and accessibility tests, the scripted Keycloak check, the release pipeline fixes, and upgrade/backup and supply-chain documentation. Real bugs found along the way include first sign-in failing with HTTP 500 (non-UUID user id), a wrong dev-realm callback URL, and a stale committed UI bundle that releases would have embedded.
+1. **No recorded live acceptance run.** The owner has used a deployment with real Plex, Jellyfin, RomM, Audiobookshelf and IGDB, but nothing records what was checked. Navidrome, Apprise, MusicBrainz and Audnexus/Audible have no record of a live run.
+2. **No security review.**
+3. **Content-Security-Policy is new (2026-12-09).** Scripts, connections and framing are limited to Requestarr's origin; images may also come from the four catalog image hosts. The full browser suite ran on the production build with the policy in report-only mode and reported nothing but the fake hosts in test data. Signed-in pages on a live server have not been checked under it.
+4. **Accessibility is not closed** (ticket 26 is `ready-for-human`). Browser tests run axe checks and phone layouts, but nobody has done a manual screen-reader pass. See [the audit](../ACCESSIBILITY_AUDIT.md).
+5. **Apprise can deliver twice** after an ambiguous upstream response.
+6. **Visual differences** from the approved screens are tracked in `.scratch/obsidian-redesign/`.
 
-## 4. Remaining gaps (explicit)
+## 4. Next steps
 
-1. **No live acceptance.** TMDB, IGDB, MusicBrainz, Jellyfin, Plex, RomM, Navidrome, Audiobookshelf, Audnexus/Audible and Apprise have only been exercised against fixtures/mocks. Real-service runs may surface contract drift.
-2. **Closed: provider credentials apply at once.** The TMDB token, IGDB secret and client ID and the Apprise key reload the providers without a restart (D039).
-3. **Closed: the approval policy takes effect.** Media types an administrator marks auto-approve start approved (D036).
-4. **Release not finished.** `release.yml` has never run on a tag. The multi-arch image, SBOM, provenance and signing from D023 are now written into the workflow (see RELEASES.md) but unconfirmed until a tag is pushed, so no image is published yet.
-5. **Accessibility not fully closed** (ticket 26 is `ready-for-human`): no manual screen-reader pass, keyboard walk-through only for the request dialog, only two widths tested, and the Requests page and dialog were not compared with the mockups. Known mockup gaps: Home panels, per-library settings cards with Test Connection, notification badge, activity page. See [the audit](../ACCESSIBILITY_AUDIT.md).
-6. **No log viewer** in operational status (V1 scope names "logs").
-7. **Apprise duplicates** are possible after an ambiguous upstream acceptance.
-8. **No security review** was performed, and frontend tests are end-to-end with a mocked API only (no component tests).
-9. **Frontend mocks can drift** from `api/openapi.yaml`; nothing checks them against it.
-
-## 5. Suggested next steps
-
-1. Run the stack against real Jellyfin/Plex/RomM/Navidrome/TMDB/IGDB/Apprise instances and fix what breaks.
-2. Implement D023 in `release.yml` and cut a pre-release tag to prove the pipeline.
-3. Decide whether request policy is V1 or post-V1; either enforce them or narrow the scope text.
-4. Finish the accessibility pass by hand and add the log view or drop "logs" from the scope.
-5. Security review of auth, setup checks (outbound request handling) and the admin routes.
+1. Write down a live acceptance run against the real services and fix what it finds.
+2. Review sign-in, outbound requests and the administrator routes for security.
+3. Do the screen-reader pass.
+4. Cut the next release candidate.

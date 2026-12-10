@@ -5,5 +5,5 @@ import type { MoviePreviewState } from '../api'
 export function LibraryTags({ preview }: { preview: MoviePreviewState }) {
     return <ul className="tags" aria-label="Library Availability">{preview.availability === 'available' && preview.libraries?.length
         ? preview.libraries.map(link => <li key={link.name}>{link.url ? <a className="tag tag-available" href={link.url} target="_blank" rel="noreferrer">{link.name}: Available</a> : <span className="tag tag-available">{link.name}: Available</span>}</li>)
-        : <li className={`tag${preview.availability === 'available' ? ' tag-available' : ''}`}>{preview.availability === 'available' ? 'Available' : preview.availability === 'missing' ? 'Not In Your Libraries' : 'Availability Unknown'}</li>}</ul>
+        : <li className={`tag${preview.availability === 'available' ? ' tag-available' : ''}`}>{preview.availability === 'available' ? 'Available' : preview.availability === 'missing' ? 'Not in Your Libraries' : 'Availability Unknown'}</li>}</ul>
 }

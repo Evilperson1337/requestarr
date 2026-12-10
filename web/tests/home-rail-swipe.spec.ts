@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './contract'
 import { capabilitiesFor } from './capabilities'
 
 test.use({ hasTouch: true })
@@ -12,14 +12,14 @@ async function openHome(page: Page) {
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/requests') return route.fulfill({ json: { items: [], nextCursor: null } })
         if (path === '/library/recent') return route.fulfill({ json: { items: url.searchParams.get('types') === 'movie,tv' ? films : [] } })
         if (path === '/search/types') return route.fulfill({ json: { types: [] } })
-        return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'unmocked' } } })
+        return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } })
     })
     await page.goto('/')
-    const shelf = page.getByRole('region', { name: 'New movies and shows in your libraries' })
+    const shelf = page.getByRole('region', { name: 'Recently Added Movies and TV' })
     await expect(titles(shelf).first()).toHaveText('Film 1')
     return shelf
 }

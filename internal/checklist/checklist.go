@@ -26,6 +26,8 @@ type Item struct {
 	Title    string `json:"title"`
 	Required bool   `json:"required"`
 	Done     bool   `json:"done"`
+	// Pending is true while a connected library has not finished its first sync (not done yet).
+	Pending bool `json:"pending,omitempty"`
 	// Detail says what is missing or what to do next; empty when done.
 	Detail string `json:"detail,omitempty"`
 }
@@ -137,6 +139,7 @@ func libraries(o opstatus.Overview) Item {
 		if source.LastSnapshotAt != nil {
 			return Item{Key: Libraries, Title: item.Title, Required: true, Done: true}
 		}
+		item.Pending = true
 		item.Detail = source.Name + " is connected and waiting for its first completed sync."
 		if source.Name == "" {
 			item.Detail = "A library is connected and waiting for its first completed sync."

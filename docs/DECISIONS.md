@@ -426,7 +426,7 @@ Why: diagnosing the OIDC, RomM and song-search problems of 2026-11-07 meant gues
 
 ## D044 — SignalLuxe visual direction, and Logs as a primary route for administrators
 
-Accepted (2026-11-09). Plan: `.scratch/redesign/PLAN.md`; handoff: `references/requestarr-signalluxe-handoff/`. Amends D042.
+Accepted (2026-11-09). Plan: `.scratch/redesign/PLAN.md`; handoff: `references/requestarr-signalluxe-handoff/`. Amends D042. (That folder and `references/mockups/` were removed on 2026-12-08; both are in git history.)
 
 - **Visual direction:** the dark navy SignalLuxe theme (tokens in `web/src/styles.css`, backdrop and emblem in `web/src/assets/`) replaces the black-and-lime look and the visual part of `references/mockups/final/` and `docs/UI_UX.md`. The product behavior in those documents is unchanged. Concept images are direction only: no "Trending" labels, no invented counts, no acquisition content, and Request keeps its Preview and search semantics. Accessibility and responsive layout still win over pixel matching.
 - **Logs:** a primary nav entry and the route `/logs` for administrators and superusers. The Settings, Logs tab is removed in favour of that route (no duplicate page); diagnostics tokens move with it and stay superuser-only. `GET /admin/logs` is `accessAdmin`, no longer superuser-only, so it is no longer one of the `x-required-role: superuser` operations (the list is 19). Reason: administrators already read sources and sync runs in Activity, and the buffer holds only what the process logs, which by `TestNoLogFieldCarriesACredentialOrPersonalData` carries no credential or personal data. Diagnostics tokens stay superuser-only, and a token is still created by a superuser (D043).

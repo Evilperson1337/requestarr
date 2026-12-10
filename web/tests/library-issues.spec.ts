@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -24,15 +25,15 @@ async function mock(page: Page, role: string, handlers: (path: string, url: URL,
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
         const body = request.method() === 'GET' ? undefined : request.postDataJSON?.() ?? undefined
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         calls.push({ method: request.method(), path, search: url.search, body })
         const custom = handlers(path, url, request.method(), body)
         if (custom !== undefined) return route.fulfill(custom as any)
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv', 'game', 'album', 'audiobook'] } })
-        if (path === '/library/items') return route.fulfill({ json: { items: [], nextCursor: null } })
+        if (path === '/library/items') return route.fulfill({ json: { items: [], nextCursor: null, total: 0 } })
         if (path === '/issues/summary') return route.fulfill({ json: { open: 0 } })
         if (path === '/issues') return route.fulfill({ json: { items: [], nextCursor: null } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     return calls
 }
@@ -41,9 +42,9 @@ test('the Library lists one media type at a time and loads more on request', asy
     const calls = await mock(page, 'viewer', (path, url) => {
         if (path !== '/library/items') return undefined
         const type = url.searchParams.get('type') as keyof typeof kinds
-        if (type === 'movie' && !url.searchParams.get('cursor')) return { json: { items: [item('a', 'Arrival', 'movie', { artworkUrl: '/api/v1/library/items/a/artwork' })], nextCursor: 'c2' } }
-        if (type === 'movie') return { json: { items: [item('b', 'Blade Runner', 'movie')], nextCursor: null } }
-        return { json: { items: [item('g', 'Hades II', 'game', { year: undefined, detail: 'Windows', source: 'RomM', sourceKind: 'romm' })], nextCursor: null } }
+        if (type === 'movie' && !url.searchParams.get('cursor')) return { json: { items: [item('a', 'Arrival', 'movie', { artworkUrl: '/api/v1/library/items/a/artwork' })], nextCursor: 'c2', total: 1 } }
+        if (type === 'movie') return { json: { items: [item('b', 'Blade Runner', 'movie')], nextCursor: null, total: 1 } }
+        return { json: { items: [item('g', 'Hades II', 'game', { year: undefined, detail: 'Windows', source: 'RomM', sourceKind: 'romm' })], nextCursor: null, total: 1 } }
     })
     await page.goto('/library')
     // Paging and the type filter live in the grid, which opens from a shelf (ticket 05).
@@ -63,7 +64,7 @@ test('search and the library filter are sent to the server', async ({ page }) =>
     const calls = await mock(page, 'viewer')
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies' }).click()
-    await page.getByLabel('Search The Library').fill('arrival')
+    await page.getByLabel('Search the Library').fill('arrival')
     await page.getByRole('button', { name: /^Filters/ }).click()
     await page.getByLabel('Library', { exact: true }).selectOption('plex')
     await expect.poll(() => calls.some(c => c.search.includes('q=arrival') && c.search.includes('source=plex'))).toBe(true)
@@ -72,7 +73,7 @@ test('search and the library filter are sent to the server', async ({ page }) =>
 
 test('anyone can report an issue with an item; Other needs words; the kinds fit the media type', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _url, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x', openIssues: 2 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x', openIssues: 2 })], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'POST') return { status: 201, json: { issue: issue('i1', 'Arrival'), joined: false } }
         return undefined
     })
@@ -80,9 +81,9 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
     await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
     const dialog = page.getByRole('dialog', { name: /Arrival/ })
-    await expect(dialog.getByRole('link', { name: 'Open In Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/x')
-    await expect(dialog.getByRole('status')).toHaveText('2 open issues across the available copies.')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await expect(dialog.getByRole('link', { name: 'Open in Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/x')
+    await expect(dialog.getByRole('status').filter({ hasText: 'open issues' })).toHaveText('2 open issues across the available copies.')
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await expect(dialog.getByRole('radio')).toHaveCount(5)
     await dialog.getByRole('radio', { name: 'Other' }).check()
     await dialog.getByRole('radio', { name: 'Other' }).press('Enter')
@@ -90,7 +91,7 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await expect(dialog.getByRole('heading', { name: 'Step 2 of 3: Affected Content' })).toBeFocused()
     await dialog.getByRole('button', { name: 'Continue' }).click()
-    await expect(dialog.getByRole('button', { name: 'Send report' })).toBeDisabled()
+    await expect(dialog.getByRole('button', { name: 'Send Report' })).toBeDisabled()
     await dialog.getByRole('button', { name: 'Back' }).click()
     await dialog.getByRole('button', { name: 'Back' }).click()
     await dialog.getByRole('radio', { name: 'Subtitles' }).check()
@@ -98,14 +99,14 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
     await dialog.getByRole('button', { name: 'Continue' }).click()
     expect(calls.filter(c => c.method === 'POST' && c.path === '/issues')).toHaveLength(0)
     await dialog.getByLabel('Details (Optional)').fill('out of sync')
-    await dialog.getByRole('button', { name: 'Send report' }).click()
+    await dialog.getByRole('button', { name: 'Send Report' }).click()
     await expect(dialog.getByText('Thanks, your report was sent.')).toBeVisible()
     expect(calls.find(c => c.method === 'POST')!.body).toEqual({ libraryItemId: 'a', kind: 'subtitles', description: 'out of sync' })
 })
 
 test('a series report can name a season and episode, a game offers game kinds, and joining says so', async ({ page }) => {
     const calls = await mock(page, 'requester', (path, url, method) => {
-        if (path === '/library/items') return { json: { items: [url.searchParams.get('type') === 'game' ? item('g', 'Hades II', 'game') : item('s', 'Severance', 'tv')], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [url.searchParams.get('type') === 'game' ? item('g', 'Hades II', 'game') : item('s', 'Severance', 'tv')], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'POST') return { status: 200, json: { issue: issue('i1', 'Severance'), joined: true } }
         return undefined
     })
@@ -113,7 +114,7 @@ test('a series report can name a season and episode, a game offers game kinds, a
     await page.getByRole('button', { name: 'View all TV' }).click()
     await page.getByRole('button', { name: /Severance/ }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await dialog.getByRole('radio', { name: 'Audio' }).check()
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await dialog.getByRole('radio', { name: 'One Season or Episode' }).check()
@@ -121,20 +122,20 @@ test('a series report can name a season and episode, a game offers game kinds, a
     await dialog.getByLabel('Season Number').fill('2')
     await dialog.getByLabel('Episode Number (Optional)').fill('4')
     await dialog.getByRole('button', { name: 'Continue' }).click()
-    await dialog.getByRole('button', { name: 'Send report' }).click()
+    await dialog.getByRole('button', { name: 'Send Report' }).click()
     await expect(dialog.getByText('Added to the existing report.')).toBeVisible()
     expect(calls.find(c => c.method === 'POST')!.body).toEqual({ libraryItemId: 's', kind: 'audio', part: { episodes: [{ season: 2, episode: 4 }] } })
     await dialog.getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: 'Games', exact: true }).click()
     await page.getByRole('button', { name: /Hades II/ }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Report An Issue' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Report an Issue' }).click()
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Wrong region' })).toBeVisible()
     await expect(page.getByRole('dialog').getByRole('radio', { name: 'Subtitles' })).toHaveCount(0)
 })
 
 test('an album report can name the tracks, which load with the single item', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _u, method) => {
-        if (path === '/library/items') return { json: { items: [item('al', 'Kid A', 'album', { year: 2000 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('al', 'Kid A', 'album', { year: 2000 })], nextCursor: null, total: 1 } }
         if (path === '/library/items/al') return { json: item('al', 'Kid A', 'album', { tracks: [{ id: 't1', title: 'Everything in Its Right Place', position: 1 }, { id: 't2', title: 'Kid A', position: 2 }] }) }
         if (path === '/issues' && method === 'POST') return { status: 201, json: { issue: issue('i1', 'Kid A'), joined: false } }
         return undefined
@@ -143,30 +144,30 @@ test('an album report can name the tracks, which load with the single item', asy
     await page.getByRole('button', { name: 'View all Music' }).click()
     await page.getByRole('button', { name: /Kid A/ }).click()
     const dialog = page.getByRole('dialog')
-    await dialog.getByRole('button', { name: 'Report An Issue' }).click()
+    await dialog.getByRole('button', { name: 'Report an Issue' }).click()
     await dialog.getByRole('radio', { name: 'Audio' }).check()
     await dialog.getByRole('button', { name: 'Continue' }).click()
     await dialog.getByRole('checkbox', { name: /^2 Kid A$/ }).check()
     await dialog.getByRole('button', { name: 'Continue' }).click()
-    await dialog.getByRole('button', { name: 'Send report' }).click()
+    await dialog.getByRole('button', { name: 'Send Report' }).click()
     await expect(dialog.getByText('Thanks, your report was sent.')).toBeVisible()
     expect(calls.find(c => c.method === 'POST')!.body).toEqual({ libraryItemId: 'al', kind: 'audio', part: { tracks: [{ id: 't2', position: 2, title: 'Kid A' }] } })
 })
 
 test('hitting the report limit is explained', async ({ page }) => {
     await mock(page, 'viewer', (path, _u, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null } }
-        if (path === '/issues' && method === 'POST') return { status: 429, json: { error: { code: 'rate_limited', message: 'slow down' } } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null, total: 1 } }
+        if (path === '/issues' && method === 'POST') return { status: 429, json: { error: { code: 'rate_limited', message: 'slow down', requestId: 'req-test' } } }
         return undefined
     })
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies' }).click()
     await page.getByRole('button', { name: /Arrival/ }).click()
-    await page.getByRole('button', { name: 'Report An Issue' }).click()
+    await page.getByRole('button', { name: 'Report an Issue' }).click()
     await page.getByRole('radio', { name: 'Video' }).check()
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Continue' }).click()
-    await page.getByRole('button', { name: 'Send report' }).click()
+    await page.getByRole('button', { name: 'Send Report' }).click()
     await expect(page.getByRole('alert')).toContainText('You have reported a lot of issues recently')
 })
 
@@ -182,7 +183,7 @@ test('only administrators get an open-issue count in the sidebar', async ({ page
 
 test('opens an accessible issue from a library item without leaving the Library', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _url, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { openIssues: 1 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { openIssues: 1 })], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'GET') return { json: { items: [issue('i1', 'Arrival')], nextCursor: null } }
         if (path === '/issues/i1') return { json: { issue: issue('i1', 'Arrival', { description: 'Subtitles are late.' }), youReported: true, reporters: [], events: [] } }
         return undefined
@@ -225,7 +226,7 @@ test('an administrator sees the cover and a link to the item, and sets its statu
     await page.goto('/issues?issueId=i1')
     await expect(page.getByRole('heading', { name: 'Arrival (2016)', level: 2 })).toBeVisible()
     await expect(page.getByRole('img', { name: 'Cover for Arrival' })).toHaveAttribute('src', '/api/v1/library/items/a/artwork')
-    await expect(page.getByRole('link', { name: 'Open In Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/a')
+    await expect(page.getByRole('link', { name: 'Open in Plex' })).toHaveAttribute('href', 'https://plex.example/web#!/a')
     await expect(page.getByRole('list').filter({ hasText: 'Sam reported this' })).toBeVisible()
     await expect(page.getByText('Sam: late')).toBeVisible()
     const select = page.getByRole('combobox', { name: 'Status' })
@@ -245,8 +246,8 @@ test('an administrator sees the cover and a link to the item, and sets its statu
 test('a reporter can comment and stop following but cannot decide; a stranger gets a plain not-found', async ({ page }) => {
     const calls = await mock(page, 'requester', (path, _u, method) => {
         if (path === '/issues/i1' && method === 'GET') return { json: { issue: issue('i1', 'Arrival'), youReported: true, reporters: [], events: [] } }
-        if (path === '/issues/nope') return { status: 404, json: { error: { code: 'issue_not_found', message: 'no' } } }
-        return { status: 204, body: '' }
+        if (path === '/issues/nope') return { status: 404, json: { error: { code: 'issue_not_found', message: 'no', requestId: 'req-test' } } }
+        return { status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } }
     })
     await page.goto('/issues?issueId=i1')
     await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
@@ -261,7 +262,7 @@ test('a reporter can comment and stop following but cannot decide; a stranger ge
 
 for (const [name, open] of [
     ['Library', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await expect(page.getByRole('button', { name: /Arrival/ })).toBeVisible() }],
-    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report An Issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
+    ['Library report dialog', async (page: Page) => { await page.goto('/library'); await page.getByRole('button', { name: 'View all Movies' }).click(); await page.getByRole('button', { name: /Arrival/ }).click(); await page.getByRole('button', { name: 'Report an Issue' }).click(); await expect(page.getByRole('radio').first()).toBeVisible() }],
     ['Issues', async (page: Page) => { await page.goto('/issues'); await expect(page.getByRole('link', { name: /Severance/ })).toBeVisible() }],
     ['Issue detail', async (page: Page) => { await page.goto('/issues?issueId=i1'); await expect(page.getByRole('heading', { name: 'Arrival', level: 2 })).toBeVisible() }],
 ] as const) {
@@ -269,7 +270,7 @@ for (const [name, open] of [
         test(`${name} has no axe violations or horizontal scroll at ${size.width}px`, async ({ page }) => {
             await page.setViewportSize(size)
             await mock(page, 'admin', (path, _u, method) => {
-                if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null } }
+                if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null, total: 1 } }
                 if (path === '/issues' && method === 'GET') return { json: { items: [issue('i1', 'Severance')], nextCursor: null } }
                 if (path === '/issues/i1') return { json: { issue: issue('i1', 'Arrival'), youReported: false, reporters: [], events: [{ id: 'e', type: 'reported', actorName: 'Sam', at: '2026-11-01T12:00:00Z' }] } }
                 return undefined
@@ -285,7 +286,7 @@ for (const [name, open] of [
 test('an item shows what its library says about it and opens in its source with a button', async ({ page }) => {
     await mock(page, 'viewer', (path) => {
         const arrival = item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x' })
-        if (path === '/library/items') return { json: { items: [arrival], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [arrival], nextCursor: null, total: 1 } }
         if (path === '/library/items/a') return { json: { ...arrival, details: { synopsis: 'A linguist is recruited to talk to visitors.', rating: 7.6, contentRating: 'PG-13', genres: ['Drama', 'Sci-Fi'], runtimeMinutes: 116 } } }
         return undefined
     })
@@ -298,7 +299,7 @@ test('an item shows what its library says about it and opens in its source with 
     await expect(dialog).toContainText('PG-13')
     await expect(dialog).toContainText('7.6/10')
     await expect(dialog.getByRole('list', { name: 'Genres' })).toContainText('Sci-Fi')
-    const open = dialog.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })
+    const open = dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })
     await expect(open).toHaveClass(/button/)
     await expect(open.locator('img.providerLogo')).toHaveCount(1)
     await expect(open).toHaveAttribute('href', 'https://plex.example/web#!/x')
@@ -310,14 +311,14 @@ test('every library source shows its own logo on Open in, and the image loads', 
     for (const [name, slug] of sources) {
         await mock(page, 'viewer', (path) => {
             const entry = item('a', 'Arrival', 'movie', { source: name, sourceKind: slug, link: `https://${slug}.example/x` })
-            if (path === '/library/items') return { json: { items: [entry], nextCursor: null } }
+            if (path === '/library/items') return { json: { items: [entry], nextCursor: null, total: 1 } }
             if (path === '/library/items/a') return { json: { ...entry, details: { synopsis: 'x', genres: [] } } }
             return undefined
         })
         await page.goto('/library')
         await page.getByRole('button', { name: 'View all Movies' }).click()
         await page.getByRole('button', { name: /Arrival/ }).click()
-        const logo = page.getByRole('dialog').getByRole('link', { name: new RegExp(`Open In ${name}`) }).locator('img.providerLogo')
+        const logo = page.getByRole('dialog').getByRole('link', { name: new RegExp(`Open in ${name}`) }).locator('img.providerLogo')
         await expect(logo, name).toHaveCount(1)
         expect(await logo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), name).toBeGreaterThan(0)
     }

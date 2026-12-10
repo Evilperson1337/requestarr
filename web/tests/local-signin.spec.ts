@@ -1,6 +1,6 @@
 import { capabilitiesFor } from './capabilities'
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 
 // The built-in local administrator (D040): the sign-in form at its own address and
 // the forced password change that follows the first sign-in.
@@ -17,12 +17,12 @@ const admin = { id: 'u1', role: 'admin', email: '', displayName: 'Administrator'
 async function mockSession(page: Page, state: { session: 'none' | 'must-change' | 'ready' }) {
     await page.route('**/api/v1/auth/me', route => state.session === 'none'
         ? route.fulfill({ status: 401, json: { error: { code: 'authentication_required', message: 'authentication required', requestId: 'r' } } })
-        : route.fulfill({ json: { user: admin, capabilities: capabilitiesFor(admin.role), csrfToken: 'csrf-token', mustChangePassword: state.session === 'must-change' } }))
+        : route.fulfill({ json: { user: admin, capabilities: capabilitiesFor(admin.role), csrfToken: 'csrf-token', mustChangePassword: state.session === 'must-change', localAdministrator: true, automaticApproval: [] } }))
     await page.route('**/api/v1/notifications/summary', route => route.fulfill({ json: { unread: 0 } }))
     await page.route('**/api/v1/admin/checklist', route => route.fulfill({ json: { dismissed: true, visible: false, items: [] } }))
     await page.route('**/api/v1/issues/summary', route => route.fulfill({ json: { open: 0 } }))
-    await page.route('**/api/v1/requests/summary', route => route.fulfill({ json: { requested: 0 } }))
     await page.route('**/api/v1/requests**', route => route.fulfill({ json: { items: [], nextCursor: null } }))
+    await page.route('**/api/v1/requests/summary', route => route.fulfill({ json: { requested: 0 } }))
 }
 
 for (const size of [{ name: 'desktop', width: 1280, height: 800 }, { name: 'phone', width: 360, height: 800 }]) {
@@ -73,9 +73,15 @@ test('signing in with the one-time password leads to the forced change, then the
     // Nothing else of the app is offered while the change is pending.
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
 
-    await page.getByLabel('Current Password').fill('one-time-password-from-the-log')
+    const newPassword = page.getByLabel('New Password', { exact: true })
+    await expect(newPassword).toHaveAttribute('type', 'password')
+    await page.getByRole('button', { name: 'Show New Password' }).click()
+    await expect(newPassword).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Hide New Password' }).click()
+    await expect(newPassword).toHaveAttribute('type', 'password')
+    await page.getByLabel('Current Password', { exact: true }).fill('one-time-password-from-the-log')
     await page.getByLabel('New Password', { exact: true }).fill('my own chosen passphrase')
-    await page.getByLabel('Confirm New Password').fill('my own chosen passphrase')
+    await page.getByLabel('Confirm New Password', { exact: true }).fill('my own chosen passphrase')
     await page.getByRole('button', { name: 'Change password' }).click()
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
     expect(changeBody).toEqual({ currentPassword: 'one-time-password-from-the-log', newPassword: 'my own chosen passphrase' })
@@ -108,13 +114,13 @@ test('the forced change refuses a short password and a mismatch before asking th
     let called = false
     await page.route('**/api/v1/auth/local/password', route => { called = true; return route.fulfill({ status: 204 }) })
     await page.goto('/')
-    await page.getByLabel('Current Password').fill('the one time password')
+    await page.getByLabel('Current Password', { exact: true }).fill('the one time password')
     await page.getByLabel('New Password', { exact: true }).fill('short')
-    await page.getByLabel('Confirm New Password').fill('short')
+    await page.getByLabel('Confirm New Password', { exact: true }).fill('short')
     await page.getByRole('button', { name: 'Change password' }).click()
     await expect(page.getByRole('alert')).toContainText('12 to 128 characters')
     await page.getByLabel('New Password', { exact: true }).fill('a long enough passphrase')
-    await page.getByLabel('Confirm New Password').fill('a different long passphrase')
+    await page.getByLabel('Confirm New Password', { exact: true }).fill('a different long passphrase')
     await page.getByRole('button', { name: 'Change password' }).click()
     await expect(page.getByRole('alert')).toContainText('do not match')
     expect(called).toBe(false)
@@ -124,9 +130,9 @@ test('the server explains a wrong current password', async ({ page }) => {
     await mockSession(page, { session: 'must-change' })
     await page.route('**/api/v1/auth/local/password', route => route.fulfill({ status: 403, json: { error: { code: 'current_password_incorrect', message: 'The current password is incorrect.', requestId: 'r' } } }))
     await page.goto('/')
-    await page.getByLabel('Current Password').fill('wrong one here')
+    await page.getByLabel('Current Password', { exact: true }).fill('wrong one here')
     await page.getByLabel('New Password', { exact: true }).fill('a long enough passphrase')
-    await page.getByLabel('Confirm New Password').fill('a long enough passphrase')
+    await page.getByLabel('Confirm New Password', { exact: true }).fill('a long enough passphrase')
     await page.getByRole('button', { name: 'Change password' }).click()
     await expect(page.getByRole('alert')).toContainText('The current password is incorrect.')
 })
@@ -135,7 +141,7 @@ test('the OIDC button stays on the signed-out screen, with the local form one cl
     await mockSession(page, { session: 'none' })
     await page.route('**/api/v1/auth/options', route => route.fulfill({ json: { oidcEnabled: true, providerName: 'Keycloak' } }))
     await page.goto('/')
-    await expect(page.getByRole('link', { name: 'Sign In With Keycloak' })).toHaveAttribute('href', '/api/v1/auth/login')
+    await expect(page.getByRole('link', { name: 'Sign In with Keycloak' })).toHaveAttribute('href', '/api/v1/auth/login')
     await page.getByRole('button', { name: 'Administrator sign-in' }).click()
     await expect(page.getByLabel('Password')).toBeVisible()
 })
@@ -148,9 +154,9 @@ for (const [length, accepted] of [[11, false], [12, true], [128, true], [129, fa
         await page.route('**/api/v1/auth/local/password', route => { called = true; return route.fulfill({ status: 204 }) })
         await page.goto('/')
         const password = 'a'.repeat(length)
-        await page.getByLabel('Current Password').fill('the one time password')
+        await page.getByLabel('Current Password', { exact: true }).fill('the one time password')
         await page.getByLabel('New Password', { exact: true }).fill(password)
-        await page.getByLabel('Confirm New Password').fill(password)
+        await page.getByLabel('Confirm New Password', { exact: true }).fill(password)
         await page.getByRole('button', { name: 'Change password' }).click()
         if (accepted) {
             await expect.poll(() => called).toBe(true)

@@ -21,5 +21,8 @@ export function sessionFixture(role: string, overrides: { id?: string; displayNa
     user: { id: overrides.id ?? 'u1', role, displayName: overrides.displayName ?? 'Person', ...(overrides.email ? { email: overrides.email } : {}) },
     capabilities: capabilitiesFor(role),
     csrfToken: 'csrf',
+    mustChangePassword: false,
+    localAdministrator: false,
+    automaticApproval: [] as string[],
   }
 }

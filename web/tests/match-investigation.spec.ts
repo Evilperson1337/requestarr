@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -28,9 +29,9 @@ async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; 
     const state = { posts: [] as { path: string; body: unknown }[] }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === `/admin/match-suggestions/${suggestion.id}` && request.method() === 'GET') {
-            if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone' } } })
+            if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone', requestId: 'req-test' } } })
             return route.fulfill({ json: evidence(opts.tmdbLibrary, opts.conflict, opts.synopses) })
         }
         if (path.startsWith('/admin/match-suggestions/') && request.method() === 'POST') {
@@ -40,9 +41,9 @@ async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; 
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [suggestion] } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=matches')
     return state
@@ -54,7 +55,7 @@ test('the investigation shows both records, their statuses and only safe links',
     const dialog = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(dialog.getByRole('region', { name: 'Field comparison' })).toBeVisible()
     await expect(dialog.getByRole('cell', { name: 'Missing from catalog' })).toBeVisible()
-    await expect(dialog.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
+    await expect(dialog.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toHaveAttribute('href', 'https://plex.example/web#!/1')
     await expect(dialog.getByRole('link', { name: /Open Arrival at tmdb/ })).toHaveCount(0)
     await expect(dialog.getByText('No safe provider link is stored.')).toBeVisible()
     await expect(dialog.getByText(/Requested, made/)).toBeVisible()
@@ -120,7 +121,7 @@ test('a suggestion that went stale on review reloads the queue', async ({ page }
     })
     await page.route(`**/api/v1/admin/match-suggestions/${suggestion.id}/accept`, route => {
         gone = true
-        return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync' } } })
+        return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync', requestId: 'req-test' } } })
     })
     await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     await page.getByRole('button', { name: 'Confirm match' }).click()
@@ -136,8 +137,8 @@ test('the records have open, details and copy controls that match what is stored
     await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     const review = page.getByRole('region', { name: 'Review Match: Arrival' })
     await expect(review.getByRole('button', { name: 'Open on TMDB' })).toBeDisabled()
-    await expect(review.getByRole('link', { name: 'Open In Plex (opens in a new tab)' })).toBeVisible()
-    const details = review.getByRole('button', { name: 'Full details' })
+    await expect(review.getByRole('link', { name: 'Open in Plex (opens in a new tab)' })).toBeVisible()
+    const details = review.getByRole('button', { name: 'Full Details' })
     await expect(details).toHaveAttribute('aria-expanded', 'false')
     await details.click()
     await expect(details).toHaveAttribute('aria-expanded', 'true')
@@ -186,6 +187,12 @@ test.describe('at phone width', () => {
         await open(page, { tmdbLibrary: '329865', conflict: false })
         await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
         expect(await statusesInFull(page)).toEqual([])
+        // Nothing in the review, cards and action bar included, reaches past the screen.
+        const right = await page.locator('.matchPane').evaluate(pane => Math.max(...[...pane.children].map(child => child.getBoundingClientRect().right)))
+        expect(right).toBeLessThanOrEqual(390)
+        const confirm = (await page.getByRole('button', { name: 'Confirm Match' }).boundingBox())!
+        const tabs = (await page.locator('.tabBar').boundingBox())!
+        expect(confirm.y + confirm.height).toBeLessThanOrEqual(tabs.y)
     })
     // The check above has to be able to fail: each injected defect is one the review could have meant.
     for (const [name, css] of [
@@ -199,4 +206,25 @@ test.describe('at phone width', () => {
             expect(await statusesInFull(page)).not.toEqual([])
         })
     }
+})
+
+// On a phone a match under review takes the screen, with a way back to the queue and its position (matches-v4 mobile).
+test('on a phone the match under review replaces the queue, and Queue brings it back', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
+    await expect(page.locator('.matchQueue')).toBeHidden()
+    await expect(page.locator('.matchDetailBar')).toContainText('1 of 1')
+    await page.locator('.matchDetailBar').getByRole('button', { name: '← Queue' }).click()
+    await expect(page.locator('.matchQueue')).toBeVisible()
+})
+
+test('the records sit side by side and the identity comparison comes before the synopsis', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await open(page, { tmdbLibrary: '329865', conflict: false })
+    const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!
+    const catalog = await box('Catalog Record'), library = await box('Library Record')
+    expect(library.x).toBeGreaterThan(catalog.x + catalog.width)
+    expect(library.y).toBe(catalog.y)
+    expect((await box('Identity Comparison')).y).toBeLessThan((await box('Synopsis Comparison')).y)
 })

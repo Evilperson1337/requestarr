@@ -2,10 +2,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api, ApiError, type MatchSuggestion } from '../api'
 import { EmptyState } from './states/StateViews'
 import { MatchInvestigation } from './MatchInvestigation'
+import { mediaName } from './mediaName'
 import { SettingsSection } from './SettingsSection'
 
-const mediaLabels: Record<string, string> = { movie: 'Movie', tv: 'TV show', album: 'Album', song: 'Song', game: 'Game', audiobook: 'Audiobook' }
-const mediaName = (type: string) => mediaLabels[type] ?? type
 // Codes that mean the list on screen is out of date: a suggestion was reviewed elsewhere, went stale, or is gone.
 const staleCodes = new Set(['suggestion_stale', 'suggestion_already_reviewed', 'suggestion_not_found', 'match_not_found'])
 
@@ -17,6 +16,8 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
     const [selectedId, setSelectedId] = useState<string | null>(null)
+    // On phones the review replaces the queue once a match is opened; "← Queue" brings the queue back (reference matches-v4 mobile).
+    const [reviewing, setReviewing] = useState(false)
     const [query, setQuery] = useState('')
     const [mediaFilter, setMediaFilter] = useState('')
     const searchId = useId()
@@ -68,11 +69,11 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
         {notice && <p role="status">{notice}</p>}
         {loading && items.length === 0 && <p role="status">Loading suggested matches…</p>}
         {!loading && !error && items.length === 0 && <p>No pending suggested matches.</p>}
-        {items.length > 0 && <div className="matchSplit">
+        {items.length > 0 && <div className={reviewing ? 'matchSplit reviewing' : 'matchSplit'}>
             <div className="matchQueue">
                 <div className="matchQueueTools">
                     <label htmlFor={searchId}>Search Suggestions</label>
-                    <input id={searchId} type="search" placeholder="Search Titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
+                    <input id={searchId} type="search" placeholder="Search titles" value={query} maxLength={100} onChange={event => setQuery(event.target.value)} />
                     <label htmlFor={mediaId}>Media Type</label>
                     <select id={mediaId} value={mediaFilter} onChange={event => setMediaFilter(event.target.value)}>
                         <option value="">All Media Types</option>
@@ -80,21 +81,25 @@ export function MatchSuggestions({ csrfToken, onRequestError }: { csrfToken: str
                     </select>
                 </div>
                 <p role="status" className="fieldHelp">{selected ? `${visible.indexOf(selected) + 1} of ${visible.length}` : '0'} pending {visible.length === 1 ? 'match' : 'matches'}</p>
-                {visible.length === 0 && <EmptyState title="No Suggestions Match That Search." compact />}
+                {visible.length === 0 && <EmptyState title="No suggestions match that search." compact />}
                 <ul className="matchQueueList" aria-label="Pending Matches">{visible.map(item => <li key={item.id}>
-                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => setSelectedId(item.id)}>
+                    <button type="button" className="matchQueueItem" aria-pressed={selected?.id === item.id} aria-label={`Review Match for ${item.catalogTitle} from ${item.sourceName}`} onClick={() => { setSelectedId(item.id); setReviewing(true) }}>
                         <strong>{item.catalogTitle}</strong>
                         <span>{mediaName(item.mediaType)} · {item.sourceName}</span>
-                        {item.confidence === 'title_only' && <span className="matchFlag">Title Only</span>}
+                        {item.confidence === 'title_only' ? <span className="matchFlag">Title Only</span> : <span>Title and Year</span>}
                     </button>
                 </li>)}</ul>
             </div>
             <div className="matchDetail" aria-busy={loading}>
+                {selected && <div className="matchDetailBar">
+                    <button type="button" className="button secondary" onClick={() => setReviewing(false)}>← Queue</button>
+                    <span className="fieldHelp">{visible.indexOf(selected) + 1} of {visible.length}</span>
+                </div>}
                 {selected
                     ? <MatchInvestigation key={selected.id} suggestionId={selected.id} title={selected.catalogTitle} csrfToken={csrfToken} onRequestError={reportError}
                         onReviewLater={() => selectAfter(selected.id, items)}
                         onReviewed={message => { setNotice(message); setItems(current => current.filter(candidate => candidate.id !== selected.id)); selectAfter(selected.id, items); void load() }} />
-                    : <EmptyState title="Choose A Match To Review." compact />}
+                    : <EmptyState title="Choose a match to review." compact />}
             </div>
         </div>}
     </SettingsSection>

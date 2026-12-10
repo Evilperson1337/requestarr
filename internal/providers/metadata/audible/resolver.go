@@ -31,6 +31,7 @@ type Resolver struct {
 	defaultRegion domain.AudibleRegion
 	audnexus      string
 	catalog       func(domain.AudibleRegion) string
+	library       Library
 }
 
 // New returns a Resolver that assumes defaultRegion for a bare ASIN. An unknown
@@ -75,10 +76,26 @@ func productURL(asin string, region domain.AudibleRegion) string {
 	return "https://www." + region.Host() + "/pd/" + asin
 }
 
+// Library answers whether the user's library holds an audiobook with this ASIN. The
+// store implements it from the library's own records.
+type Library interface {
+	AudiobookByASIN(ctx context.Context, asin string) (domain.LibraryAudiobook, bool, error)
+}
+
+// SetLibrary makes the library the first source for an audiobook it already holds, so the
+// preview needs no outside call for it. Set it once, before the resolver serves requests.
+func (r *Resolver) SetLibrary(l Library) { r.library = l }
+
 func (r *Resolver) Resolve(ctx context.Context, u *url.URL) (domain.ResolvedItem, error) {
 	asin, region, err := domain.ParseAudibleURL(u)
 	if err != nil {
 		return domain.ResolvedItem{}, err
+	}
+	// A failed library lookup is not the requester's problem: the outside lookups still run.
+	if r.library != nil {
+		if held, ok, err := r.library.AudiobookByASIN(ctx, asin); err == nil && ok {
+			return toLibraryResolved(asin, region, held), nil
+		}
 	}
 	book, nexusErr := r.fromAudnexus(ctx, asin, region)
 	if nexusErr == nil {
@@ -192,6 +209,43 @@ func (r *Resolver) fromCatalog(ctx context.Context, asin string, region domain.A
 		b.Series, b.SeriesPosition = p.Series[0].Title, p.Series[0].Sequence
 	}
 	return b, nil
+}
+
+// toLibraryResolved builds the preview from what the library already holds. Its cover is the
+// library's own artwork route, not an outside image, and the Audible link is only a link.
+func toLibraryResolved(asin string, region domain.AudibleRegion, held domain.LibraryAudiobook) domain.ResolvedItem {
+	d := held.Details
+	meta := map[string]any{"asin": asin, "region": string(region)}
+	if len(d.Authors) > 0 {
+		meta["authors"] = d.Authors
+	}
+	if len(d.Narrators) > 0 {
+		meta["narrators"] = d.Narrators
+	}
+	if d.Language != "" {
+		meta["language"] = d.Language
+	}
+	if d.Abridged != nil {
+		meta["abridged"] = *d.Abridged
+	}
+	if d.RuntimeMinutes > 0 {
+		meta["runtimeMinutes"] = d.RuntimeMinutes
+	}
+	if d.Chapters > 0 {
+		meta["chapters"] = d.Chapters
+	}
+	if d.Synopsis != "" {
+		meta["synopsis"] = d.Synopsis
+	}
+	if len(d.Genres) > 0 {
+		meta["genres"] = d.Genres
+	}
+	item := domain.CatalogItem{MediaType: domain.MediaAudiobook, Provider: "audible", ProviderID: asin, Title: clean(held.Title, 512),
+		ArtworkKind: domain.ArtworkSquare, ExternalURL: productURL(asin, region), Metadata: meta}
+	if held.HasArtwork {
+		item.ArtworkURL = "/api/v1/library/items/" + held.ItemID + "/artwork"
+	}
+	return domain.ResolvedItem{Item: item}
 }
 
 func toResolved(asin string, region domain.AudibleRegion, b book) domain.ResolvedItem {

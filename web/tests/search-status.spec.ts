@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 const box = 'Search or paste a link…'
@@ -16,11 +17,11 @@ const resolved = {
 async function openHome(page: Page) {
     await page.route('**/api/v1/**', async route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/search/types') return route.fulfill({ json: { types: ['movie_tv'] } })
         if (path === '/search') return route.fulfill({ json: { results: [requested, held, unseen], hasMore: false } })
         if (path === '/resolve') return route.fulfill({ json: resolved })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto('/')
     await page.getByPlaceholder(box).fill('movie')
@@ -60,5 +61,5 @@ test('clicking an already-requested result opens the usual modal with Notify Me,
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Notify Me' })).toBeVisible()
     await expect(dialog.getByRole('link', { name: 'View Request' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Add to request' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Add to Request' })).toBeVisible()
 })

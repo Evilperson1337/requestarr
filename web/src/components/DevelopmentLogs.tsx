@@ -80,7 +80,7 @@ function DevelopmentLogsForAdmin({ enabled, onRequestError }: { enabled?: boolea
         if (next) void refresh()
         else clear()
     }}>
-        <summary>Development Connection Logs</summary>
+        <summary>Development Connection Logs <span className="fieldHelp">Optional diagnostics</span></summary>
         {open && <>
             <p>Development-only connection diagnostics, not server or Docker logs. At most 200 records, oldest first. Restarting Requestarr clears this history. Records do not mean a runtime integration has been activated.</p>
             <p>Re-run a setup connection check to record new diagnostics, then refresh here. Reading this panel does not call providers. Nothing is saved in browser storage.</p>

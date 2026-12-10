@@ -74,8 +74,8 @@ func TestLibraryNeedsAConnectionThatHasSynced(t *testing.T) {
 	connectedOnly := opstatus.Overview{Sources: []opstatus.SourceStatus{{Slug: "plex", Configured: true}}}
 	r, _ := New(fakeStatus{overview: connectedOnly}, &fakeStore{}).Get(context.Background())
 	got := item(t, r, Libraries)
-	if got.Done || got.Detail == "" {
-		t.Fatalf("a connected but unsynced library is not done and says why: %+v", got)
+	if got.Done || got.Detail == "" || !got.Pending {
+		t.Fatalf("a connected but unsynced library is not done, is pending, and says why: %+v", got)
 	}
 	connectedOnly.Sources[0].LastSnapshotAt = synced()
 	r, _ = New(fakeStatus{overview: connectedOnly}, &fakeStore{}).Get(context.Background())

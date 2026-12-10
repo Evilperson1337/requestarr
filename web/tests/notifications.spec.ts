@@ -1,18 +1,19 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
 // Ticket 09: the inbox filters to unread, marks everything read at once, and the page
 // keeps its counts and links truthful against a stateful inbox.
 
-type Entry = { id: string; title: string; body: string; link: string | null; createdAt: string; readAt: string | null }
-const entry = (id: string, title: string, read: boolean, link: string | null = null): Entry => ({ id, title, body: `${title} body`, link, createdAt: '2026-11-01T10:00:00Z', readAt: read ? '2026-11-01T11:00:00Z' : null })
+type Entry = { id: string; title: string; body: string; link: string | null; category: string; artwork: { url: string; kind: string } | null; createdAt: string; readAt: string | null }
+const entry = (id: string, title: string, read: boolean, link: string | null = null): Entry => ({ id, title, body: `${title} body`, link, category: 'other', artwork: null, createdAt: '2026-11-01T10:00:00Z', readAt: read ? '2026-11-01T11:00:00Z' : null })
 
 async function open(page: Page, entries: Entry[]) {
     const state = { entries, readAll: 0 }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: state.entries.filter(e => !e.readAt).length } })
         if (path === '/notifications/read-all' && request.method() === 'POST') {
             const marked = state.entries.filter(e => !e.readAt).length
@@ -27,9 +28,9 @@ async function open(page: Page, entries: Entry[]) {
         }
         if (path === '/notifications') {
             const filter = url.searchParams.get('filter')
-            return route.fulfill({ json: { items: filter === 'unread' ? state.entries.filter(e => !e.readAt) : state.entries } })
+            return route.fulfill({ json: { items: filter === 'unread' ? state.entries.filter(e => !e.readAt) : state.entries, asOf: '2026-11-02T00:00:00Z' } })
         }
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     return state
 }
@@ -96,7 +97,7 @@ test('an empty Unread view says there is nothing unread, not that there are no n
 test('only links inside the app are shown as links', async ({ page }) => {
     await open(page, [entry('a', 'Inside', true, '/settings?tab=users'), entry('b', 'Outside', true, 'https://evil.example/x'), entry('c', 'Protocol relative', true, '//evil.example/x')])
     await page.goto('/notifications')
-    await expect(page.getByRole('link', { name: 'Open: Inside' })).toHaveAttribute('href', '/settings?tab=users')
+    await expect(page.getByRole('link', { name: 'View settings: Inside' })).toHaveAttribute('href', '/settings?tab=users')
     await expect(page.getByRole('link', { name: 'Open: Outside' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Open: Protocol relative' })).toHaveCount(0)
 })
@@ -151,4 +152,16 @@ test('on a phone the Mark Read action sits under the notice text, not beside it'
     expect(body && action).toBeTruthy()
     expect(body!.width).toBeGreaterThan(200)
     expect(action!.y).toBeGreaterThanOrEqual(body!.y + body!.height - 2)
+})
+
+// On a desktop the notice reads left to right: its text, Mark Read, then the link and the time in a column on the right.
+test('on a desktop the link and time sit in a column to the right of Mark Read', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await open(page, [entry('b', 'Right column', false)])
+    await page.goto('/notifications')
+    const action = await page.getByRole('button', { name: 'Mark Read' }).boundingBox()
+    const aside = await page.locator('.feedAside').boundingBox()
+    expect(action && aside).toBeTruthy()
+    expect(aside!.x).toBeGreaterThanOrEqual(action!.x + action!.width)
+    await expect(page.locator('.feedAside time')).toHaveCount(1)
 })

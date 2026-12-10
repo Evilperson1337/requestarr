@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 import { expectRatio, pixel } from './artwork'
 
@@ -11,15 +12,15 @@ const library = [
     { id: 'a1', title: 'Kid A', year: 2000, mediaType: 'album', source: 'Navidrome', sourceKind: 'navidrome', addedAt: '2026-01-02T00:00:00Z', artworkUrl: pixel, openIssues: 0, issueKinds: [] },
 ]
 
-async function openLibrary(page: import('@playwright/test').Page, view: 'grid' | 'list') {
+async function openLibrary(page: import('./contract').Page, view: 'grid' | 'list') {
     await page.addInitScript(v => localStorage.setItem('requestarr.library.display', JSON.stringify({ view: v, density: 'standard' })), view)
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person', email: 'p@example.test' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person', email: 'p@example.test' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'album'] } })
         if (path === '/library/items') return route.fulfill({ json: { items: library, nextCursor: null, total: library.length } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     await page.goto('/library')
     await page.getByRole('button', { name: 'View all Movies ›' }).click()

@@ -254,7 +254,7 @@ func TestAudiobooksCarryTheirDescriptionGenresAndRuntime(t *testing.T) {
 			_, _ = w.Write(fixture(t, "libraries.json"))
 		default:
 			_, _ = w.Write([]byte(`{"total":2,"results":[
-				{"id":"li_a","addedAt":1700000000000,"mediaType":"book","media":{"numTracks":3,"duration":36030.4,"metadata":{"title":"Plain","descriptionPlain":"Plain words.","description":"<p>Ignored</p>","genres":["Sci-Fi","Humor"]}}},
+				{"id":"li_a","addedAt":1700000000000,"mediaType":"book","media":{"numTracks":3,"numChapters":12,"duration":36030.4,"metadata":{"title":"Plain","descriptionPlain":"Plain words.","description":"<p>Ignored</p>","genres":["Sci-Fi","Humor"],"authorName":"Andy Weir","narratorName":"Ray Porter, Jane Doe","language":"english","abridged":false,"publishedYear":"2021"}}},
 				{"id":"li_b","addedAt":1700000000000,"mediaType":"book","media":{"numTracks":3,"metadata":{"title":"Html","description":"<p>First &amp; best.</p><p>Second<br>line</p><script>x</script>"}}}]}`))
 		}
 	}))
@@ -269,6 +269,13 @@ func TestAudiobooksCarryTheirDescriptionGenresAndRuntime(t *testing.T) {
 	}
 	if d := snap.Items[0].Details; d.Synopsis != "Plain words." || d.RuntimeMinutes != 601 || len(d.Genres) != 2 {
 		t.Fatalf("details = %+v", d)
+	}
+	// The audiobook facts come from the same listing: narrators, language, format, year and chapters.
+	if d := snap.Items[0].Details; len(d.Authors) != 1 || d.Authors[0] != "Andy Weir" || len(d.Narrators) != 2 || d.Narrators[1] != "Jane Doe" || d.Language != "english" || d.Abridged == nil || *d.Abridged || d.ReleaseYear != 2021 || d.Chapters != 12 {
+		t.Fatalf("audiobook details = %+v", d)
+	}
+	if d := snap.Items[1].Details; d.Abridged != nil || d.Chapters != 0 || d.ReleaseYear != 0 {
+		t.Fatalf("an unreported audiobook fact must stay unknown: %+v", d)
 	}
 	if d := snap.Items[1].Details; strings.Contains(d.Synopsis, "<") || !strings.HasPrefix(d.Synopsis, "First & best.") || !strings.Contains(d.Synopsis, "Second\nline") {
 		t.Fatalf("an HTML description must become text: %q", d.Synopsis)

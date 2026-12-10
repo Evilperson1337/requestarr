@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -12,7 +13,7 @@ async function openApp(page: Page, role: string, count = 3) {
     const state = { count, summaryCalls: 0, listQueries: [] as string[], puts: [] as { csrf?: string; body: unknown }[], types: [] as string[] }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/requests/summary') { state.summaryCalls++; return route.fulfill({ json: { requested: state.count } }) }
         if (path === '/requests') { state.listQueries.push(url.search); return route.fulfill({ json: { items: [waiting('r1', 'Arrival'), waiting('r2', 'Dune')], nextCursor: null } }) }
         if (path === '/requests/r1/transition') { state.count--; return route.fulfill({ json: { Request: { ...waiting('r1', 'Arrival'), Status: request.postDataJSON().toStatus, Version: 2 }, Changed: true } }) }
@@ -22,14 +23,14 @@ async function openApp(page: Page, role: string, count = 3) {
         }
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
         if (path === '/issues/summary') return route.fulfill({ json: { open: 0 } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [] } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false, items: [], nextCursor: null } })
+        return fallback(route)
     })
     return state
 }
@@ -72,15 +73,15 @@ test('an administrator chooses which media types are approved automatically', as
     await page.goto('/settings?tab=approvals')
     const group = page.getByRole('group', { name: 'Approve these automatically' })
     await expect(group.getByRole('checkbox')).toHaveCount(6)
-    for (const label of ['Movie', 'TV', 'Album', 'Song', 'Game', 'Audiobook']) await expect(group.getByRole('checkbox', { name: label, exact: true })).not.toBeChecked()
-    await group.getByRole('checkbox', { name: 'Movie', exact: true }).check()
-    await expect(page.getByRole('status').filter({ hasText: 'Requests for Movie are approved automatically.' })).toBeVisible()
-    await group.getByRole('checkbox', { name: 'Audiobook', exact: true }).check()
+    for (const label of ['Movies', 'TV Shows', 'Albums', 'Songs', 'Games', 'Audiobooks']) await expect(group.getByRole('checkbox', { name: label, exact: true })).not.toBeChecked()
+    await group.getByRole('checkbox', { name: 'Movies', exact: true }).check()
+    await expect(page.getByRole('status').filter({ hasText: 'Requests for Movies are approved automatically.' })).toBeVisible()
+    await group.getByRole('checkbox', { name: 'Audiobooks', exact: true }).check()
     expect(state.puts).toEqual([{ csrf: 'csrf', body: { autoApproveTypes: ['movie'] } }, { csrf: 'csrf', body: { autoApproveTypes: ['movie', 'audiobook'] } }])
-    await group.getByRole('checkbox', { name: 'Movie', exact: true }).uncheck()
-    await expect(page.getByRole('status').filter({ hasText: 'Requests for Audiobook are approved automatically.' })).toBeVisible()
+    await group.getByRole('checkbox', { name: 'Movies', exact: true }).uncheck()
+    await expect(page.getByRole('status').filter({ hasText: 'Requests for Audiobooks are approved automatically.' })).toBeVisible()
     await page.reload()
-    await expect(page.getByRole('group', { name: 'Approve these automatically' }).getByRole('checkbox', { name: 'Audiobook', exact: true })).toBeChecked()
+    await expect(page.getByRole('group', { name: 'Approve these automatically' }).getByRole('checkbox', { name: 'Audiobooks', exact: true })).toBeChecked()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 })

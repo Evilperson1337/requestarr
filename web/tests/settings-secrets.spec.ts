@@ -1,21 +1,22 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 const secretList = [
-    ['tmdb_read_token', 'TMDb read token'], ['igdb_client_secret', 'IGDB client secret'], ['apprise_config_key', 'Apprise configuration key'],
+    ['tmdb_read_token', 'TMDB read token'], ['igdb_client_secret', 'IGDB client secret'], ['apprise_config_key', 'Apprise configuration key'],
     ['navidrome_password', 'Navidrome password'], ['jellyfin_api_key', 'Jellyfin API key'], ['plex_token', 'Plex token'], ['romm_token', 'RomM token'],
 ]
 
 test('stored credentials shows sources and filters entries needing attention', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: [
             { name: 'plex_token', label: 'Plex token', envVar: 'PLEX_TOKEN', configured: true, source: 'stored', unreadable: false, pendingRestart: false },
             { name: 'jellyfin_api_key', label: 'Jellyfin API key', envVar: 'JELLYFIN_KEY', configured: true, source: 'stored secret unreadable', unreadable: true, pendingRestart: false },
         ] } })
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
-        return route.fulfill({ json: { items: [], nextCursor: null, connections: [], users: [], sources: [] } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=credentials')
     const table = page.getByRole('region', { name: 'Integration Credentials' })
@@ -30,19 +31,19 @@ test('stored credentials shows sources and filters entries needing attention', a
 test('Settings exposes a field for every stored secret', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.map(([name, label]) => ({ name, label, envVar: 'X', configured: false, source: 'none', unreadable: false, pendingRestart: false })) } })
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: false }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [['jellyfin', 'Jellyfin', 'jellyfin_api_key', 'Jellyfin API key'], ['plex', 'Plex', 'plex_token', 'Plex token'], ['romm', 'RomM', 'romm_token', 'RomM token'], ['navidrome', 'Navidrome', 'navidrome_password', 'Navidrome password']].map(([slug, name, secret, label]) => ({ slug, name, url: '', urlFromEnvironment: false, urlEnv: 'X', saved: false, takesUsername: slug === 'navidrome', username: '', active: false, missing: [], credentials: [{ secret, label, configured: false, source: 'none', unreadable: false }] })) } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     // Every credential sits in its integration's card, behind its Set Up button, on the page for that area.
     const pages: [string, number, string[]][] = [
         ['libraries', 4, ['Jellyfin API key', 'Plex token', 'RomM token', 'Navidrome password']],
-        ['metadata', 2, ['TMDb read token', 'IGDB client secret']],
+        ['metadata', 2, ['TMDB read token', 'IGDB client secret']],
         ['notifications', 1, ['Apprise configuration key']],
     ]
     for (const [area, count, labels] of pages) {
@@ -58,12 +59,12 @@ test('Settings exposes a field for every stored secret', async ({ page }) => {
     }
 })
 
-async function mockIgdb(page: import('@playwright/test').Page, igdb: { clientId: string; fromEnvironment: boolean }) {
+async function mockIgdb(page: import('./contract').Page, igdb: { clientId: string; fromEnvironment: boolean }) {
     const puts: { body: any; csrf?: string }[] = []
     await page.route('**/api/v1/**', route => {
         const request = route.request()
         const path = new URL(request.url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/settings/igdb')) {
             if (request.method() === 'PUT') { puts.push({ body: request.postDataJSON(), csrf: request.headers()['x-csrf-token'] }); igdb = { clientId: request.postDataJSON().clientId, fromEnvironment: false }; return route.fulfill({ json: igdb }) }
             return route.fulfill({ json: igdb })
@@ -72,9 +73,9 @@ async function mockIgdb(page: import('@playwright/test').Page, igdb: { clientId:
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: [{ name: 'igdb_client_secret', label: 'IGDB client secret', envVar: 'X', configured: false, source: 'none', unreadable: false, pendingRestart: false }] } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        return fallback(route)
     })
     return puts
 }
@@ -97,7 +98,7 @@ test('Cancel confirms before discarding unsaved metadata credentials and the IGD
     const puts = await mockIgdb(page, { clientId: 'twitch-old', fromEnvironment: false })
     await page.goto('/settings?tab=metadata')
     const card = page.getByRole('listitem').filter({ hasText: 'IGDB' })
-    await card.getByRole('button', { name: /^(Settings|Set Up)$/ }).click()
+    await card.getByRole('button', { name: /^(Configure|Set Up)$/ }).click()
     await card.getByLabel('IGDB Client ID').fill('twitch-draft')
     await card.getByRole('button', { name: 'Cancel' }).click()
     await expect(card.getByRole('alertdialog', { name: 'Discard unsaved changes?' })).toBeVisible()
@@ -130,10 +131,10 @@ test('the metadata and notification secrets say saved and applied, with no resta
     await page.route('**/api/v1/**', route => {
         const request = route.request()
         const path = new URL(request.url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.includes('/admin/secrets/')) {
             puts.push(request.method() + ' ' + path.split('/').pop())
-            if (failNext) return route.fulfill({ status: 500, json: { error: { code: 'settings_not_applied', message: 'the change was saved but could not be applied; the previous configuration is still in use' } } })
+            if (failNext) return route.fulfill({ status: 500, json: { error: { code: 'settings_not_applied', message: 'the change was saved but could not be applied; the previous configuration is still in use', requestId: 'req-test' } } })
             return route.fulfill({ status: 204, body: '' })
         }
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.slice(0, 3).map(([name, label]) => ({ name, label, envVar: 'X', configured: false, source: 'none', unreadable: false, pendingRestart: false })) } })
@@ -141,21 +142,21 @@ test('the metadata and notification secrets say saved and applied, with no resta
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: false }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        return fallback(route)
     })
     await page.goto('/settings?tab=metadata')
     await expect(page.getByText('apply after a restart')).toHaveCount(0)
     const tmdb = page.getByRole('listitem').filter({ hasText: 'TMDB' }).first()
     await tmdb.getByRole('button', { name: /Hide Settings|Set Up/ }).first().click()
     await expect(tmdb.getByText('applies at once')).toBeVisible()
-    await tmdb.getByLabel('TMDb read token').fill('a-token')
+    await tmdb.getByLabel('TMDB read token').fill('a-token')
     await tmdb.getByRole('button', { name: /^Save/ }).first().click()
     await expect(tmdb.getByRole('status')).toContainText('saved and applied')
     await expect(tmdb).not.toContainText('restart')
     failNext = true
-    await tmdb.getByLabel('TMDb read token').fill('another')
+    await tmdb.getByLabel('TMDB read token').fill('another')
     await tmdb.getByRole('button', { name: /^Save/ }).first().click()
     await expect(tmdb.getByRole('alert')).toContainText('could not be applied')
     expect(puts).toEqual(['PUT tmdb_read_token', 'PUT tmdb_read_token'])
@@ -166,24 +167,24 @@ test('clearing a stored value asks first, and cancelling keeps the value', async
     let cleared = false
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/secrets/tmdb_read_token') && request.method() === 'DELETE') { cleared = true; return route.fulfill({ status: 204, body: '' }) }
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.map(([name, label]) => ({ name, label, envVar: 'X', configured: name === 'tmdb_read_token', source: name === 'tmdb_read_token' ? 'stored' : 'none', unreadable: false, pendingRestart: false })) } })
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=metadata')
-    await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Settings|Set Up/ }).click()
+    await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Configure|Set Up/ }).click()
     page.once('dialog', dialog => void dialog.dismiss())
-    await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Clear Stored Credential', exact: true }).first().click()
     await page.waitForTimeout(300)
     expect(cleared).toBe(false)
     page.once('dialog', dialog => { expect(dialog.message()).toContain('cannot be shown again'); void dialog.accept() })
-    await page.getByRole('button', { name: 'Clear Stored Value', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Clear Stored Credential', exact: true }).first().click()
     await expect.poll(() => cleared).toBe(true)
 })
 
@@ -191,7 +192,7 @@ test('clearing a stored value asks first, and cancelling keeps the value', async
 test('a shadowed stored value and an unreadable one are each explained in Settings', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/secrets')) return route.fulfill({ json: { enabled: true, secrets: secretList.map(([name, label]) => ({
             name, label, envVar: 'REQUESTARR_' + name.toUpperCase(), configured: name !== 'igdb_client_secret',
             source: name === 'tmdb_read_token' ? 'stored (shadowed by environment)' : name === 'igdb_client_secret' ? 'stored' : 'none',
@@ -199,12 +200,12 @@ test('a shadowed stored value and an unreadable one are each explained in Settin
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [] } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=libraries')
     await expect(page.getByRole('status').filter({ hasText: 'shadowed by the environment variable' })).toContainText('REQUESTARR_TMDB_READ_TOKEN')
-    await expect(page.getByRole('button', { name: 'Clear stored TMDb read token' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Clear stored TMDB read token' })).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: 'stored secret unreadable' })).toContainText('REQUESTARR_SECRETS_KEY')
 })

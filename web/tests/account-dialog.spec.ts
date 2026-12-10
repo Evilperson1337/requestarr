@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -7,12 +8,12 @@ import { capabilitiesFor } from './capabilities'
 async function open(page: Page, role: 'requester' | 'superuser', localAdministrator = false) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Alex Morgan', email: 'alex@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', localAdministrator, automaticApproval: ['album', 'song'] } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Alex Morgan', email: 'alex@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator, automaticApproval: ['album', 'song'] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     await page.goto('/')
-    await page.getByRole('heading', { name: 'Search Media' }).waitFor()
+    await page.getByRole('heading', { name: 'Find Something to Request' }).waitFor()
 }
 
 async function openDialog(page: Page) {

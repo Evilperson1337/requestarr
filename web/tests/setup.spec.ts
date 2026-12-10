@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // The live Get started checklist (D038), after local administrator sign-in (D040).
@@ -21,16 +22,16 @@ async function mockChecklist(page: Page, options: { role?: string; items?: Item[
         const request = route.request()
         const path = new URL(request.url()).pathname.replace('/api/v1', '')
         const method = request.method()
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: options.role ?? 'superuser', email: 'admin@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor(options.role ?? 'superuser'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: options.role ?? 'superuser', email: 'admin@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor(options.role ?? 'superuser'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         state.calls.push({ method, path, csrf: request.headers()['x-csrf-token'] })
         if (path === '/admin/checklist') return route.fulfill({ json: { items: state.items, dismissed: state.dismissed, visible: state.visible } })
         if (path === '/admin/checklist/dismiss') { state.dismissed = true; state.visible = false; return route.fulfill({ status: 204 }) }
         // Settings loads these when a checklist link is followed; answer with their real shapes.
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     return state
 }
@@ -44,7 +45,7 @@ test('the checklist separates required from optional items, shows live state, an
     await expect(page.getByRole('link', { name: 'Continue Setup' })).toHaveAttribute('href', '/settings?tab=libraries#group-libraries')
     await expect(required.getByRole('listitem')).toHaveCount(2)
     await expect(optional.getByRole('listitem')).toHaveCount(3)
-    await expect(required.getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('To do')
+    await expect(required.getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('To Do')
     await expect(required.getByRole('listitem').filter({ hasText: 'Add a metadata provider' })).toContainText('Done')
     await expect(optional.getByRole('listitem').filter({ hasText: 'Set Up Notifications' })).toContainText('Optional. Without Apprise')
     // No value is entered twice: this page has no fields, only links and a dismissal.
@@ -57,7 +58,7 @@ const pageErrors = (page: Page) => { const errors: string[] = []; page.on('pagee
 test('Settings does not throw when the sync-run list answers without sources', async ({ page }) => {
     const errors = pageErrors(page)
     await mockChecklist(page)
-    await page.route('**/api/v1/admin/job-runs', route => route.fulfill({ json: {} }))
+    await page.route('**/api/v1/admin/job-runs', route => route.fulfill({ json: { sources: [] } }))
     await page.goto('/settings?tab=users')
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
     await page.waitForLoadState('networkidle')
@@ -129,13 +130,19 @@ test('a checklist that cannot load says so and offers a retry', async ({ page })
     let fail = true
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf-token' } })
-        if (path === '/admin/checklist') return fail ? route.fulfill({ status: 500, json: { error: { code: 'checklist_failed', message: 'could not load the Get started checklist' } } }) : route.fulfill({ json: { items: fresh, dismissed: false, visible: true } })
-        return route.fulfill({ json: {} })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        if (path === '/admin/checklist') return fail ? route.fulfill({ status: 500, json: { error: { code: 'checklist_failed', message: 'could not load the Get started checklist', requestId: 'req-test' } } }) : route.fulfill({ json: { items: fresh, dismissed: false, visible: true } })
+        return fallback(route)
     })
     await page.goto('/get-started')
     await expect(page.getByRole('alert')).toContainText('could not load')
     fail = false
     await page.getByRole('button', { name: 'Try Again' }).click()
     await expect(page.getByRole('region', { name: 'Required' })).toBeVisible()
+})
+
+test('a connected library that has not finished its first sync shows Sync Pending', async ({ page }) => {
+    await mockChecklist(page, { items: fresh.map(item => item.key === 'libraries' ? { ...item, pending: true, detail: 'Jellyfin is connected and waiting for its first completed sync.' } : item) })
+    await page.goto('/get-started')
+    await expect(page.getByRole('region', { name: 'Required' }).getByRole('listitem').filter({ hasText: 'Connect a media library' })).toContainText('Sync Pending')
 })

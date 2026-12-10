@@ -489,6 +489,9 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 			return
 		}
 		item.Preview = &state
+		if item.Platforms == nil {
+			item.Platforms = []domain.Platform{}
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, 200, item)
 	})
@@ -707,8 +710,17 @@ func (m *missProbe) Header() http.Header         { return m.header }
 func (m *missProbe) Write(b []byte) (int, error) { return len(b), nil }
 func (m *missProbe) WriteHeader(status int)      { m.status = status }
 
+// contentSecurityPolicy limits the page to its own scripts and API. Library
+// artwork comes through this server; catalog artwork comes from the metadata
+// providers' image hosts (Cover Art Archive redirects to archive.org). Inline
+// styles stay allowed for the style blocks inside the bundled SVG logos.
+const contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data: https://image.tmdb.org https://images.igdb.com https://coverartarchive.org https://*.archive.org https://m.media-amazon.com https://*.media-amazon.com https://*.ssl-images-amazon.com; " +
+	"connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Referrer-Policy", "same-origin")

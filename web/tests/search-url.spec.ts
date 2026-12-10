@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 const box = 'Search or paste a link…'
@@ -6,7 +7,7 @@ const row = (i: number) => ({ mediaType: 'movie', provider: 'tmdb', providerId: 
 const resolved = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'movie', Provider: 'tmdb', ProviderID: '1000', Title: 'Dune 0', Year: 2000, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/movie/1000' }, Platforms: [],
     Movie: { overview: 'Spice.', genres: [] },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 type Options = { types?: string[]; count?: number; fail?: boolean; delay?: number }
 
@@ -16,17 +17,17 @@ async function open(page: Page, path: string, options: Options = {}) {
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
         const p = url.pathname.replace('/api/v1', '')
-        if (p === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (p === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (p === '/search/types') return route.fulfill({ json: { types: options.types ?? ['movie_tv'] } })
         if (p === '/search') {
             searches.push(url.searchParams.get('q') ?? ''); types.push(url.searchParams.get('type') ?? '')
             if (options.delay) await new Promise(resolve => setTimeout(resolve, options.delay))
-            if (options.fail) return route.fulfill({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now.' } } }).catch(() => undefined)
+            if (options.fail) return route.fulfill({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now.', requestId: 'req-test' } } }).catch(() => undefined)
             const count = options.count ?? 2
             return route.fulfill({ json: { results: Array.from({ length: count }, (_, i) => row(i)), hasMore: false } }).catch(() => undefined)
         }
         if (p === '/resolve') return route.fulfill({ json: resolved })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto(path)
     return { searches, types }

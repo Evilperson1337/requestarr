@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -6,7 +7,7 @@ import { capabilitiesFor } from './capabilities'
 // types, saves a reorder to the account, and reverts a reorder that did not save.
 
 const itemsFor = (type: string) => Array.from({ length: 3 }, (_, i) => ({
-    id: `${type}-${i}`, title: `${type} title ${i + 1}`, year: 2020, mediaType: type, artworkUrl: '', source: 'Plex', detail: '', openIssues: 0,
+    id: `${type}-${i}`, title: `${type} title ${i + 1}`, year: 2020, mediaType: type, artworkUrl: '', source: 'Plex', sourceKind: 'plex', addedAt: '2026-01-01T00:00:00Z', detail: '', openIssues: 0, issueKinds: [],
 }))
 
 type Mode = { shelves: string[]; saveFails?: boolean }
@@ -15,7 +16,7 @@ async function open(page: Page, mode: Mode, role = 'requester') {
     const state = { shelves: [...mode.shelves], saves: [] as string[][], saveFails: !!mode.saveFails }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/account/preferences') {
             if (request.method() === 'PUT') {
                 const body = request.postDataJSON() as { libraryShelves: string[] }
@@ -31,7 +32,7 @@ async function open(page: Page, mode: Mode, role = 'requester') {
             return route.fulfill({ json: { items: itemsFor(type), nextCursor: null, total: 3 } })
         }
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     return state
 }
@@ -147,10 +148,10 @@ test('signing out removes the previous account’s shelves and titles from the p
 test('a library answer without a count shows no count, never "undefined items" or "NaN items"', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv'] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto('/library')
     await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()

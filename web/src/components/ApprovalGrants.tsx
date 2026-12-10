@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { api, ApiError, type AdminUser, type ApprovalGrantSettings, type ApprovalGrantSubject } from '../api'
 import { SettingsSection } from './SettingsSection'
 import { UncertainMutation } from './states/StateViews'
+import { Dialog } from './ui/Dialog'
 import { Field } from './ui/Field'
 
 const mediaTypes = [['movie', 'Movie'], ['tv', 'TV'], ['album', 'Album'], ['song', 'Song'], ['game', 'Game'], ['audiobook', 'Audiobook']] as const
@@ -22,6 +23,10 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
     const [draft, setDraft] = useState<ApprovalGrantSubject[]>([])
     const [reason, setReason] = useState('')
     const [person, setPerson] = useState('')
+    // The "Add User" dialog (reference approvals-v4 user): a person and all media, or chosen categories.
+    const [adding, setAdding] = useState(false)
+    const [addScope, setAddScope] = useState<'all' | 'specific'>('all')
+    const [addTypes, setAddTypes] = useState<string[]>([])
     const [message, setMessage] = useState('')
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
@@ -67,10 +72,11 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
         })
     }
     function addPerson() {
-        if (!person) return
+        if (!person || (addScope === 'specific' && addTypes.length === 0)) return
         setMessage(''); setError('')
-        setDraft(current => [...current, { subjectKind: 'user', subject: person, mediaTypes: [] }])
-        setPerson('')
+        const chosen = addScope === 'all' ? mediaTypes.map(([m]) => m) : mediaTypes.map(([m]) => m).filter(m => addTypes.includes(m))
+        setDraft(current => [...current, { subjectKind: 'user', subject: person, mediaTypes: chosen }])
+        setPerson(''); setAddScope('all'); setAddTypes([]); setAdding(false)
     }
     function removePerson(id: string) {
         setMessage(''); setError('')
@@ -104,7 +110,7 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
 
     return <SettingsSection title="Approval Grants" description="Requests made by a role or one person start approved for the media types chosen. A grant adds to the approval policy above and applies to new requests only. Viewers cannot receive a grant.">
         {error && <p role="alert" className="error">{error}</p>}
-        {uncertain && <UncertainMutation onReconcile={() => { setUncertain(false); void load() }} />}
+        {uncertain && <UncertainMutation onReconcile={() => { setUncertain(false); setMessage(''); void load().then(() => setMessage('Current grants loaded. Nothing was submitted twice.')) }} />}
         {!canEdit && <p className="fieldHelp">Only a superuser can change approval grants.</p>}
         {canEdit ? <>
             <section className="grantCard" aria-labelledby="grant-roles">
@@ -121,7 +127,7 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
                 })}
             </section>
             <section className="grantCard" aria-labelledby="grant-people">
-                <div className="grantHead"><h3 id="grant-people">Individual User Approval</h3><p className="fieldHelp">Grant additional approval without changing a user’s role.</p></div>
+                <div className="grantHead grantHeadRow"><div><h3 id="grant-people">Individual User Approval</h3><p className="fieldHelp">Grant additional approval without changing a user’s role.</p></div>{people.length > 0 && <button type="button" className="button" onClick={() => setAdding(true)}>+ Add User</button>}</div>
                 {personRows.length === 0 && <p className="fieldHelp">No one has an individual grant.</p>}
                 {personRows.map(row => {
                     const name = nameOf(row.subject)
@@ -132,14 +138,23 @@ export function ApprovalGrants({ csrfToken, canEdit, users: loadedUsers, onReque
                         <div id={`panel-user-${row.subject}`} className="grantPanel" hidden={!isOpen}>{mediaTypes.map(([m, label]) => <label key={m} className="grantSwitch"><input type="checkbox" className="toggleSwitch" checked={row.mediaTypes.includes(m)} onChange={event => setMedia('user', row.subject, m, event.target.checked)} /><span className="sr-only">{name} </span>{label}</label>)}</div>
                     </div>
                 })}
-                <div className="row grantAdd">
-                    <label htmlFor={personId}>Add A Person</label>
-                    <select id={personId} value={person} onChange={event => setPerson(event.target.value)}>
+                {adding && <Dialog labelledBy="grant-add-title" onClose={() => setAdding(false)}>
+                    <h2 id="grant-add-title">Grant Individual Approval</h2>
+                    <p className="fieldHelp">Choose who can bypass manual approval.</p>
+                    <Field label="Existing Requestarr User">{control => <select {...control} value={person} onChange={event => setPerson(event.target.value)}>
                         <option value="">Choose a Person</option>
                         {people.map(u => <option key={u.id} value={u.id}>{u.displayName || u.email || u.id}</option>)}
-                    </select>
-                    <button type="button" className="button secondary" onClick={addPerson} disabled={!person}>Add User</button>
-                </div>
+                    </select>}</Field>
+                    <fieldset className="policyChoices"><legend>Media Scope</legend>
+                        <label className="grantSwitch"><input type="radio" name={`${personId}-scope`} checked={addScope === 'all'} onChange={() => setAddScope('all')} /> All Media</label>
+                        <label className="grantSwitch"><input type="radio" name={`${personId}-scope`} checked={addScope === 'specific'} onChange={() => setAddScope('specific')} /> Specific Categories</label>
+                    </fieldset>
+                    {addScope === 'specific' && mediaTypes.map(([m, label]) => <label key={m} className="grantSwitch"><input type="checkbox" className="toggleSwitch" checked={addTypes.includes(m)} onChange={event => setAddTypes(current => event.target.checked ? [...current, m] : current.filter(x => x !== m))} />{label}</label>)}
+                    <div className="dialogActions">
+                        <button type="button" className="button secondary" onClick={() => setAdding(false)}>Cancel</button>
+                        <button type="button" className="button" onClick={addPerson} disabled={!person || (addScope === 'specific' && addTypes.length === 0)}>Save Approval</button>
+                    </div>
+                </Dialog>}
                 <p className="fieldHelp">Grants are additive. Viewers cannot receive a grant.</p>
             </section>
             {requesterGranted && <p role="note" className="warning">Every requester’s new requests for the chosen types will be approved without review.</p>}

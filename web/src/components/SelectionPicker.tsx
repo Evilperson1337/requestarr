@@ -11,7 +11,7 @@ const length = (seconds?: number) => (seconds ? `${Math.floor(seconds / 60)}:${S
 type Props<T> = { items: T[]; existing?: Selection; noun: string; onChange: (selection: Selection, valid: boolean) => void }
 
 function Mode({ whole, setWhole, wholeLabel, partLabel, id }: { whole: boolean; setWhole: (whole: boolean) => void; wholeLabel: string; partLabel: string; id: string }) {
-    return <div className="pickMode" role="radiogroup" aria-label="What To Request">
+    return <div className="pickMode" role="radiogroup" aria-label="What to Request">
         <label><input type="radio" name={id} checked={whole} onChange={() => setWhole(true)} /> {wholeLabel}</label>
         <label><input type="radio" name={id} checked={!whole} onChange={() => setWhole(false)} /> {partLabel}</label>
     </div>
@@ -28,8 +28,11 @@ export function TrackPicker({ items, existing, noun, onChange }: Props<Track>) {
     const open = items.filter(t => !have.has(t.id))
     function toggle(id: string) { setPicked(current => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next }) }
     return <fieldset className="picker">
-        <legend>What To Request</legend>
+        <legend>What to Request</legend>
         <Mode id="track-mode" whole={whole} setWhole={setWhole} wholeLabel={`Whole ${noun}`} partLabel="Choose tracks" />
+        {whole && <ol className="pickList trackList" aria-label="Track Listing">{items.map(t => <li key={t.id}>
+            <span className="pickIndex">{t.position}</span><span className="pickName">{t.title}</span><span className="pickMeta">{length(t.lengthSeconds)}</span>
+        </li>)}</ol>}
         {!whole && <>
             <div className="pickActions">
                 <span role="status">{picked.size} of {open.length} selected</span>
@@ -82,7 +85,7 @@ export function SeasonPicker({ items, existing, noun, onChange }: Props<Season>)
     }
     const count = seasons.size + episodes.size
     return <fieldset className="picker">
-        <legend>What To Request</legend>
+        <legend>What to Request</legend>
         <Mode id="season-mode" whole={whole} setWhole={setWhole} wholeLabel={`Whole ${noun}`} partLabel="Choose seasons or episodes" />
         {!whole && <>
             <div className="pickActions">

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // Ticket 02: the shell fits every target viewport without document-level overflow,
@@ -14,9 +15,9 @@ const viewports = [
 async function openSignedIn(page: Page, role: string) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0 } })
+        return fallback(route)
     })
 }
 
@@ -68,19 +69,19 @@ test('Settings sections sit in a column beside the content on desktop and above 
     const superuser = async () => {
         await page.route('**/api/v1/**', route => {
             const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-            if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+            if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
             if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
             if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
             if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
-            if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
-            return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+            if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
+            return fallback(route)
         })
     }
     await superuser()
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/settings?tab=activity')
     const tabs = page.getByRole('group', { name: 'Settings sections' })
-    const heading = page.getByRole('heading', { name: 'Recent errors' })
+    const heading = page.getByRole('heading', { name: 'Library Synchronization' })
     await expect(heading).toBeVisible()
     const desktop = { tabs: await tabs.boundingBox(), content: await heading.boundingBox() }
     expect(desktop.tabs && desktop.content && desktop.tabs.x + desktop.tabs.width <= desktop.content.x).toBe(true)
@@ -93,7 +94,7 @@ test('Settings sections sit in a column beside the content on desktop and above 
 // The shell follows the reference's main sections and drawer on phones, with grouped navigation on desktop.
 test('phones show the bottom bar and More opens the rest', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.route('**/api/v1/**', route => route.fulfill({ json: routeAnswer(route.request().url()) }))
+    await page.route('**/api/v1/**', route => route.request().url().endsWith('/auth/me') ? route.fulfill({ json: superuserSession() }) : fallback(route))
     await page.goto('/')
     const bar = page.getByRole('navigation', { name: 'Primary' })
     await expect(bar.getByRole('link')).toHaveText(['Home', 'Library', 'Requests', 'Notifications'])
@@ -104,7 +105,7 @@ test('phones show the bottom bar and More opens the rest', async ({ page }) => {
 
 test('desktop shows a full-height sidebar with its groups and no bottom bar', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.route('**/api/v1/**', route => route.fulfill({ json: routeAnswer(route.request().url()) }))
+    await page.route('**/api/v1/**', route => route.request().url().endsWith('/auth/me') ? route.fulfill({ json: superuserSession() }) : fallback(route))
     await page.goto('/')
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden()
     const nav = page.getByRole('navigation', { name: 'Main navigation' })
@@ -115,11 +116,9 @@ test('desktop shows a full-height sidebar with its groups and no bottom bar', as
     await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
 })
 
-// A signed-in superuser, and empty answers for everything else the shell asks for.
-function routeAnswer(url: string) {
-    const path = new URL(url).pathname.replace('/api/v1', '')
-    if (path === '/auth/me') return { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' }
-    return { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 }
+// The session answer for a signed-in superuser.
+function superuserSession() {
+    return { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] }
 }
 
 // Ticket 02: which sections each role is offered. The expectations are written out per role, from the

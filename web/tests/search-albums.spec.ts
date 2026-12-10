@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { letTimersRun } from './fixtures'
 import { capabilitiesFor } from './capabilities'
 
@@ -9,7 +10,7 @@ const moon = { mediaType: 'album', provider: 'musicbrainz', providerId: 'f5093c0
 const single = { mediaType: 'album', provider: 'musicbrainz', providerId: '2b8c3a77-5d1e-4e0a-8f6e-6a1f0c9d2b02', ref: 'https://musicbrainz.org/release-group/2b8c3a77-5d1e-4e0a-8f6e-6a1f0c9d2b02', title: 'Dark Side Single', year: 2001, subtitle: 'Single · Gamma', artworkUrl: '', artworkKind: 'square' }
 const resolved = {
     Item: { ID: '22222222-2222-4222-8222-222222222222', MediaType: 'album', Provider: 'musicbrainz', ProviderID: moon.providerId, Title: 'Pink Floyd — The Dark Side of the Moon', Year: 1973, ArtworkURL: '', ArtworkKind: 'square', ExternalURL: moon.ref }, Platforms: [],
-    Music: { Artists: ['Pink Floyd'], PrimaryType: 'Album', Genres: [], Tracks: [] },
+    Music: { artists: ['Pink Floyd'], primaryType: 'Album', genres: [], tracks: [] },
 }
 
 type Reply = { status?: number; json: unknown; delay?: number }
@@ -20,7 +21,7 @@ async function openHome(page: Page, search?: (url: URL) => Reply) {
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/search/types') return route.fulfill({ json: { types: ['album', 'movie_tv'] } })
         if (path === '/search') {
             searches.push(url)
@@ -29,7 +30,7 @@ async function openHome(page: Page, search?: (url: URL) => Reply) {
             return route.fulfill({ status: reply.status, json: reply.json }).catch(() => undefined)
         }
         if (path === '/resolve') { resolves.push(route.request().postDataJSON().url); return route.fulfill({ json: resolved }) }
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.clock.install()
     await page.goto('/')
@@ -84,7 +85,7 @@ test('"Include singles & EPs" is off by default, belongs to Albums only, and sea
 })
 
 test('a busy MusicBrainz is an error that points at pasting a link, never "no results"', async ({ page }) => {
-    await openHome(page, () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.' } } }))
+    await openHome(page, () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.', requestId: 'req-test' } } }))
     await page.getByPlaceholder(box).fill('dark side')
     await page.getByPlaceholder(box).press('Enter')
     await expect(page.getByRole('alert')).toContainText('busy')

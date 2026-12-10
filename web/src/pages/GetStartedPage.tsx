@@ -54,7 +54,8 @@ export function GetStartedPage({ session, onChanged }: { session: Session; onCha
         <h2 id={`checklist-${label}`}>{label}</h2>
         <p>{intro}</p>
         <ul>{group(required).map(item => <li key={item.key}>
-            <span className={`checkState ${item.done ? 'done' : ''}`}>{item.done ? 'Done' : 'To do'}</span>
+            <span className={`checkMark ${item.done ? 'done' : ''}`} aria-hidden="true">{item.done ? '✓' : '○'}</span>
+            <span className={`checkState ${item.done ? 'done' : ''}`}>{item.done ? 'Done' : item.pending ? 'Sync Pending' : 'To Do'}</span>
             <h3 className="checkTitle">{item.title}</h3>
             <a className="button secondary" href={targets[item.key]} onClick={followLink} aria-label={`${item.done ? 'Review' : 'Open'} Settings for ${item.title}`}>{item.done ? 'Review' : 'Open Settings'}</a>
             {item.detail && <p className="checkDetail">{item.detail}</p>}
@@ -67,7 +68,7 @@ export function GetStartedPage({ session, onChanged }: { session: Session; onCha
         {!checklist && !error && <p role="status">Loading the checklist…</p>}
         {checklist && <>
             {checklist.dismissed && <p role="status">This checklist was dismissed. It stays here for reference.</p>}
-            {!checklist.dismissed && <div className="checkWelcome"><div><h2>Welcome To Requestarr.</h2><p>Connect your library and metadata providers to make media searchable and show what you already have.</p>{nextRequired && <a className="button" href={targets[nextRequired.key]} onClick={followLink}>Continue Setup</a>}</div><div className="checkProgress"><strong>{completedRequired} of {requiredItems.length}</strong><span>Required steps complete</span><progress value={completedRequired} max={requiredItems.length || 1} aria-label="Required Setup Progress" /></div></div>}
+            {!checklist.dismissed && <div className="checkWelcome"><div><h2>Welcome to Requestarr.</h2><p>Connect your library and metadata providers to make media searchable and show what you already have.</p>{nextRequired && <a className="button" href={targets[nextRequired.key]} onClick={followLink}>Continue Setup</a>}</div><div className="checkProgress"><strong>{completedRequired} of {requiredItems.length}</strong><span>Required steps complete</span><progress value={completedRequired} max={requiredItems.length || 1} aria-label="Required Setup Progress" /></div></div>}
             {section('Required', true, 'Without these, people cannot search or see what you already have.')}
             {section('Optional', false, 'Worth a look, but Requestarr works without them.')}
             {!checklist.dismissed && <div className="checkActions"><button type="button" className="button secondary" disabled={busy} onClick={() => void dismiss()}>Dismiss Checklist</button></div>}

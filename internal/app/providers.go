@@ -72,6 +72,10 @@ func newProviderSet(initial config.Config, unreadable map[secrets.Name]string, c
 	return p
 }
 
+// useLibrary makes the library the first source for audiobooks it already holds. The Audible
+// resolver is shared by every snapshot, so this one call covers reloads too.
+func (p *providerSet) useLibrary(l audible.Library) { p.audibler.SetLibrary(l) }
+
 // build constructs a snapshot without touching the live one.
 func (p *providerSet) build(cfg config.Config, unreadable map[secrets.Name]string) *providerSnapshot {
 	tmdbProvider := tmdb.New(cfg.TMDBReadToken, nil)

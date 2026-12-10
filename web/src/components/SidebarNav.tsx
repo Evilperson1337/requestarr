@@ -29,10 +29,9 @@ export function SidebarNav({ session, page, counts, checklistVisible }: { sessio
     const [open, setOpen] = useState(false)
     const caps = session.capabilities
     const requestsHref = caps.manageRequests && counts.awaitingApproval > 0 ? '/requests?status=requested' : '/requests'
-    const visibleCount = (target: Page, count: number) => target === 'requests' && caps.manageRequests ? `${count} awaiting approval` : `${count}`
-    const visibleTabCount = (target: Page, count: number) => target === 'requests' && caps.manageRequests ? `${count} to approve` : `${count}`
+        const visibleTabCount = (target: Page, count: number) => target === 'requests' && caps.manageRequests ? `${count} to approve` : `${count}`
     const countDescription = (target: Page, count: number, label: string) => target === 'requests' && caps.manageRequests ? `${count} requests awaiting approval` : `${count} ${label}`
-    const link = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="navlink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} />{label}{count > 0 && <span className="navCount" aria-label={countDescription(target, count, countLabel)}>{visibleCount(target, count)}</span>}</a>
+    const link = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="navlink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} />{label}{count > 0 && <span className="navCount" aria-label={countDescription(target, count, countLabel)} title={countDescription(target, count, countLabel)}>{count}</span>}</a>
     const tab = (target: Page, href: string, label: string, count = 0, countLabel = '') => <a key={target} className="tabLink" href={href} onClick={event => { followLink(event); setOpen(false) }} aria-current={page === target ? 'page' : undefined}><NavIcon page={target} /><span>{label}</span>{count > 0 && <span className={`tabCount${target === 'requests' && caps.manageRequests ? ' tabCountMeaning' : ''}`} aria-label={countDescription(target, count, countLabel)}>{visibleTabCount(target, count)}</span>}</a>
     return <>
         <header className="rail" data-open={open}>

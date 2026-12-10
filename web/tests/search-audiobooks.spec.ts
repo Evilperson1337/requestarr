@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { letTimersRun } from './fixtures'
 import { capabilitiesFor } from './capabilities'
 
@@ -16,15 +17,15 @@ async function openHome(page: Page, types: string[], search?: (url: URL) => Repl
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/search/types') return route.fulfill({ json: { types } })
         if (path === '/search') {
             searches.push(url)
             const reply = search?.(url) ?? { json: { results: [phm, dramatized], hasMore: false } }
             return route.fulfill({ status: reply.status, json: reply.json })
         }
-        if (path === '/resolve') { resolves.push(route.request().postDataJSON().url); return route.fulfill({ status: 500, json: {} }) }
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        if (path === '/resolve') { resolves.push(route.request().postDataJSON().url); return route.fulfill({ status: 500, json: { error: { code: 'metadata_resolution_failed', message: 'could not resolve', requestId: 'req-test' } } }) }
+        return fallback(route)
     })
     await page.clock.install()
     await page.goto('/')
@@ -58,7 +59,7 @@ test('audiobook search waits for Enter, shows narrator, runtime, format and edit
 })
 
 test('a failing Audible search is an error, never "no results"', async ({ page }) => {
-    await openHome(page, ['audiobook'], () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.' } } }))
+    await openHome(page, ['audiobook'], () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.', requestId: 'req-test' } } }))
     await page.getByRole('radio', { name: 'Audiobooks' }).check()
     await page.getByPlaceholder(box).fill('project hail mary')
     await page.getByPlaceholder(box).press('Enter')
