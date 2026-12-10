@@ -80,7 +80,7 @@ test('bookmark opens Requests, reflects all controls, and survives reload', asyn
     await expect(page.getByLabel('Sort by')).toHaveValue('oldest')
     await expect(page.getByLabel('Requests per page')).toHaveValue('25')
     await expect(page.getByRole('button', { name: 'My Requests', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    expect(calls.at(-1)?.searchParams.toString()).toBe(new URLSearchParams(query).toString())
+    await expect.poll(() => calls.at(-1)?.searchParams.toString()).toBe(new URLSearchParams(query).toString())
     await page.reload()
     await expect(page.getByRole('searchbox', { name: 'Search Titles' })).toHaveValue('arrival')
     await expect(page.getByRole('heading', { name: 'Arrival', exact: true })).toBeVisible()
