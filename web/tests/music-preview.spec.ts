@@ -92,3 +92,17 @@ test('album and song covers keep their 1:1 square ratio', async ({ page }) => {
     const song_ = await open(page, withArtwork(song))
     await expectRatio(song_.locator('img.moviePoster'), 1)
 })
+
+test('albums and songs offer search links that are only followed on a click', async ({ page }) => {
+    const outside: string[] = []
+    page.on('request', request => { if (/spotify|apple|discogs/.test(new URL(request.url()).hostname)) outside.push(request.url()) })
+    const dialog = await open(page, song)
+    const links = dialog.getByRole('list', { name: 'Search Links' }).getByRole('link')
+    await expect(links).toHaveCount(3)
+    const query = encodeURIComponent(`${song.Music.artists[0]} ${song.Item.Title.replace(`${song.Music.artists[0]} — `, '')}`)
+    await expect(links.nth(0)).toHaveAttribute('href', `https://open.spotify.com/search/${query}`)
+    await expect(links.nth(1)).toHaveAttribute('href', `https://music.apple.com/search?term=${query}`)
+    await expect(links.nth(2)).toHaveAttribute('href', `https://www.discogs.com/search/?q=${query}`)
+    for (const link of await links.all()) await expect(link).toHaveAttribute('rel', 'noreferrer')
+    expect(outside).toEqual([])
+})

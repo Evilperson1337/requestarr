@@ -30,8 +30,8 @@ Pair sheets are in `pairs/`. Pass means the same structure and controls, with sm
 | v5 Home | Heading and recent-request cards now match. "Recently Available" is an extra shelf; shelf titles say "New ... in Your Libraries" | Layout |
 | tv-v2 | Picker now above the synopsis. No per-season library status; no trailer or IMDb links | Data |
 | game-v5 | Platform heading and help now match. No platform icons, per-platform library status, publisher or extra links | Data and icons |
-| album-v6 | Track list now shows for the whole album. One source link, not four; no footer selection summary | Layout |
-| song-v4 | "Appears On" is now rows, without covers or years | Data |
+| album-v6 | Track list and search links now match. No footer selection summary | Layout |
+| song-v4 | Search links now match. "Appears On" is rows without covers or years | Data |
 | audiobook-v3 | No publisher, release date, identifiers or rating | Data not available |
 | issues-v3 | "Manage Issue" is on the left, not the right | Layout |
 | get-started-v3 | No status circles or check icons; different description layout | Layout |

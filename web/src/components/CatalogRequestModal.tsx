@@ -82,6 +82,14 @@ function describeAudiobook(item: ResolvedItem['Item']): Facts {
     }
 }
 
+// Plain search links, so a person can check they picked the right release (reference album-v6, song-v4).
+// Nothing is fetched from these sites: the title and artist reach one only when its link is followed.
+const musicSearches: [string, (query: string) => string][] = [
+    ['Spotify', query => `https://open.spotify.com/search/${query}`],
+    ['Apple Music', query => `https://music.apple.com/search?term=${query}`],
+    ['Discogs', query => `https://www.discogs.com/search/?q=${query}`],
+]
+
 // The submit button names what it requests in Title Case: "Request Album".
 const catalogNoun: Record<string, string> = { album: 'Album', song: 'Song', audiobook: 'Audiobook', game: 'Game' }
 
@@ -176,6 +184,7 @@ export function CatalogRequestModal({ resolved, session, onClose }: { resolved: 
                             {facts.badges.length > 0 && <ul className="tags movieGenres" aria-label={facts.tagLabel}>{facts.badges.map((badge, index) => <li className="tag" key={`${badge}-${index}`}>{badge}</li>)}</ul>}
                             {facts.unresolved && <p className="movieCredit">Details will fill in once Audible answers. The request is by ASIN <strong>{item.ProviderID}</strong>.</p>}
                             <p className="movieRating">{source} {facts.rating}</p>
+                            {(item.MediaType === 'album' || item.MediaType === 'song') && <ul className="musicSearches" aria-label="Search Links">{musicSearches.map(([site, url]) => <li key={site}><a className="button secondary" href={url(encodeURIComponent([facts.credit?.names[0], title].filter(Boolean).join(' ')))} target="_blank" rel="noreferrer">Search {site}<span className="sr-only"> (opens in a new tab)</span> <span aria-hidden="true">↗</span></a></li>)}</ul>}
                         </div>
                     </div>
                 </header>

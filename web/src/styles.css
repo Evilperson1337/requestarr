@@ -4121,3 +4121,7 @@ main:focus { outline: none; }
 .appearsOn { margin: 0; padding: 0; list-style: none; }
 .appearsOn li { padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; }
 .appearsOn li + li { margin-top: 8px; }
+
+/* Search links on the album and song previews. */
+.musicSearches { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.musicSearches .button { gap: 6px; min-height: 44px; text-decoration: none; }
