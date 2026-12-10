@@ -1,18 +1,19 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
 // Ticket 09: the inbox filters to unread, marks everything read at once, and the page
 // keeps its counts and links truthful against a stateful inbox.
 
-type Entry = { id: string; title: string; body: string; link: string | null; createdAt: string; readAt: string | null }
-const entry = (id: string, title: string, read: boolean, link: string | null = null): Entry => ({ id, title, body: `${title} body`, link, createdAt: '2026-11-01T10:00:00Z', readAt: read ? '2026-11-01T11:00:00Z' : null })
+type Entry = { id: string; title: string; body: string; link: string | null; category: string; artwork: { url: string; kind: string } | null; createdAt: string; readAt: string | null }
+const entry = (id: string, title: string, read: boolean, link: string | null = null): Entry => ({ id, title, body: `${title} body`, link, category: 'other', artwork: null, createdAt: '2026-11-01T10:00:00Z', readAt: read ? '2026-11-01T11:00:00Z' : null })
 
 async function open(page: Page, entries: Entry[]) {
     const state = { entries, readAll: 0 }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: state.entries.filter(e => !e.readAt).length } })
         if (path === '/notifications/read-all' && request.method() === 'POST') {
             const marked = state.entries.filter(e => !e.readAt).length
@@ -27,9 +28,9 @@ async function open(page: Page, entries: Entry[]) {
         }
         if (path === '/notifications') {
             const filter = url.searchParams.get('filter')
-            return route.fulfill({ json: { items: filter === 'unread' ? state.entries.filter(e => !e.readAt) : state.entries } })
+            return route.fulfill({ json: { items: filter === 'unread' ? state.entries.filter(e => !e.readAt) : state.entries, asOf: '2026-11-02T00:00:00Z' } })
         }
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     return state
 }

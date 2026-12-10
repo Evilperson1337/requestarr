@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -11,15 +12,15 @@ const base = { addedAt: '2026-01-01T00:00:00Z', openIssues: 0, issueKinds: [] as
 async function openDetails(page: Page, type: string, item: Record<string, unknown>, detail?: Record<string, unknown>, detailDelayMs = 0) {
     await page.route('**/api/v1/**', async route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: [type] } })
         if (path === `/library/items/${item.id}`) {
             if (detailDelayMs) await new Promise(resolve => setTimeout(resolve, detailDelayMs))
             return route.fulfill({ json: detail ?? item })
         }
-        if (path === '/library/items') return route.fulfill({ json: { items: [item], nextCursor: null } })
+        if (path === '/library/items') return route.fulfill({ json: { items: [item], nextCursor: null, total: 1 } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     await page.goto('/library')
     await page.getByRole('button', { name: `View all ${type === 'movie' ? 'Movies' : type === 'tv' ? 'TV' : type === 'album' ? 'Music' : type === 'game' ? 'Games' : 'Audiobooks'}` }).click()
@@ -102,7 +103,7 @@ test('an audiobook shows its author under the title and the Audiobookshelf facts
 })
 
 test('an album with genres and a rating shows its tracks, and a report offers its kinds', async ({ page }) => {
-    const album = { ...base, id: 'al1', title: 'Kid A', mediaType: 'album', year: 2000, source: 'Navidrome', sourceKind: 'navidrome', link: 'https://nav.example/al1', issueKinds: [{ kind: 'wrong_tracks', label: 'Wrong tracks' }], details: { genres: ['Electronic'], rating: 8.1 } }
+    const album = { ...base, id: 'al1', title: 'Kid A', mediaType: 'album', year: 2000, source: 'Navidrome', sourceKind: 'navidrome', link: 'https://nav.example/al1', issueKinds: [{ kind: 'missing_tracks', label: 'Missing tracks' }], details: { genres: ['Electronic'], rating: 8.1 } }
     const tracks = [
         { id: 't1', title: 'Everything in Its Right Place', disc: 1, position: 1 },
         { id: 't2', title: 'Kid A', disc: 1, position: 2 },

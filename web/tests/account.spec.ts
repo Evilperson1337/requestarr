@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -8,10 +9,10 @@ import { capabilitiesFor } from './capabilities'
 async function open(page: Page, role: string, shelves: string[] | 'fail' = ['movie', 'tv']) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Ana Test', email: 'ana@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Ana Test', email: 'ana@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/account/preferences') return shelves === 'fail' ? route.fulfill({ status: 500, json: { error: { code: 'preferences_failed', message: 'could not load', requestId: 'r' } } }) : route.fulfill({ json: { libraryShelves: shelves } })
         if (path === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false, open: 0, requested: 0, unread: 0 } })
+        return fallback(route)
     })
     await page.goto('/account')
 }

@@ -43,8 +43,7 @@ The `Release` workflow succeeded for `v0.1.0-rc.10`, `rc.11` and `rc.12`. What i
 3. **Content-Security-Policy is new (2026-12-09).** Scripts, connections and framing are limited to Requestarr's origin; images may also come from the four catalog image hosts. The full browser suite ran on the production build with the policy in report-only mode and reported nothing but the fake hosts in test data. Signed-in pages on a live server have not been checked under it.
 4. **Accessibility is not closed** (ticket 26 is `ready-for-human`). Browser tests run axe checks and phone layouts, but nobody has done a manual screen-reader pass. See [the audit](../ACCESSIBILITY_AUDIT.md).
 5. **Apprise can deliver twice** after an ambiguous upstream response.
-6. **Browser test mocks can drift** from `api/openapi.yaml`. Nothing checks them against it. The Go server's responses are checked.
-7. **Visual differences** from the approved screens are tracked in `.scratch/obsidian-redesign/`.
+6. **Visual differences** from the approved screens are tracked in `.scratch/obsidian-redesign/`.
 
 ## 4. Next steps
 

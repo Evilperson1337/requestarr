@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 type Conn = { slug: string; name: string; url: string; urlFromEnvironment: boolean; urlEnv: string; saved: boolean; takesUsername: boolean; username: string; active: boolean; missing: string[]; credentials: { secret: string; label: string; configured: boolean; source: string; unreadable: boolean }[] }
@@ -14,7 +15,7 @@ async function openSettings(page: Page, conns: Conn[], failWith?: { status: numb
     const secretNames = [['tmdb_read_token', 'TMDB read token'], ...conns.flatMap(c => c.credentials.map(k => [k.secret, k.label]))]
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: secretNames.map(([name, label]) => { const k = conns.flatMap(c => c.credentials).find(item => item.secret === name); return { name, label, envVar: 'X', configured: !!k?.configured, source: k?.source ?? 'none', unreadable: false, pendingRestart: false } }) } })
         if (path.startsWith('/admin/secrets/') && request.method() === 'PUT') {
             const c = conns.find(item => item.credentials.some(k => k.secret === path.split('/').pop()))
@@ -39,15 +40,15 @@ async function openSettings(page: Page, conns: Conn[], failWith?: { status: numb
         }
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.goto('/settings')
     return calls
 }
 
-const open = (item: import('@playwright/test').Locator) => item.getByRole('button', { name: /^(Configure|Set Up)$/ }).click()
+const open = (item: import('./contract').Locator) => item.getByRole('button', { name: /^(Configure|Set Up)$/ }).click()
 
 const set = () => [
     conn('jellyfin', 'Jellyfin', 'jellyfin_api_key', 'Jellyfin API key', { url: 'https://jf.example.test', urlFromEnvironment: true, active: true, credentials: [{ secret: 'jellyfin_api_key', label: 'Jellyfin API key', configured: true, source: 'environment', unreadable: false }] }),
@@ -96,10 +97,10 @@ test('a running sync only labels its own service as syncing', async ({ page }) =
     const connections = set()
     connections[1].active = true
     await openSettings(page, connections)
-    const running = { id: 'run-1', status: 'running', startedAt: '2026-01-01T00:00:00Z', trigger: 'manual', finishedAt: null, error: '' }
+    const running = { sourceId: 'source-1', id: 'run-1', status: 'running', startedAt: '2026-01-01T00:00:00Z', trigger: 'manual', finishedAt: null, error: '' }
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers: [], recentErrors: [], sources: [
-        { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: running, lastSuccessAt: null, lastError: '' },
-        { slug: 'plex', name: 'Plex', configured: true, lastRun: null, lastSuccessAt: null, lastError: '' },
+        { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: running, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' },
+        { slug: 'plex', name: 'Plex', configured: true, lastRun: null, lastSuccessAt: null, lastSnapshotAt: null, lastError: '' },
     ] } }))
     await page.route('**/api/v1/admin/job-runs', route => route.fulfill({ json: { sources: [{ sourceId: 'jellyfin', name: 'Jellyfin', runs: [running] }] } }))
     await page.reload()

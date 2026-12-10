@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
+import { fallback } from './api-defaults'
 import { sessionFixture } from './capabilities'
 
 const succeeded = { id: 'run-plex', sourceId: 'plex', trigger: 'manual', status: 'succeeded', startedAt: '2026-12-04T10:00:00Z', finishedAt: '2026-12-04T10:02:14Z' }
@@ -21,15 +22,15 @@ test('Activity filters sync history and opens a run detail dialog', async ({ pag
             { sourceId: 'romm', name: 'RomM', runs: [failed] },
         ] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
         if (path === '/admin/settings/approvals') return route.fulfill({ json: { autoApproveTypes: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [] } })
         if (path === '/admin/settings/authentication') return route.fulfill({ json: { state: 'not_configured', missing: [], ignored: [], differing: [], saved: null, effective: { enabled: false, providerName: '', issuer: '', clientId: '', scopes: 'openid profile email groups' }, secretConfigured: false, secretUnreadable: false, canSaveSecret: true, readOnly: false, redirectUri: 'https://example.test/api/v1/auth/callback', working: false, problem: '' } })
         if (path === '/admin/settings/authentication/local-administrator') return route.fulfill({ json: { exists: true, disabled: false, canDisable: false } })
-        if (path === '/admin/checklist') return route.fulfill({ json: { visible: true, items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/admin/checklist') return route.fulfill({ json: { items: [], dismissed: false, visible: true } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=activity')
     await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
@@ -52,15 +53,15 @@ test('Activity history fits phone width and keeps its filters usable', async ({ 
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [{ sourceId: 'plex', name: 'Plex', runs: [succeeded] }] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/settings/people') return route.fulfill({ json: { defaultRole: 'viewer' } })
         if (path === '/admin/settings/approvals') return route.fulfill({ json: { autoApproveTypes: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [] } })
         if (path === '/admin/settings/authentication') return route.fulfill({ json: { state: 'not_configured', missing: [], ignored: [], differing: [], saved: null, effective: { enabled: false, providerName: '', issuer: '', clientId: '', scopes: 'openid profile email groups' }, secretConfigured: false, secretUnreadable: false, canSaveSecret: true, readOnly: false, redirectUri: 'https://example.test/api/v1/auth/callback', working: false, problem: '' } })
         if (path === '/admin/settings/authentication/local-administrator') return route.fulfill({ json: { exists: true, disabled: false, canDisable: false } })
-        if (path === '/admin/checklist') return route.fulfill({ json: { visible: true, items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/admin/checklist') return route.fulfill({ json: { items: [], dismissed: false, visible: true } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=activity')
     await expect(page.getByRole('heading', { name: 'Sync history' })).toBeVisible()

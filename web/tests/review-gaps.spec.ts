@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 import AxeBuilder from '@axe-core/playwright'
 import { mockSuperuser } from './superuser-mock'
 import { sessionFixture } from './capabilities'

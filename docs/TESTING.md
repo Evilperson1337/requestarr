@@ -76,6 +76,19 @@ make web-check
 make web-test
 ```
 
+Every fake API response is checked against `api/openapi.yaml`. Specs import
+`test` and `expect` from `web/tests/contract.ts`, which validates each body a
+test serves under `/api/v1/` against the contract and fails the test when one
+does not match. Error bodies (4xx and 5xx) are checked against the shared
+`Error` schema. `make web-check` fails if a spec imports `@playwright/test`
+directly. Endpoints a test does not care about answer from
+`web/tests/api-defaults.ts`, which holds the smallest valid body for each page
+load read and the server's 404 shape for anything else. A test that serves an
+out-of-contract body on purpose, for example to prove the UI escapes hostile
+data, says so with a `breaks-contract` annotation and a description. To list
+every mismatch without failing, run the suite with
+`OPENAPI_GUARD_REPORT=<absolute file path>`.
+
 On a minimal Linux host, Playwright may also require its documented browser OS
 dependencies. The suite starts its own loopback-only Vite server on port 4173;
 keep that port free. It never reuses an unrelated running server. To run two

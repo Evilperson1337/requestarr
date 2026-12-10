@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 const run = { id: 'r1', sourceId: 's', trigger: 'schedule', status: 'failed', startedAt: '2026-10-24T12:00:00Z', finishedAt: '2026-10-24T12:01:00Z', error: 'library unreachable' }
@@ -7,7 +8,7 @@ const connection = (slug: string, name: string, extra: object = {}) => ({ slug, 
 test('admin Settings shows each integration with its outcome, and recent errors under Activity', async ({ page }) => {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', email: 'a@example.test', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/status')) return route.fulfill({ json: {
             providers: [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }],
             sources: [
@@ -18,9 +19,9 @@ test('admin Settings shows each integration with its outcome, and recent errors 
         } })
         if (path.endsWith('/admin/library-connections')) return route.fulfill({ json: { connections: [connection('jellyfin', 'Jellyfin', { url: 'https://jf.example.test', active: true }), connection('plex', 'Plex')] } })
         if (path.endsWith('/admin/job-runs')) return route.fulfill({ json: { sources: [] } })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [] } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path.endsWith('/admin/match-suggestions')) return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        return fallback(route)
     })
     await page.goto('/settings')
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()

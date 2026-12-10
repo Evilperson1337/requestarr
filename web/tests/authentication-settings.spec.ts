@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // Settings, Authentication (D040). Every response is a deterministic mock and every credential is synthetic.
@@ -17,28 +18,28 @@ const savedState = (over: Partial<typeof saved> = {}): Partial<State> => ({ stat
 type Call = { path: string; method: string; body: Record<string, unknown> | null; csrf?: string }
 async function setup(page: Page, patch: Partial<State> = {}, local: Local = { exists: true, disabled: false, canDisable: true }, localAdministrator = true) {
     const calls: Call[] = []
-    const world = { auth: { ...base, ...patch } as State, local: { ...local } }
+    const world = { auth: { ...base, ...patch } as State, local: { otherAdminExists: false, oidcWorking: false, ...local } }
     page.on('request', req => {
         const path = new URL(req.url()).pathname.replace('/api/v1', '')
         if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') calls.push({ path, method: req.method(), body: req.postData() ? (req.postDataJSON() as Record<string, unknown>) : null, csrf: req.headers()['x-csrf-token'] })
     })
     await page.route('**/api/v1/**', async route => {
         const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1', ''), method = req.method()
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-local', role: 'superuser', displayName: 'Administrator', email: '' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'test-csrf', mustChangePassword: false, localAdministrator } })
-        if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') return route.fulfill({ status: 501, json: { error: { code: 'unmocked', message: `unmocked ${method} ${path}` } } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'admin-local', role: 'superuser', displayName: 'Administrator', email: '' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'test-csrf', mustChangePassword: false, localAdministrator, automaticApproval: [] } })
+        if (path.startsWith('/admin/settings/authentication') || path === '/auth/local/password') return route.fulfill({ status: 501, json: { error: { code: 'unmocked', message: `unmocked ${method} ${path}`, requestId: 'req-test' } } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
         if (path === '/admin/library-connections') return route.fulfill({ json: { connections: [] } })
         if (path === '/admin/secrets') return route.fulfill({ json: { enabled: true, secrets: [] } })
-        return route.fulfill({ json: { configured: false, enabled: false } })
+        return fallback(route)
     })
     await page.route('**/api/v1/admin/settings/authentication**', route => {
         const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1/admin/settings/authentication', '')
         const fail = (status: number, code: string, message: string) => route.fulfill({ status, json: { error: { code, message, requestId: 'req-1' } } })
         if (path === '/local-administrator' && req.method() === 'GET') return route.fulfill({ json: world.local })
-        if (path === '/local-administrator' && req.method() === 'POST') { world.local = { exists: true, disabled: false, canDisable: false }; return route.fulfill({ status: 201, json: { username: 'admin', password: GENERATED, mustChangePassword: true } }) }
+        if (path === '/local-administrator' && req.method() === 'POST') { world.local = { exists: true, disabled: false, canDisable: false, otherAdminExists: false, oidcWorking: false }; return route.fulfill({ status: 201, json: { username: 'admin', password: GENERATED, mustChangePassword: true } }) }
         if (path === '/local-administrator/disabled') {
             const disabled = (req.postDataJSON() as { disabled: boolean }).disabled
             if (disabled && !world.local.canDisable) return fail(409, 'last_admin', 'Disabling the local administrator needs another enabled administrator.')
@@ -126,7 +127,7 @@ for (const width of [1440, 390]) test(`Test names what failed and changes nothin
     let failTest = true
     await page.route('**/api/v1/admin/settings/authentication/test', route => failTest
         ? route.fulfill({ status: 422, json: { error: { code: 'oidc_discovery_failed', message: 'OIDC discovery failed: issuer could not be reached', requestId: 'req-2' } } })
-        : route.fulfill({ json: { ok: true } }))
+        : route.fulfill({ json: { ok: true, warnings: [] } }))
     const card = oidc(page)
     await card.getByLabel('Issuer', { exact: true }).fill('https://changed.example.test')
     await card.getByLabel('Client Secret', { exact: true }).fill(SECRET)
@@ -564,7 +565,7 @@ for (const width of [1440, 390]) test(`the group settings are read-only when the
     await axe(page)
 })
 
-test('a response from before the group settings existed shows the defaults with mapping off', async ({ page }) => {
+test('a response from before the group settings existed shows the defaults with mapping off', { annotation: { type: 'breaks-contract', description: 'answers as a server from before the group settings existed' } }, async ({ page }) => {
     const { effective } = savedState()
     const old = { ...effective } as Record<string, unknown>
     for (const key of Object.keys(groupDefaults)) delete old[key]

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // Home and the Library page their cover rails the same way (2026-12-08): on desktop one row of covers
@@ -14,12 +15,12 @@ const items = (type: string) => titles.map((title, i) => ({
 async function open(page: Page, path: string) {
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url()), p = url.pathname.replace('/api/v1', '')
-        if (p === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf' } })
+        if (p === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'requester', displayName: 'Person' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (p === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie'] } })
         if (p === '/library/items') return route.fulfill({ json: { items: items('movie'), nextCursor: null, total: 14 } })
-        if (p === '/library/recent') return route.fulfill({ json: { items: (url.searchParams.get('types') ?? '').startsWith('movie') ? items('movie') : [] } })
+        if (p === '/library/recent') return route.fulfill({ json: { items: (url.searchParams.get('types') ?? '').startsWith('movie') ? items('movie').map(({ sourceKind: _k, openIssues: _o, issueKinds: _i, ...recent }) => recent) : [] } })
         if (p === '/notifications/summary') return route.fulfill({ json: { unread: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto(path)
 }

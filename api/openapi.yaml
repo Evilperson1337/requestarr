@@ -2035,7 +2035,7 @@ components:
       required: [mediaType, provider, providerId, ref, title]
       description: A pointer to a provider item, not a catalog item. Nothing here is stored.
       properties:
-        mediaType: { type: string, enum: [movie, tv, album, game, audiobook] }
+        mediaType: { type: string, enum: [movie, tv, album, song, game, audiobook] }
         provider: { type: string }
         providerId: { type: string }
         ref: { type: string, description: "A value the same provider's resolver accepts (for TMDB, https://www.themoviedb.org/movie/<id> or /tv/<id>)" }

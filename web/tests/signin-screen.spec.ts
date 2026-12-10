@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 
 // The signed-out screen (D040) in every state of the identity-provider configuration.
 
@@ -110,7 +110,7 @@ test('a provider with no name is called the organization account', async ({ page
 
 // The backdrop stays put while a short screen scrolls: its base tint and artwork are fixed layers.
 test('the authentication backdrop is fixed to the viewport and the card has no width variant', async ({ page }) => {
-    await page.route('**/api/v1/**', route => route.fulfill({ status: 401, json: { error: { code: 'unauthorized', message: 'Sign in required' } } }))
+    await page.route('**/api/v1/**', route => route.fulfill({ status: 401, json: { error: { code: 'unauthorized', message: 'Sign in required', requestId: 'req-test' } } }))
     await page.goto('/login')
     await page.getByRole('heading', { level: 1 }).first().waitFor()
     const layers = await page.evaluate(() => ['.authBase', '.authArt', '.authAmbient'].map(selector => getComputedStyle(document.querySelector(selector)!).position))

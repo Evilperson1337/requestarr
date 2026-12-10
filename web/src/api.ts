@@ -125,6 +125,6 @@ export type LocalAdministratorState = { exists: boolean; disabled: boolean; canD
 export type CreatedLocalAdministrator = { username: string; password: string; mustChangePassword: true }
 
 // Diagnostics tokens (D043). The value is in the creation response only.
-export type DiagnosticsToken = { id: string; name: string; createdAt: string; expiresAt: string; lastUsedAt: string | null }
+export type DiagnosticsToken = { id: string; name: string; createdBy: string; createdAt: string; expiresAt: string; lastUsedAt: string | null; revokedAt: string | null }
 export type DiagnosticsTokenList = { tokens: DiagnosticsToken[]; maxActive: number }
 export type CreatedDiagnosticsToken = { value: string; token: DiagnosticsToken }

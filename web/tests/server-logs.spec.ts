@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import type { ServerLogEntry } from '../src/api'
 import { capabilitiesFor } from './capabilities'
 
@@ -13,17 +14,17 @@ async function mock(page: Page, role: string) {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
         calls.push(`${path}${url.search}`)
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/logs') {
             const level = url.searchParams.get('level')
             return route.fulfill({ json: { entries: level === 'warn' ? entries.filter(e => e.level !== 'INFO') : entries, capacity: 1000 } })
         }
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     return calls
 }
@@ -72,17 +73,17 @@ test('new records wait while a record is open and appear when it is closed', asy
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner', email: 'owner@example.test' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/logs') {
             const after = Number(url.searchParams.get('after') ?? 0)
             return route.fulfill({ json: { entries: served.filter(e => e.seq > after), capacity: 1000 } })
         }
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: {} })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     await page.goto('/logs')
     const table = page.getByRole('region', { name: 'Server log records' })

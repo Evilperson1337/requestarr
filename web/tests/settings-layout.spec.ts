@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 import { mockSuperuser } from './superuser-mock'
 
 // Ticket 02: the Settings secondary rail. From 1100px the page title sits over the rail, the breadcrumb over

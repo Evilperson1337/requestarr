@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 import { capabilitiesFor } from './capabilities'
 
 const row = (id: string, title: string, mediaType: string, status: string, over: object = {}) => ({
@@ -14,12 +14,12 @@ async function openHome(page: Page, requests: (url: URL) => Reply, library: (url
     await page.route('**/api/v1/**', route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: 'requester', displayName: 'User' }, capabilities: capabilitiesFor('requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/requests') { calls.push(url.search); return route.fulfill(requests(url)) }
         if (path === '/library/recent') return route.fulfill(library(url))
         const extra = other(path)
         if (extra) return route.fulfill(extra)
-        return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'unmocked' } } })
+        return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } })
     })
     await page.goto('/')
     return calls
@@ -44,7 +44,7 @@ test('Home says so when nothing has been requested yet', async ({ page }) => {
 })
 
 test('a failing list never blocks requesting', async ({ page }) => {
-    await openHome(page, () => ({ status: 500, json: { error: { code: 'requests_list_failed', message: 'could not list requests' } } }))
+    await openHome(page, () => ({ status: 500, json: { error: { code: 'requests_list_failed', message: 'could not list requests', requestId: 'req-test' } } }))
     await expect(page.getByText('Your recent requests could not be loaded.')).toBeVisible()
     await expect(page.getByPlaceholder('Search or paste a link…')).toBeEnabled()
     await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeEnabled()
@@ -122,7 +122,7 @@ test('a cover under a Recently Added shelf opens that item, as it does in the Li
 })
 
 test('an item that cannot be opened says so and the shelf keeps working', async ({ page }) => {
-    await openHome(page, noRequests, recentMovies, path => path === '/library/items/a' ? { status: 500, json: { error: { code: 'library_browse_failed', message: 'could not load the library item' } } } : undefined)
+    await openHome(page, noRequests, recentMovies, path => path === '/library/items/a' ? { status: 500, json: { error: { code: 'library_browse_failed', message: 'could not load the library item', requestId: 'req-test' } } } : undefined)
     const shelf = page.getByRole('region', { name: 'Recently Added Movies and TV' })
     await shelf.getByRole('button', { name: /Arrival/ }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'could not be opened' })).toBeVisible()

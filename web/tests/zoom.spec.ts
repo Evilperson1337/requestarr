@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
+import { fallback } from './api-defaults'
 import { mockSuperuser } from './superuser-mock'
 
 // Release gate: at 200% zoom a 1280px desktop is a 640px CSS viewport. The main routes must reflow
@@ -21,8 +22,8 @@ test('the sign-in screen reflows at 200% zoom and keeps its primary action reach
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
         if (path === '/auth/me') return route.fulfill({ status: 401, json: { error: { code: 'authentication_required', message: 'sign in', requestId: 'r' } } })
-        if (path === '/auth/options') return route.fulfill({ json: { oidc: { enabled: false }, localAdministrator: { enabled: true } } })
-        return route.fulfill({ json: {} })
+        if (path === '/auth/options') return route.fulfill({ json: { oidcEnabled: false, providerName: '' } })
+        return fallback(route)
     })
     await page.goto('/login')
     await expect(page.getByLabel('Password', { exact: true }).or(page.getByLabel('Current password')).first()).toBeVisible()

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 import { expectRatio, withArtwork } from './artwork'
@@ -7,16 +8,16 @@ const series = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'tv', Provider: 'tmdb', Title: 'Fixture series', Year: 2020, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/tv/714' },
     Platforms: [],
     TV: { overview: 'The official series synopsis. '.repeat(25), episodeRuntime: 45, genres: ['Drama'], firstAirDate: '2020-01-02', lastAirDate: '2025-03-04', seriesStatus: 'Returning Series', seasons: 3, episodes: 30, score: 8.2, ratingCount: 400, creators: ['Fixture Creator'], cast: [{ name: 'Fixture Actor', character: 'The lead' }] },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 
 async function openSeries(page: Page, resolved: unknown = series, role = 'requester') {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'user-1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'user-1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/resolve')) return route.fulfill({ json: resolved })
         if (path.includes('/catalog/')) return route.fulfill({ json: series.Preview })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto('/')
     await page.getByPlaceholder('Search or paste a link…').fill('https://www.themoviedb.org/tv/714-fixture-series')
@@ -54,7 +55,7 @@ test('TV submits one whole-series Request and confirms it in the modal', async (
         expect(body).toEqual({ catalogId: series.Item.ID, note: 'The whole series, please', platforms: { any: true } })
         return route.fulfill({ json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } })
     })
-    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
+    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('The whole series, please')
     await expect(dialog.getByRole('combobox')).toHaveCount(0)
@@ -87,7 +88,7 @@ test('sparse upcoming TV remains usable on phones and reopening does not refetch
 })
 
 test('existing ended series offers permitted notifications instead of a duplicate Request', async ({ page }) => {
-    const dialog = await openSeries(page, { ...series, TV: { ...series.TV, firstAirDate: undefined, seriesStatus: 'Ended' }, Preview: { availability: 'unknown', canRequest: false, canSubscribe: true, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } }, 'viewer')
+    const dialog = await openSeries(page, { ...series, TV: { ...series.TV, firstAirDate: undefined, seriesStatus: 'Ended' }, Preview: { availability: 'unknown', canRequest: false, canSubscribe: true, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } }, 'viewer')
     await expect(dialog).toContainText('Ended')
     await expect(dialog).not.toContainText('Upcoming')
     await expect(dialog.getByRole('button', { name: 'Request Series', exact: true })).toHaveCount(0)

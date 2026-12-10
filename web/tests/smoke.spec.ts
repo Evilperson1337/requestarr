@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
 import { capabilitiesFor } from './capabilities'
 
 type Handler = (path: string, method: string, body: any) => unknown
@@ -7,9 +7,9 @@ async function mockApp(page: Page, handler: Handler, role = 'requester') {
     await page.route('**/api/v1/**', route => {
         const request = route.request()
         const path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role, email: 'user@example.test', displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role, email: 'user@example.test', displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         const result = handler(path, request.method(), request.postDataJSON())
-        return route.fulfill(result === undefined ? { status: 404, json: { error: { code: 'not_found', message: 'unmocked' } } } : { json: result })
+        return route.fulfill(result === undefined ? { status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } } : { json: result })
     })
 }
 
@@ -24,7 +24,7 @@ test('home resolves a link, previews it in a labelled dialog, and creates a requ
     await mockApp(page, (path, method, body) => {
         if (path === '/resolve') return resolved('movie')
         if (path === '/requests' && method === 'POST') { calls.push({ path, body }); return { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } }
-        if (path.startsWith('/catalog/')) return { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } }
+        if (path.startsWith('/catalog/')) return { availability: 'unknown', canRequest: false, canSubscribe: false, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } }
         if (path === '/requests') return { items: [], nextCursor: null }
     })
     await page.goto('/')
@@ -45,7 +45,7 @@ for (const mediaType of ['album', 'song']) test(`${mediaType} previews like the 
     await mockApp(page, (path, method, body) => {
         if (path === '/resolve') return resolved(mediaType)
         if (path === '/requests' && method === 'POST') { calls.push(body); return { Created: true, Request: { ID: 'request-1', Status: 'requested' } } }
-        if (path.includes('/preview')) return { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: 'request-1', status: 'requested', subscribed: true } }
+        if (path.includes('/preview')) return { availability: 'unknown', canRequest: false, canSubscribe: false, canExtend: false, request: { id: 'request-1', status: 'requested', subscribed: true } }
         if (path === '/requests') return { items: [], nextCursor: null }
     })
     await page.goto('/')
@@ -77,7 +77,7 @@ test('game request modal enforces Any-or-explicit platforms and can be cancelled
 
 test('resolve failure is announced without opening the dialog', async ({ page }) => {
     await mockApp(page, () => undefined)
-    await page.route('**/api/v1/resolve', route => route.fulfill({ status: 422, json: { error: { code: 'unsupported', message: 'That link is not supported.' } } }))
+    await page.route('**/api/v1/resolve', route => route.fulfill({ status: 422, json: { error: { code: 'unsupported', message: 'That link is not supported.', requestId: 'req-test' } } }))
     await page.goto('/')
     await page.getByPlaceholder('Search or paste a link…').fill('https://example.test/x')
     await page.getByRole('button', { name: 'Preview' }).click()
@@ -89,9 +89,10 @@ test('notifications list unread items and mark one read with CSRF', async ({ pag
     const reads: (string | undefined)[] = []
     await mockApp(page, path => path === '/notifications' ? {
         items: [
-            { id: 'n1', title: 'Arrival is available', body: 'Now in Jellyfin', createdAt: '2026-10-01T12:00:00Z' },
-            { id: 'n2', title: 'Old news', body: 'Seen', createdAt: '2026-09-01T12:00:00Z', readAt: '2026-09-02T00:00:00Z' },
-        ]
+            { id: 'n1', title: 'Arrival is available', body: 'Now in Jellyfin', link: null, category: 'other', artwork: null, createdAt: '2026-10-01T12:00:00Z', readAt: null },
+            { id: 'n2', title: 'Old news', body: 'Seen', link: null, category: 'other', artwork: null, createdAt: '2026-09-01T12:00:00Z', readAt: '2026-09-02T00:00:00Z' },
+        ],
+        asOf: '2026-10-02T00:00:00Z',
     } : undefined)
     await page.route('**/api/v1/notifications/*/read', route => {
         reads.push(route.request().headers()['x-csrf-token'])
@@ -107,7 +108,7 @@ test('notifications list unread items and mark one read with CSRF', async ({ pag
 })
 
 test('empty notifications are explained', async ({ page }) => {
-    await mockApp(page, path => path === '/notifications' ? { items: [] } : undefined)
+    await mockApp(page, path => path === '/notifications' ? { items: [], asOf: '2026-10-02T00:00:00Z' } : undefined)
     await page.goto('/notifications')
     await expect(page.getByText('No notifications yet.')).toBeVisible()
 })

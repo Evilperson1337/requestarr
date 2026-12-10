@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Page } from './contract'
 
 // Below 900px the sections not on the bottom bar are in a drawer behind More; open it if it is closed.
 export async function openNav(page: Page) {

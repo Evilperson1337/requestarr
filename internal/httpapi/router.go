@@ -489,6 +489,9 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 			return
 		}
 		item.Preview = &state
+		if item.Platforms == nil {
+			item.Platforms = []domain.Platform{}
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		writeJSON(w, 200, item)
 	})

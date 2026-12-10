@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { letTimersRun } from './fixtures'
 import { capabilitiesFor } from './capabilities'
 
@@ -9,7 +10,7 @@ const prophecy = { mediaType: 'tv', provider: 'tmdb', providerId: '90000', ref: 
 const resolved = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'movie', Provider: 'tmdb', ProviderID: '438631', Title: 'Dune', Year: 2021, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/movie/438631' }, Platforms: [],
     Movie: { overview: 'Spice.', genres: [] },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 
 type Reply = { status?: number; json: unknown; delay?: number }
@@ -24,7 +25,7 @@ async function openHome(page: Page, options: Options = {}) {
     await page.route('**/api/v1/**', async route => {
         const url = new URL(route.request().url())
         const path = url.pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: options.role ?? 'requester', displayName: 'User' }, capabilities: capabilitiesFor(options.role ?? 'requester'), csrfToken: 'csrf-token' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'user-1', role: options.role ?? 'requester', displayName: 'User' }, capabilities: capabilitiesFor(options.role ?? 'requester'), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/search/types') return route.fulfill({ json: { types: options.types ?? ['movie_tv'] } })
         if (path === '/search') {
             searches.push(url.searchParams.get('q') ?? '')
@@ -34,7 +35,7 @@ async function openHome(page: Page, options: Options = {}) {
             return route.fulfill({ status: reply.status, json: reply.json }).catch(() => undefined)
         }
         if (path === '/resolve') { resolves.push(route.request().postDataJSON().url); return route.fulfill({ json: resolved }) }
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.clock.install()
     await page.goto('/')
@@ -130,7 +131,7 @@ test('a slow earlier search never overwrites the latest results', async ({ page 
 })
 
 test('a provider failure is an error that points at pasting a link, never "no results"', async ({ page }) => {
-    await openHome(page, { search: () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.' } } }) })
+    await openHome(page, { search: () => ({ status: 503, json: { error: { code: 'metadata_provider_busy', message: 'The metadata service is busy right now. Try again in a moment.', requestId: 'req-test' } } }) })
     await page.getByPlaceholder(box).fill('dune')
     const alert = page.getByRole('alert')
     await expect(alert).toContainText('busy')
@@ -201,7 +202,7 @@ test('a rate-limited search keeps the last results, says to slow down, and recov
     let limited = true
     const { searches } = await openHome(page, {
         search: url => {
-            if (url.searchParams.get('q') === 'dunes' && limited) { limited = false; return { status: 429, json: { error: { code: 'search_rate_limited', message: 'You are searching too fast. Wait a moment and try again.' } } } }
+            if (url.searchParams.get('q') === 'dunes' && limited) { limited = false; return { status: 429, json: { error: { code: 'search_rate_limited', message: 'You are searching too fast. Wait a moment and try again.', requestId: 'req-test' } } } }
             return { json: { results: [url.searchParams.get('q') === 'dunes' ? prophecy : dune], hasMore: false } }
         },
     })

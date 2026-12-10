@@ -1,17 +1,18 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { sessionFixture } from './capabilities'
 
 const movie = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'movie', Provider: 'tmdb', Title: 'Fixture movie', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/movie/1762506' }, Platforms: [],
     Movie: { overview: 'A synopsis.', runtime: 145, genres: ['Adventure'], releaseDate: '2026-01-01', releaseStatus: 'Released', score: 7.8, ratingCount: 120 },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 const alice = '33333333-3333-4333-8333-333333333333'
 const people = [
-    { id: 'user-1', email: 'me@example.test', displayName: 'Me', role: 'admin', canRequest: true, builtin: false, createdAt: '2026-01-01T00:00:00Z' },
-    { id: alice, email: 'alice@example.test', displayName: 'Alice', role: 'requester', canRequest: true, builtin: false, createdAt: '2026-01-01T00:00:00Z' },
-    { id: '44444444-4444-4444-8444-444444444444', email: 'vic@example.test', displayName: 'Vic Viewer', role: 'viewer', canRequest: false, builtin: false, createdAt: '2026-01-01T00:00:00Z' },
+    { id: 'user-1', email: 'me@example.test', displayName: 'Me', role: 'admin', canRequest: true, builtin: false, roleFromGroups: false, roleChoices: [], createdAt: '2026-01-01T00:00:00Z' },
+    { id: alice, email: 'alice@example.test', displayName: 'Alice', role: 'requester', canRequest: true, builtin: false, roleFromGroups: false, roleChoices: [], createdAt: '2026-01-01T00:00:00Z' },
+    { id: '44444444-4444-4444-8444-444444444444', email: 'vic@example.test', displayName: 'Vic Viewer', role: 'viewer', canRequest: false, builtin: false, roleFromGroups: false, roleChoices: [], createdAt: '2026-01-01T00:00:00Z' },
 ]
 
 async function openMovie(page: Page, role: string) {
@@ -19,8 +20,8 @@ async function openMovie(page: Page, role: string) {
         const path = new URL(route.request().url()).pathname
         if (path.endsWith('/auth/me')) return route.fulfill({ json: sessionFixture(role, { id: 'user-1', displayName: 'User' }) })
         if (path.endsWith('/resolve')) return route.fulfill({ json: movie })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: people } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: people, rolesFromGroups: false } })
+        return fallback(route)
     })
     await page.goto('/')
     await page.getByPlaceholder('Search or paste a link…').fill('https://www.themoviedb.org/movie/1762506-band-of-brothers-legacy')
@@ -37,7 +38,7 @@ test('the person picker is shown to an administrator and offers only people who 
 
 test('requesters never see the person picker and never fetch the people list', async ({ page }) => {
     let listed = false
-    await page.route('**/api/v1/admin/users', route => { listed = true; return route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'no' } } }) })
+    await page.route('**/api/v1/admin/users', route => { listed = true; return route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'no', requestId: 'req-test' } } }) })
     const dialog = await openMovie(page, 'requester')
     await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toBeVisible()
     await expect(dialog.getByLabel('Request For')).toHaveCount(0)
@@ -128,7 +129,7 @@ test('the request list says when a request was made on the requester behalf', as
         const path = new URL(route.request().url()).pathname
         if (path.endsWith('/auth/me')) return route.fulfill({ json: sessionFixture('requester', { id: alice, displayName: 'Alice' }) })
         if (path.endsWith('/requests')) return route.fulfill({ json: { items: [{ ID: 'r1', CatalogItemID: 'c1', Title: 'Fixture movie', MediaType: 'movie', ArtworkURL: '', ArtworkKind: 'poster', Status: 'requested', Version: 1, RequestedBy: alice, madeOnBehalfBy: 'user-9', madeOnBehalfByName: 'Boss', Note: '', availability: 'unknown', Platforms: { any: true }, CreatedAt: '2026-01-01T00:00:00Z', subscribed: true, subscriptionSource: 'requester' }], nextCursor: null } })
-        return route.fulfill({ json: {} })
+        return fallback(route)
     })
     await page.goto('/requests')
     await expect(page.getByText('Made on behalf of the requester by Boss')).toBeVisible()
@@ -139,7 +140,7 @@ const game = {
     Item: { ID: '22222222-2222-4222-8222-222222222222', MediaType: 'game', Provider: 'igdb', Title: 'Fixture game', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.igdb.com/games/fixture-game' },
     Platforms: [{ providerId: '6', key: 'igdb:6', name: 'PC' }],
     Game: { overview: 'A game.', genres: ['Shooter'], releaseDate: '2026-10-23', developers: ['Studio'], score: 81.4, ratingCount: 40 },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 
 test('choosing a person for a movie does not carry over to a game, and the content selection resets too', async ({ page }) => {
@@ -148,8 +149,8 @@ test('choosing a person for a movie does not carry over to a game, and the conte
         const path = new URL(route.request().url()).pathname
         if (path.endsWith('/auth/me')) return route.fulfill({ json: sessionFixture('admin', { id: 'user-1', displayName: 'User' }) })
         if (path.endsWith('/resolve')) return route.fulfill({ json: current })
-        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: people } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        if (path.endsWith('/admin/users')) return route.fulfill({ json: { users: people, rolesFromGroups: false } })
+        return fallback(route)
     })
     await page.goto('/')
     await page.getByPlaceholder('Search or paste a link…').fill('https://www.themoviedb.org/movie/1762506-band-of-brothers-legacy')

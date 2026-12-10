@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -24,15 +25,15 @@ async function mock(page: Page, role: string, handlers: (path: string, url: URL,
     await page.route('**/api/v1/**', route => {
         const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '')
         const body = request.method() === 'GET' ? undefined : request.postDataJSON?.() ?? undefined
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         calls.push({ method: request.method(), path, search: url.search, body })
         const custom = handlers(path, url, request.method(), body)
         if (custom !== undefined) return route.fulfill(custom as any)
         if (path === '/account/preferences') return route.fulfill({ json: { libraryShelves: ['movie', 'tv', 'game', 'album', 'audiobook'] } })
-        if (path === '/library/items') return route.fulfill({ json: { items: [], nextCursor: null } })
+        if (path === '/library/items') return route.fulfill({ json: { items: [], nextCursor: null, total: 0 } })
         if (path === '/issues/summary') return route.fulfill({ json: { open: 0 } })
         if (path === '/issues') return route.fulfill({ json: { items: [], nextCursor: null } })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     return calls
 }
@@ -41,9 +42,9 @@ test('the Library lists one media type at a time and loads more on request', asy
     const calls = await mock(page, 'viewer', (path, url) => {
         if (path !== '/library/items') return undefined
         const type = url.searchParams.get('type') as keyof typeof kinds
-        if (type === 'movie' && !url.searchParams.get('cursor')) return { json: { items: [item('a', 'Arrival', 'movie', { artworkUrl: '/api/v1/library/items/a/artwork' })], nextCursor: 'c2' } }
-        if (type === 'movie') return { json: { items: [item('b', 'Blade Runner', 'movie')], nextCursor: null } }
-        return { json: { items: [item('g', 'Hades II', 'game', { year: undefined, detail: 'Windows', source: 'RomM', sourceKind: 'romm' })], nextCursor: null } }
+        if (type === 'movie' && !url.searchParams.get('cursor')) return { json: { items: [item('a', 'Arrival', 'movie', { artworkUrl: '/api/v1/library/items/a/artwork' })], nextCursor: 'c2', total: 1 } }
+        if (type === 'movie') return { json: { items: [item('b', 'Blade Runner', 'movie')], nextCursor: null, total: 1 } }
+        return { json: { items: [item('g', 'Hades II', 'game', { year: undefined, detail: 'Windows', source: 'RomM', sourceKind: 'romm' })], nextCursor: null, total: 1 } }
     })
     await page.goto('/library')
     // Paging and the type filter live in the grid, which opens from a shelf (ticket 05).
@@ -72,7 +73,7 @@ test('search and the library filter are sent to the server', async ({ page }) =>
 
 test('anyone can report an issue with an item; Other needs words; the kinds fit the media type', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _url, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x', openIssues: 2 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x', openIssues: 2 })], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'POST') return { status: 201, json: { issue: issue('i1', 'Arrival'), joined: false } }
         return undefined
     })
@@ -105,7 +106,7 @@ test('anyone can report an issue with an item; Other needs words; the kinds fit 
 
 test('a series report can name a season and episode, a game offers game kinds, and joining says so', async ({ page }) => {
     const calls = await mock(page, 'requester', (path, url, method) => {
-        if (path === '/library/items') return { json: { items: [url.searchParams.get('type') === 'game' ? item('g', 'Hades II', 'game') : item('s', 'Severance', 'tv')], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [url.searchParams.get('type') === 'game' ? item('g', 'Hades II', 'game') : item('s', 'Severance', 'tv')], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'POST') return { status: 200, json: { issue: issue('i1', 'Severance'), joined: true } }
         return undefined
     })
@@ -134,7 +135,7 @@ test('a series report can name a season and episode, a game offers game kinds, a
 
 test('an album report can name the tracks, which load with the single item', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _u, method) => {
-        if (path === '/library/items') return { json: { items: [item('al', 'Kid A', 'album', { year: 2000 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('al', 'Kid A', 'album', { year: 2000 })], nextCursor: null, total: 1 } }
         if (path === '/library/items/al') return { json: item('al', 'Kid A', 'album', { tracks: [{ id: 't1', title: 'Everything in Its Right Place', position: 1 }, { id: 't2', title: 'Kid A', position: 2 }] }) }
         if (path === '/issues' && method === 'POST') return { status: 201, json: { issue: issue('i1', 'Kid A'), joined: false } }
         return undefined
@@ -155,8 +156,8 @@ test('an album report can name the tracks, which load with the single item', asy
 
 test('hitting the report limit is explained', async ({ page }) => {
     await mock(page, 'viewer', (path, _u, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null } }
-        if (path === '/issues' && method === 'POST') return { status: 429, json: { error: { code: 'rate_limited', message: 'slow down' } } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null, total: 1 } }
+        if (path === '/issues' && method === 'POST') return { status: 429, json: { error: { code: 'rate_limited', message: 'slow down', requestId: 'req-test' } } }
         return undefined
     })
     await page.goto('/library')
@@ -182,7 +183,7 @@ test('only administrators get an open-issue count in the sidebar', async ({ page
 
 test('opens an accessible issue from a library item without leaving the Library', async ({ page }) => {
     const calls = await mock(page, 'viewer', (path, _url, method) => {
-        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { openIssues: 1 })], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie', { openIssues: 1 })], nextCursor: null, total: 1 } }
         if (path === '/issues' && method === 'GET') return { json: { items: [issue('i1', 'Arrival')], nextCursor: null } }
         if (path === '/issues/i1') return { json: { issue: issue('i1', 'Arrival', { description: 'Subtitles are late.' }), youReported: true, reporters: [], events: [] } }
         return undefined
@@ -245,8 +246,8 @@ test('an administrator sees the cover and a link to the item, and sets its statu
 test('a reporter can comment and stop following but cannot decide; a stranger gets a plain not-found', async ({ page }) => {
     const calls = await mock(page, 'requester', (path, _u, method) => {
         if (path === '/issues/i1' && method === 'GET') return { json: { issue: issue('i1', 'Arrival'), youReported: true, reporters: [], events: [] } }
-        if (path === '/issues/nope') return { status: 404, json: { error: { code: 'issue_not_found', message: 'no' } } }
-        return { status: 204, body: '' }
+        if (path === '/issues/nope') return { status: 404, json: { error: { code: 'issue_not_found', message: 'no', requestId: 'req-test' } } }
+        return { status: 404, json: { error: { code: 'not_found', message: 'unmocked', requestId: 'req-test' } } }
     })
     await page.goto('/issues?issueId=i1')
     await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0)
@@ -269,7 +270,7 @@ for (const [name, open] of [
         test(`${name} has no axe violations or horizontal scroll at ${size.width}px`, async ({ page }) => {
             await page.setViewportSize(size)
             await mock(page, 'admin', (path, _u, method) => {
-                if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null } }
+                if (path === '/library/items') return { json: { items: [item('a', 'Arrival', 'movie')], nextCursor: null, total: 1 } }
                 if (path === '/issues' && method === 'GET') return { json: { items: [issue('i1', 'Severance')], nextCursor: null } }
                 if (path === '/issues/i1') return { json: { issue: issue('i1', 'Arrival'), youReported: false, reporters: [], events: [{ id: 'e', type: 'reported', actorName: 'Sam', at: '2026-11-01T12:00:00Z' }] } }
                 return undefined
@@ -285,7 +286,7 @@ for (const [name, open] of [
 test('an item shows what its library says about it and opens in its source with a button', async ({ page }) => {
     await mock(page, 'viewer', (path) => {
         const arrival = item('a', 'Arrival', 'movie', { link: 'https://plex.example/web#!/x' })
-        if (path === '/library/items') return { json: { items: [arrival], nextCursor: null } }
+        if (path === '/library/items') return { json: { items: [arrival], nextCursor: null, total: 1 } }
         if (path === '/library/items/a') return { json: { ...arrival, details: { synopsis: 'A linguist is recruited to talk to visitors.', rating: 7.6, contentRating: 'PG-13', genres: ['Drama', 'Sci-Fi'], runtimeMinutes: 116 } } }
         return undefined
     })
@@ -310,7 +311,7 @@ test('every library source shows its own logo on Open in, and the image loads', 
     for (const [name, slug] of sources) {
         await mock(page, 'viewer', (path) => {
             const entry = item('a', 'Arrival', 'movie', { source: name, sourceKind: slug, link: `https://${slug}.example/x` })
-            if (path === '/library/items') return { json: { items: [entry], nextCursor: null } }
+            if (path === '/library/items') return { json: { items: [entry], nextCursor: null, total: 1 } }
             if (path === '/library/items/a') return { json: { ...entry, details: { synopsis: 'x', genres: [] } } }
             return undefined
         })

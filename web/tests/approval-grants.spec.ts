@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -7,9 +8,9 @@ import { capabilitiesFor } from './capabilities'
 // Every response is a deterministic mock.
 
 const users = [
-    { id: 'u-ana', email: 'ana@example.test', displayName: 'Ana', role: 'requester', canRequest: true, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['viewer', 'requester'] },
-    { id: 'u-bo', email: 'bo@example.test', displayName: 'Bo', role: 'viewer', canRequest: false, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['viewer', 'requester'] },
-    { id: 'u-cy', email: 'cy@example.test', displayName: 'Cy', role: 'admin', canRequest: true, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['requester', 'admin'] },
+    { id: 'u-ana', email: 'ana@example.test', displayName: 'Ana', role: 'requester', canRequest: true, builtin: false, roleFromGroups: false, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['viewer', 'requester'] },
+    { id: 'u-bo', email: 'bo@example.test', displayName: 'Bo', role: 'viewer', canRequest: false, builtin: false, roleFromGroups: false, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['viewer', 'requester'] },
+    { id: 'u-cy', email: 'cy@example.test', displayName: 'Cy', role: 'admin', canRequest: true, builtin: false, roleFromGroups: false, createdAt: '2026-01-01T00:00:00Z', roleChoices: ['requester', 'admin'] },
 ]
 
 type Grants = { revision: number; grantableRoles: string[]; grants: { subjectKind: string; subject: string; mediaTypes: string[] }[] }
@@ -18,7 +19,7 @@ async function openSettings(page: Page, role: string, initial: Grants) {
     const state = { grants: initial, puts: [] as { csrf?: string; body: { expectedRevision: number; reason: string; grants: unknown[] } }[], conflictNext: false }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role, displayName: 'Owner' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === '/admin/settings/approval-grants') {
             if (request.method() === 'PUT') {
                 const body = request.postDataJSON()
@@ -40,10 +41,10 @@ async function openSettings(page: Page, role: string, initial: Grants) {
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
         if (path === '/issues/summary') return route.fulfill({ json: { open: 0 } })
         if (path === '/requests/summary') return route.fulfill({ json: { requested: 0 } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false } })
+        return fallback(route)
     })
     return state
 }

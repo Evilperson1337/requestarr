@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 
@@ -28,9 +29,9 @@ async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; 
     const state = { posts: [] as { path: string; body: unknown }[] }
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Owner' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path === `/admin/match-suggestions/${suggestion.id}` && request.method() === 'GET') {
-            if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone' } } })
+            if (opts.evidenceStatus) return route.fulfill({ status: opts.evidenceStatus, json: { error: { code: 'match_not_found', message: 'gone', requestId: 'req-test' } } })
             return route.fulfill({ json: evidence(opts.tmdbLibrary, opts.conflict, opts.synopses) })
         }
         if (path.startsWith('/admin/match-suggestions/') && request.method() === 'POST') {
@@ -40,9 +41,9 @@ async function open(page: Page, opts: { tmdbLibrary: string; conflict: boolean; 
         if (path === '/admin/match-suggestions') return route.fulfill({ json: { items: [suggestion] } })
         if (path === '/admin/status') return route.fulfill({ json: { providers: [], sources: [], recentErrors: [] } })
         if (path === '/admin/job-runs') return route.fulfill({ json: { sources: [] } })
-        if (path === '/admin/users') return route.fulfill({ json: { users: [] } })
-        if (path === '/notifications') return route.fulfill({ json: { items: [] } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false } })
+        if (path === '/admin/users') return route.fulfill({ json: { users: [], rolesFromGroups: false } })
+        if (path === '/notifications') return route.fulfill({ json: { items: [], asOf: '2026-01-01T00:00:00Z' } })
+        return fallback(route)
     })
     await page.goto('/settings?tab=matches')
     return state
@@ -120,7 +121,7 @@ test('a suggestion that went stale on review reloads the queue', async ({ page }
     })
     await page.route(`**/api/v1/admin/match-suggestions/${suggestion.id}/accept`, route => {
         gone = true
-        return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync' } } })
+        return route.fulfill({ status: 409, json: { error: { code: 'suggestion_stale', message: 'this suggestion is no longer current; refresh the list after a successful source sync', requestId: 'req-test' } } })
     })
     await page.getByRole('button', { name: 'Review Match for Arrival from Plex' }).click()
     await page.getByRole('button', { name: 'Confirm match' }).click()

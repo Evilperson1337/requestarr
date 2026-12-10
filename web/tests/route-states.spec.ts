@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 import { mockSuperuser } from './superuser-mock'
 
@@ -8,8 +9,8 @@ import { mockSuperuser } from './superuser-mock'
 async function signInAs(page: Page, role: string) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u2', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf' } })
-        return route.fulfill({ json: { items: [], nextCursor: null, configured: false, enabled: false } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u2', role, displayName: 'Person' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        return fallback(route)
     })
 }
 
@@ -47,7 +48,7 @@ test('a rate-limited Requests load says how long to wait and hides the raw serve
 
 test('a failed sync is named as a callout under Library Synchronization, and its Run details opens the run', async ({ page }) => {
     await mockSuperuser(page)
-    const run = { id: 'run-1', status: 'failed', trigger: 'schedule', startedAt: '2026-11-30T07:15:00Z', finishedAt: '2026-11-30T07:15:18Z', error: 'Connection timed out while reading library.' }
+    const run = { sourceId: 'source-1', id: 'run-1', status: 'failed', trigger: 'schedule', startedAt: '2026-11-30T07:15:00Z', finishedAt: '2026-11-30T07:15:18Z', error: 'Connection timed out while reading library.' }
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers: [], sources: [], recentErrors: [{ source: 'RomM', run }] } }))
     await page.goto('/settings?tab=activity')
     const callout = page.getByRole('note').filter({ hasText: 'RomM · Last sync failed' })
@@ -59,7 +60,7 @@ test('a failed sync is named as a callout under Library Synchronization, and its
 
 test('a library whose last sync failed shows a callout with its last success, and offers Retry sync', async ({ page }) => {
     await mockSuperuser(page)
-    const run = { id: 'run-2', status: 'failed', trigger: 'schedule', startedAt: '2026-11-30T07:15:00Z', finishedAt: '2026-11-30T07:15:18Z', error: 'library unreachable' }
+    const run = { sourceId: 'source-1', id: 'run-2', status: 'failed', trigger: 'schedule', startedAt: '2026-11-30T07:15:00Z', finishedAt: '2026-11-30T07:15:18Z', error: 'library unreachable' }
     const connection = { slug: 'jellyfin', name: 'Jellyfin', url: 'http://jellyfin.test:8096', urlFromEnvironment: false, urlEnv: 'REQUESTARR_JELLYFIN_URL', saved: true, takesUsername: false, username: '', active: true, missing: [], credentials: [] }
     const source = { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: run, lastSuccessAt: '2026-11-29T04:15:00Z', lastSnapshotAt: null, lastError: 'library unreachable' }
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers: [], sources: [source], recentErrors: [{ source: 'Jellyfin', run }] } }))
@@ -73,7 +74,7 @@ test('a library whose last sync failed shows a callout with its last success, an
 
 test('integration summaries count configurable providers and built-in ones apart, and link from Media Libraries to sync activity', async ({ page }) => {
     await mockSuperuser(page)
-    const run = { id: 'run-3', status: 'failed', trigger: 'manual', startedAt: '2026-11-30T07:15:00Z', finishedAt: null, error: 'timed out' }
+    const run = { sourceId: 'source-1', id: 'run-3', status: 'failed', trigger: 'manual', startedAt: '2026-11-30T07:15:00Z', finishedAt: null, error: 'timed out' }
     const source = { slug: 'jellyfin', name: 'Jellyfin', configured: true, lastRun: run, lastSuccessAt: null, lastSnapshotAt: null, lastError: 'timed out' }
     const providers = [{ key: 'tmdb', name: 'TMDB', configured: true }, { key: 'igdb', name: 'IGDB', configured: false }, { key: 'musicbrainz', name: 'MusicBrainz', configured: true }, { key: 'apprise', name: 'Apprise', configured: false }]
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers, sources: [source], recentErrors: [] } }))

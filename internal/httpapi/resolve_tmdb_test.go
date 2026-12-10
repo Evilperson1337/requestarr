@@ -159,3 +159,21 @@ func TestResolveAPIAcceptsTMDBTitleSuffixAndPreservesCanonicalCatalogID(t *testi
 		})
 	}
 }
+
+func TestResolveSendsAnEmptyPlatformListForAMovie(t *testing.T) {
+	h := NewWithMetadata(testLogger(), buildinfo.Info{}, fakeReadiness{}, metadata.NewService(&tmdbFixtureCatalog{}, tmdb.New("", &http.Client{Transport: &tmdbFixtureTransport{}})), &auth.Handler{Repo: csrfAuthRepo{statusAuthRepo{user: auth.User{ID: "user-1", Role: "requester"}}}, Secret: "test-secret", PublicURL: "http://example.test"})
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/resolve", strings.NewReader(`{"url":"https://www.themoviedb.org/movie/1762506-fixture"}`))
+	r.AddCookie(&http.Cookie{Name: "requestarr_session", Value: "valid"})
+	r.AddCookie(&http.Cookie{Name: "requestarr_csrf", Value: "csrf-token"})
+	r.Header.Set("X-CSRF-Token", "csrf-token")
+	r.Header.Set("Origin", "http://example.test")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, r)
+	var result struct{ Platforms json.RawMessage }
+	if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	if string(result.Platforms) != "[]" {
+		t.Fatalf("Platforms = %s, want [] as api/openapi.yaml requires an array", result.Platforms)
+	}
+}

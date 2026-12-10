@@ -1,16 +1,17 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from './contract'
+import { fallback } from './api-defaults'
 import { capabilitiesFor } from './capabilities'
 
 // Nothing in a media dialog may touch its edges: every preview type and the issue report
 // keep their headings and body text inside the dialog's padding.
 
 const item = (type: string, title: string) => ({ ID: '66666666-6666-4666-8666-666666666666', MediaType: type, Provider: 'x', ProviderID: 'p', Title: title, Year: 2000, ArtworkURL: '', ArtworkKind: 'square', ExternalURL: 'https://example.test/x', Metadata: { synopsis: 'A synopsis.', authors: ['Andy Weir'] } })
-const preview = { availability: 'unknown', canRequest: true, canSubscribe: false }
+const preview = { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false }
 const cases = {
     game: { Item: item('game', 'Outer Wilds'), Game: { overview: 'A synopsis.' }, Platforms: [{ key: 'pc', name: 'PC' }], Preview: preview },
-    album: { Item: item('album', 'Radiohead — Kid A'), Music: { artists: ['Radiohead'], appearsOn: [] }, Preview: preview },
-    song: { Item: item('song', 'Radiohead — Idioteque'), Music: { artists: ['Radiohead'], appearsOn: ['Kid A'] }, Preview: preview },
-    audiobook: { Item: item('audiobook', 'Project Hail Mary'), Preview: preview },
+    album: { Item: item('album', 'Radiohead — Kid A'), Music: { artists: ['Radiohead'], appearsOn: [] }, Platforms: [], Preview: preview },
+    song: { Item: item('song', 'Radiohead — Idioteque'), Music: { artists: ['Radiohead'], appearsOn: ['Kid A'] }, Platforms: [], Preview: preview },
+    audiobook: { Item: item('audiobook', 'Project Hail Mary'), Platforms: [], Preview: preview },
 }
 
 async function inset(dialog: Locator, part: Locator) {
@@ -21,8 +22,9 @@ async function inset(dialog: Locator, part: Locator) {
 async function open(page: Page, routes: (path: string) => unknown) {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname.replace('/api/v1', '')
-        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u', role: 'requester', displayName: 'U' }, capabilities: capabilitiesFor('requester'), csrfToken: 'c' } })
-        return route.fulfill({ json: routes(path) ?? { items: [], nextCursor: null } })
+        if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u', role: 'requester', displayName: 'U' }, capabilities: capabilitiesFor('requester'), csrfToken: 'c', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        const body = routes(path)
+        return body === undefined ? fallback(route) : route.fulfill({ json: body })
     })
 }
 
@@ -46,7 +48,7 @@ for (const width of [1440, 390]) {
     test(`the issue report header is compact and inside the dialog at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
         const movie = { id: 'm1', title: 'Arrival', year: 2016, mediaType: 'movie', artworkUrl: '', source: 'Plex', sourceKind: 'plex', addedAt: '2026-01-01T00:00:00Z', detail: '', openIssues: 0, issueKinds: [{ kind: 'video', label: 'Video' }] }
-        await open(page, path => path === '/account/preferences' ? { libraryShelves: ['movie'] } : path === '/library/items' ? { items: [movie], nextCursor: null } : path === '/library/items/m1' ? movie : undefined)
+        await open(page, path => path === '/account/preferences' ? { libraryShelves: ['movie'] } : path === '/library/items' ? { items: [movie], nextCursor: null, total: 1 } : path === '/library/items/m1' ? movie : undefined)
         await page.goto('/library')
         await page.getByRole('button', { name: /Arrival/ }).click()
         const dialog = page.getByRole('dialog')

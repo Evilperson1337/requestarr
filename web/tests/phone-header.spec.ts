@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './contract'
 import { mockSuperuser } from './superuser-mock'
 
 // Audit 2026-12-07: on the phone Home route the account button sat over the brand mark.

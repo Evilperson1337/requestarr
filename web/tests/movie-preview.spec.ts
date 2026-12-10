@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './contract'
+import { fallback } from './api-defaults'
 import AxeBuilder from '@axe-core/playwright'
 import { capabilitiesFor } from './capabilities'
 import { expectRatio, withArtwork } from './artwork'
@@ -6,15 +7,15 @@ import { expectRatio, withArtwork } from './artwork'
 const movie = {
     Item: { ID: '11111111-1111-4111-8111-111111111111', MediaType: 'movie', Provider: 'tmdb', Title: 'Fixture movie', Year: 2026, ArtworkURL: '', ArtworkKind: 'poster', ExternalURL: 'https://www.themoviedb.org/movie/1762506' }, Platforms: [],
     Movie: { overview: 'An official synopsis. '.repeat(35), runtime: 145, genres: ['Adventure'], releaseDate: '2026-01-01', releaseStatus: 'Released', score: 7.8, ratingCount: 120 },
-    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false },
+    Preview: { availability: 'unknown', canRequest: true, canSubscribe: false, canExtend: false },
 }
 
 async function openMovie(page: Page, resolved: unknown = movie, role = 'requester') {
     await page.route('**/api/v1/**', route => {
         const path = new URL(route.request().url()).pathname
-        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'user-1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token' } })
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'user-1', role, displayName: 'User' }, capabilities: capabilitiesFor(role), csrfToken: 'csrf-token', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/resolve')) return route.fulfill({ json: resolved })
-        return route.fulfill({ json: { items: [], nextCursor: null } })
+        return fallback(route)
     })
     await page.goto('/')
     await page.getByPlaceholder('Search or paste a link…').fill('https://www.themoviedb.org/movie/1762506-band-of-brothers-legacy')
@@ -50,10 +51,10 @@ test('movie request preserves a failed note and confirms success without navigat
     await page.route('**/api/v1/requests', route => {
         attempts++
         expect(route.request().postDataJSON().note).toBe('Please add this')
-        if (attempts === 1) return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Please retry' } } })
+        if (attempts === 1) return route.fulfill({ status: 503, json: { error: { code: 'unavailable', message: 'Please retry', requestId: 'req-test' } } })
         return route.fulfill({ json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } })
     })
-    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
+    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('Please add this')
     await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
@@ -77,7 +78,7 @@ test('credits and partial failures remain useful without a gallery', async ({ pa
 })
 
 test('existing shared Request offers notifications and an exact target, not creation', async ({ page }) => {
-    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'unknown', canRequest: false, canSubscribe: true, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } })
+    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'unknown', canRequest: false, canSubscribe: true, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } })
     await page.route('**/api/v1/requests/*/subscription', route => route.fulfill({ json: { subscribed: true, changed: true } }))
     await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
     await dialog.getByRole('button', { name: 'Notify Me' }).click()
@@ -87,7 +88,7 @@ test('existing shared Request offers notifications and an exact target, not crea
 })
 
 test('known availability offers the library without creating a Request', async ({ page }) => {
-    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'Library', url: 'https://library.example.test/items/1' }] } })
+    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, canExtend: false, libraries: [{ name: 'Library', url: 'https://library.example.test/items/1' }] } })
     await expect(dialog.getByRole('list', { name: 'Library availability' })).toContainText('Library: Available')
     await expect(dialog.getByRole('link', { name: 'Library: Available' })).toHaveAttribute('href', 'https://library.example.test/items/1')
     await expect(dialog.getByRole('button', { name: 'Request Movie', exact: true })).toHaveCount(0)
@@ -116,7 +117,7 @@ test('viewer cannot create a Request', async ({ page }) => {
 
 test('authorization loss removes protected actions and does not retry a stale note', async ({ page }) => {
     const dialog = await openMovie(page)
-    await page.route('**/api/v1/requests', route => route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'Access changed. Sign in again.' } } }))
+    await page.route('**/api/v1/requests', route => route.fulfill({ status: 403, json: { error: { code: 'forbidden', message: 'Access changed. Sign in again.', requestId: 'req-test' } } }))
     await dialog.getByRole('button', { name: 'Add a note' }).click()
     await dialog.getByLabel('Note (Optional)').fill('Private note')
     await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
@@ -129,7 +130,7 @@ test('authorization loss removes protected actions and does not retry a stale no
 test('a concurrent creator yields the existing Request without a false subscription claim', async ({ page }) => {
     const dialog = await openMovie(page)
     await page.route('**/api/v1/requests', route => route.fulfill({ json: { Created: false, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } }))
-    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: true, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } }))
+    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: true, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: false } } }))
     await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog).toContainText('This movie was already requested')
     await expect(dialog).not.toContainText('Notifications On')
@@ -173,7 +174,7 @@ test('in-flight submission is disabled and only one creation call is made', asyn
     const gate = new Promise<void>(resolve => { release = resolve })
     let calls = 0
     await page.route('**/api/v1/requests', async route => { calls++; await gate; await route.fulfill({ json: { Created: true, Request: { ID: '22222222-2222-4222-8222-222222222222', Status: 'requested' } } }) })
-    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
+    await page.route('**/api/v1/catalog/*/preview', route => route.fulfill({ json: { availability: 'unknown', canRequest: false, canSubscribe: false, canExtend: false, request: { id: '22222222-2222-4222-8222-222222222222', status: 'requested', subscribed: true } } }))
     await dialog.getByRole('button', { name: 'Request Movie', exact: true }).click()
     await expect(dialog.getByRole('button', { name: 'Submitting…', exact: true })).toBeDisabled()
     await expect.poll(() => calls).toBe(1)
@@ -183,7 +184,7 @@ test('in-flight submission is disabled and only one creation call is made', asyn
 })
 
 test('availability reads as one tag per media server, linked to the item', async ({ page }) => {
-    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, libraries: [{ name: 'Plex', url: 'https://plex.example.test/item/1' }, { name: 'Jellyfin', url: 'https://jellyfin.example.test/item/9' }] } })
+    const dialog = await openMovie(page, { ...movie, Preview: { availability: 'available', canRequest: false, canSubscribe: false, canExtend: false, libraries: [{ name: 'Plex', url: 'https://plex.example.test/item/1' }, { name: 'Jellyfin', url: 'https://jellyfin.example.test/item/9' }] } })
     const tags = dialog.getByRole('list', { name: 'Library availability' })
     await expect(tags.getByRole('listitem')).toHaveText(['Plex: Available', 'Jellyfin: Available'])
     await expect(tags.getByRole('link', { name: 'Jellyfin: Available' })).toHaveAttribute('href', 'https://jellyfin.example.test/item/9')

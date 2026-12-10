@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Page } from './contract'
 
 // At phone width every control a thumb must hit is at least 44px high (AGENTS.md: accessibility and
 // responsive layout). Buttons, selects and text inputs count by their own box; a checkbox, radio or
