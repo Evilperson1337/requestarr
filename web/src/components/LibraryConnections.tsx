@@ -80,8 +80,9 @@ function Connection({ connection, source, syncing, syncDisabled, onSync, csrfTok
             ? <>Last Sync {when(source.lastRun?.startedAt)} · {syncStatus}{source.lastSuccessAt ? <> · Last Success {when(source.lastSuccessAt)}</> : null}{source.lastError ? <> · <span className="error">{source.lastError}</span></> : null}</>
             : undefined
     const sync = connection.active ? <button className="button secondary" type="button" aria-label={source?.lastRun?.status === 'failed' ? `Retry sync ${connection.name}` : `Sync ${connection.name} now`} disabled={syncDisabled} onClick={() => onSync(connection.slug)}>{syncing ? 'Syncing…' : source?.lastRun?.status === 'failed' ? 'Retry Sync' : 'Sync Now'}</button> : undefined
-    return <IntegrationCard slug={connection.slug} name={connection.name} kinds={libraryKinds[connection.slug]} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active} modalEditor isDirty={dirty} onEditorClose={discardDraft}>
-        <form onSubmit={save}>
+    return <IntegrationCard slug={connection.slug} name={connection.name} kinds={libraryKinds[connection.slug]} status={text} tone={tone} meta={meta} actions={sync} setUp={!connection.url && !connection.active} modalEditor isDirty={dirty} onEditorClose={discardDraft}
+        primary={<button className="button" type="submit" form={`${id}-form`} disabled={!!busy || !dirty || (!locked && !url.trim())}>{busy === 'save' ? 'Saving…' : 'Save and Apply'}</button>}>
+        <form id={`${id}-form`} onSubmit={save}>
             <h3 className="editorHeading">Connection</h3>
             <label htmlFor={`${id}-url`}>Address</label>
             <input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={2048} placeholder="https://" value={url} disabled={locked || !!busy} aria-describedby={`${id}-help`} onChange={event => { setURL(event.target.value); setTest(null) }} />
@@ -96,10 +97,7 @@ function Connection({ connection, source, syncing, syncDisabled, onSync, csrfTok
                 <div><h3 id={`${id}-test`}>Connection Test</h3><p className="fieldHelp">Uses the address and credentials shown here.</p></div>
                 <button className="button secondary" type="button" disabled={!!busy || !(locked ? connection.url : url.trim())} onClick={probe}>{busy === 'test' ? 'Testing…' : 'Test Connection'}</button>
             </section>
-            <div className="draftActions">
-                <button className="button" type="submit" disabled={!!busy || !dirty || (!locked && !url.trim())}>{busy === 'save' ? 'Saving…' : 'Save and Apply'}</button>
-                {connection.saved && !locked && <button className="button secondary" type="button" disabled={!!busy} onClick={remove}>Remove</button>}
-            </div>
+            {connection.saved && !locked && <p className="editorRemove"><button className="linkButton danger" type="button" disabled={!!busy} onClick={remove}>Remove Integration</button></p>}
         </form>
         <div aria-live="polite">
             {notice && <p role="status">{notice}</p>}

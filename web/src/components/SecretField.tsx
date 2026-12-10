@@ -24,6 +24,7 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
+    const [shown, setShown] = useState(false)
 
     const refresh = useCallback(async () => {
         try {
@@ -43,7 +44,7 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
         if (!value || busy) return
         setBusy(true); setError(''); setNotice('')
         const submitted = value
-        setValue('') // never keep the secret in the page after submit
+        setValue(''); setShown(false) // never keep the secret in the page after submit
         onDraftChange?.(false)
         try {
             await api<void>(`/admin/secrets/${name}`, { method: 'PUT', body: JSON.stringify({ value: submitted }) }, csrfToken)
@@ -71,11 +72,11 @@ export function SecretField({ name, label, csrfToken, onRequestError, appliesImm
     const disabled = !overview || !overview.enabled
     return <div className="secretField">
         <div className="secretLabelRow"><label htmlFor={id}>{label}</label>{status?.configured && status.source === 'stored' && <span className="secretStored"><span aria-hidden="true">✓ </span>Stored credential</span>}</div>
-        <input id={id} type="password" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} maxLength={4096}
+        <span className="passwordField"><input id={id} type={shown ? 'text' : 'password'} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} maxLength={4096}
             value={value} disabled={disabled || busy || !!entry?.disabled} aria-describedby={`${id}-help`}
             placeholder={status?.configured ? 'Saved. Enter a new value to replace it' : ''}
             onChange={event => { if (entry) entry.onChange(event.target.value); else { setValue(event.target.value); onDraftChange?.(event.target.value !== '') } }}
-            onKeyDown={event => { if (!entry && event.key === 'Enter') { event.preventDefault(); void save() } }} />
+            onKeyDown={event => { if (!entry && event.key === 'Enter') { event.preventDefault(); void save() } }} /><button type="button" className="revealButton" aria-pressed={shown} aria-label={shown ? "Hide Typed Value" : "Show Typed Value"} aria-controls={id} disabled={!value} onClick={() => setShown(current => !current)}>{shown ? 'Hide' : 'Show'}</button></span>
         {!entry && <div className="draftActions"><button className="button secondary" type="button" disabled={disabled || busy || !value} onClick={() => void save()}>Save {titleCase(label)}</button></div>}
         {status && (status.source !== 'none' && status.source !== 'environment') && <p className="secretClear"><button className="linkButton" type="button" disabled={busy || !!entry?.disabled} onClick={() => void clear()}>Clear Stored Credential</button></p>}
         <p id={`${id}-help`}>

@@ -4,7 +4,7 @@ import { RequesterPicker, requestForLabel } from './RequesterPicker'
 import { api, ApiError, type MoviePreviewState, type ResolvedItem, type Selection, type Session } from '../api'
 import { followLink } from '../navigation'
 import { RequestState, Synopsis } from './PreviewParts'
-import { isWhole } from '../selection'
+import { describeChoice, isWhole } from '../selection'
 import { SeasonPicker } from './SelectionPicker'
 
 export function MovieRequestModal({ resolved, session, onClose }: { resolved: ResolvedItem; session: Session; onCreated: () => void; onClose: () => void }) {
@@ -111,7 +111,7 @@ export function MovieRequestModal({ resolved, session, onClose }: { resolved: Re
             </div>
             {hasActions && <footer className="movieFooter" aria-busy={busy}>
                 {canSubmit && <RequesterPicker session={session} value={onBehalfOf} onChange={(id, name) => { setOnBehalfOf(id); setOnBehalfName(name) }} disabled={busy} />}
-                <p className="movieFooterNote">Requests are shared with other users.</p>
+                <p className="movieFooterNote">{canSubmit && seasonList.length > 0 && <strong className="movieFooterChoice">{describeChoice(selection, 'Entire series')}</strong>}Requests are shared with other users.</p>
                 <div className="movieFooterActions">
                     {canCreate && <section className="movieNote" aria-label="Request Note"><button className="button secondary" aria-expanded={noteOpen} aria-controls="movie-note" onClick={() => setNoteOpen(!noteOpen)}>{noteOpen ? 'Hide Note' : 'Add a Note'}</button>{noteOpen && <label className="field" id="movie-note">Note (optional)<textarea maxLength={2000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label>}</section>}
                     {!authLost && preview.request && <a className="button secondary" href={`/requests?requestId=${encodeURIComponent(preview.request.id)}`} onClick={followLink}>View Request</a>}

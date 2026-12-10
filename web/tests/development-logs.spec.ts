@@ -65,7 +65,7 @@ for (const status of [401, 403]) {
                 if (path === 'secrets/tmdb_read_token') return denied()
                 if (path === 'secrets') {
                     if (action === 'secret status') { await statusGate; return denied() }
-                    return route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDb read token', source: 'stored', configured: true }] } })
+                    return route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDB read token', source: 'stored', configured: true }] } })
                 }
                 return route.fallback()
             })
@@ -87,8 +87,8 @@ for (const status of [401, 403]) {
             if (action === 'clear secret' || action === 'secret' || action === 'secret status') { await tab(page, 'Metadata Providers'); await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /Configure|Set Up/ }).click() }
             if (action === 'clear secret') { page.once('dialog', dialog => void dialog.accept()); await page.getByRole('button', { name: 'Clear Stored Credential', exact: true }).click() }
             if (action === 'secret') {
-                await page.getByLabel('TMDb read token', { exact: true }).fill('test-value')
-                await page.getByRole('button', { name: 'Save TMDb Read Token', exact: true }).click()
+                await page.getByLabel('TMDB read token', { exact: true }).fill('test-value')
+                await page.getByRole('button', { name: 'Save TMDB Read Token', exact: true }).click()
             }
             releaseStatus()
             await expect(summary(page)).toHaveCount(0)

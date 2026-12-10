@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { capabilitiesFor } from './capabilities'
 
 const secretList = [
-    ['tmdb_read_token', 'TMDb read token'], ['igdb_client_secret', 'IGDB client secret'], ['apprise_config_key', 'Apprise configuration key'],
+    ['tmdb_read_token', 'TMDB read token'], ['igdb_client_secret', 'IGDB client secret'], ['apprise_config_key', 'Apprise configuration key'],
     ['navidrome_password', 'Navidrome password'], ['jellyfin_api_key', 'Jellyfin API key'], ['plex_token', 'Plex token'], ['romm_token', 'RomM token'],
 ]
 
@@ -42,7 +42,7 @@ test('Settings exposes a field for every stored secret', async ({ page }) => {
     // Every credential sits in its integration's card, behind its Set Up button, on the page for that area.
     const pages: [string, number, string[]][] = [
         ['libraries', 4, ['Jellyfin API key', 'Plex token', 'RomM token', 'Navidrome password']],
-        ['metadata', 2, ['TMDb read token', 'IGDB client secret']],
+        ['metadata', 2, ['TMDB read token', 'IGDB client secret']],
         ['notifications', 1, ['Apprise configuration key']],
     ]
     for (const [area, count, labels] of pages) {
@@ -150,12 +150,12 @@ test('the metadata and notification secrets say saved and applied, with no resta
     const tmdb = page.getByRole('listitem').filter({ hasText: 'TMDB' }).first()
     await tmdb.getByRole('button', { name: /Hide Settings|Set Up/ }).first().click()
     await expect(tmdb.getByText('applies at once')).toBeVisible()
-    await tmdb.getByLabel('TMDb read token').fill('a-token')
+    await tmdb.getByLabel('TMDB read token').fill('a-token')
     await tmdb.getByRole('button', { name: /^Save/ }).first().click()
     await expect(tmdb.getByRole('status')).toContainText('saved and applied')
     await expect(tmdb).not.toContainText('restart')
     failNext = true
-    await tmdb.getByLabel('TMDb read token').fill('another')
+    await tmdb.getByLabel('TMDB read token').fill('another')
     await tmdb.getByRole('button', { name: /^Save/ }).first().click()
     await expect(tmdb.getByRole('alert')).toContainText('could not be applied')
     expect(puts).toEqual(['PUT tmdb_read_token', 'PUT tmdb_read_token'])
@@ -205,6 +205,6 @@ test('a shadowed stored value and an unreadable one are each explained in Settin
     })
     await page.goto('/settings?tab=libraries')
     await expect(page.getByRole('status').filter({ hasText: 'shadowed by the environment variable' })).toContainText('REQUESTARR_TMDB_READ_TOKEN')
-    await expect(page.getByRole('button', { name: 'Clear stored TMDb read token' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Clear stored TMDB read token' })).toBeVisible()
     await expect(page.getByRole('alert').filter({ hasText: 'stored secret unreadable' })).toContainText('REQUESTARR_SECRETS_KEY')
 })

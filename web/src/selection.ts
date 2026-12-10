@@ -17,3 +17,10 @@ export function describeSelection(s?: Selection): string {
     }
     return parts.join(' · ')
 }
+
+// The footer's one-line summary of what a request covers (reference album-v6).
+export function describeChoice(selection: Selection, whole: string): string {
+    const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
+    const parts = [selection.tracks?.length ? plural(selection.tracks.length, 'track') : '', selection.seasons?.length ? plural(selection.seasons.length, 'season') : '', selection.episodes?.length ? plural(selection.episodes.length, 'episode') : ''].filter(Boolean)
+    return parts.length ? `${parts.join(', ')} selected` : `${whole} selected`
+}

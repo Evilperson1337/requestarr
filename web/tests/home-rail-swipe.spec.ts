@@ -19,7 +19,7 @@ async function openHome(page: Page) {
         return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'unmocked' } } })
     })
     await page.goto('/')
-    const shelf = page.getByRole('region', { name: 'New movies and shows in your libraries' })
+    const shelf = page.getByRole('region', { name: 'Recently Added Movies and TV' })
     await expect(titles(shelf).first()).toHaveText('Film 1')
     return shelf
 }

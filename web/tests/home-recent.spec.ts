@@ -76,18 +76,18 @@ test('Home shows what the libraries recently gained as one shelf per cover shape
                 ? [{ id: 'g', title: 'Hades II', mediaType: 'game', detail: 'Windows', source: 'RomM', addedAt: '2026-10-29T12:00:00Z', artworkUrl: '/api/v1/library/items/g/artwork' }]
                 : [{ id: 'b', title: 'Kid A', year: 2000, mediaType: 'album', source: 'Plex', addedAt: '2026-10-30T12:00:00Z' }] } }
     })
-    const shows = page.getByRole('region', { name: 'New movies and shows in your libraries' })
-    const music = page.getByRole('region', { name: 'New music in your libraries' })
+    const shows = page.getByRole('region', { name: 'Recently Added Movies and TV' })
+    const music = page.getByRole('region', { name: 'Recently Added Music' })
     await expect(shows.getByRole('img', { name: 'Cover for Arrival' })).toHaveAttribute('src', '/api/v1/library/items/a/artwork')
     await expect(shows.getByRole('listitem')).toContainText('Movie · 2016 · Plex')
     await expect(music.getByRole('listitem')).toContainText('Album · 2000 · Plex')
-    const games = page.getByRole('region', { name: 'New games in your libraries' })
+    const games = page.getByRole('region', { name: 'Recently Added Games' })
     await expect(games.getByRole('listitem')).toContainText('Game · Windows · RomM')
     await expect(games.locator('.railCover.game')).toHaveCount(1)
     // Square art never shares a row with posters, and nothing in either shelf is a link.
     await expect(shows.locator('.railCover.square')).toHaveCount(0)
     await expect(music.locator('.railCover.square')).toHaveCount(1)
-    await expect(page.getByRole('region', { name: /in your libraries/ }).getByRole('link')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: /^Recently Added/ }).getByRole('link')).toHaveCount(0)
     // A library shelf pages with arrows (and swipes), so it asks for several rows' worth, not one.
     expect([...new Set(calls)].sort()).toEqual(['?types=album&limit=48', '?types=audiobook&limit=48', '?types=game&limit=48', '?types=movie,tv&limit=48'])
 })
@@ -96,7 +96,7 @@ test('Home leaves the library shelves out when libraries have nothing to show', 
     await openHome(page, () => ({ json: { items: [], nextCursor: null } }))
     await expect(page.getByRole('heading', { name: 'Nothing yet.' })).toBeVisible()
     await expect(page.getByText('Paste a link above to make your first request.')).toBeVisible()
-    await expect(page.getByRole('region', { name: /in your libraries/ })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: /^Recently Added/ })).toHaveCount(0)
 })
 
 const arrivalRecent = { id: 'a', title: 'Arrival', year: 2016, mediaType: 'movie', source: 'Plex', addedAt: '2026-11-01T12:00:00Z' }
@@ -104,10 +104,10 @@ const arrivalFull = { ...arrivalRecent, sourceKind: 'plex', openIssues: 0, link:
 const recentMovies = (url: URL): Reply => ({ json: { items: url.searchParams.get('types') === 'movie,tv' ? [arrivalRecent] : [] } })
 const noRequests = (): Reply => ({ json: { items: [], nextCursor: null } })
 
-test('a cover under "New … in your libraries" opens that item, as it does in the Library', async ({ page }) => {
+test('a cover under a Recently Added shelf opens that item, as it does in the Library', async ({ page }) => {
     const fetched: string[] = []
     await openHome(page, noRequests, recentMovies, path => { if (path === '/library/items/a') { fetched.push(path); return { json: arrivalFull } } })
-    const shelf = page.getByRole('region', { name: 'New movies and shows in your libraries' })
+    const shelf = page.getByRole('region', { name: 'Recently Added Movies and TV' })
     const cover = shelf.getByRole('button', { name: /Arrival/ })
     await cover.click()
     const dialog = page.getByRole('dialog')
@@ -123,7 +123,7 @@ test('a cover under "New … in your libraries" opens that item, as it does in t
 
 test('an item that cannot be opened says so and the shelf keeps working', async ({ page }) => {
     await openHome(page, noRequests, recentMovies, path => path === '/library/items/a' ? { status: 500, json: { error: { code: 'library_browse_failed', message: 'could not load the library item' } } } : undefined)
-    const shelf = page.getByRole('region', { name: 'New movies and shows in your libraries' })
+    const shelf = page.getByRole('region', { name: 'Recently Added Movies and TV' })
     await shelf.getByRole('button', { name: /Arrival/ }).click()
     await expect(page.getByRole('alert').filter({ hasText: 'could not be opened' })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)

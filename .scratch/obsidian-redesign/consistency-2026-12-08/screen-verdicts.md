@@ -3,7 +3,7 @@
 Compared from desktop captures with fixture data and blank covers. Phone layouts were not compared screen by screen.
 Pair sheets are in `pairs/`. Pass means the same structure and controls, with small differences noted.
 
-## Pass (15, plus 1 replaced; matches-v4 is described below)
+## Pass (25 with the table below, plus 1 replaced; matches-v4 is described further down)
 
 | Screen | Remaining difference |
 |---|---|
@@ -23,26 +23,31 @@ Pair sheets are in `pairs/`. Pass means the same structure and controls, with sm
 | report-v3 | Three-step flow per D-3 |
 | library-details-v3 | Replaced by the owner's per-type direction |
 
-## Partial (16)
+## Also passing after the 2026-12-09 round
+
+| Screen | Change |
+|---|---|
+| album-v6 | Track list, search links and footer summary match (fixed 2026-12-09) |
+| issues-v3 | Manage Issue now on the right (fixed 2026-12-09) |
+| get-started-v3 | Status marks added (fixed 2026-12-09) |
+| settings-v4 | Library cards name their media (fixed 2026-12-09) |
+| editor-v3 | Save and Apply in the footer; Show on credentials (fixed 2026-12-09) |
+| auth-v3 | Toggles; settings in one card, always open (fixed 2026-12-09) |
+| users-v3 | Badges stay on one line (fixed 2026-12-09) |
+| approvals-v4 | Icons, plural names, switches on the right (fixed 2026-12-09) |
+| password-v1 | Eyebrow, Show buttons, session notice (fixed 2026-12-09) |
+| states-v3 | Icon tile; flat inside other cards (fixed 2026-12-09) |
+
+## Partial (6)
 
 | Screen | What differs | Kind |
 |---|---|---|
-| v5 Home | Heading and recent-request cards now match. "Recently Available" is an extra shelf; shelf titles say "New ... in Your Libraries" | Layout |
+| v5 Home | Heading, cards and shelf titles match. "Recently Available" is an extra shelf | Layout |
 | tv-v2 | Picker now above the synopsis. No per-season library status; no trailer or IMDb links | Data |
 | game-v5 | Platform heading and help now match. No platform icons, per-platform library status, publisher or extra links | Data and icons |
-| album-v6 | Track list and search links now match. No footer selection summary | Layout |
 | song-v4 | Search links now match. "Appears On" is rows without covers or years | Data |
 | audiobook-v3 | No publisher, release date, identifiers or rating | Data not available |
-| issues-v3 | "Manage Issue" is on the left, not the right | Layout |
-| get-started-v3 | No status circles or check icons; different description layout | Layout |
-| settings-v4 | Cards lack the media-types subtitle | Layout |
-| editor-v3 | No Show toggle; Save and Apply in the body, Cancel alone in the footer | Layout |
-| metadata-v3 | Per-field save buttons; "TMDb" spelling. Provider card page not re-compared | Layout |
-| auth-v3 | Checkbox instead of toggle; nested boxes; "Hide Settings" | Layout |
-| users-v3 | "Local Administrator" pill wraps | Layout |
-| approvals-v4 | Toggles on the left; no category icons; singular names | Layout |
-| password-v1 | Centred; no eyebrow; no Show toggles | Layout |
-| states-v3 | Card inside a card; no icon | Layout |
+| metadata-v3 | Kinds and TMDB spelling fixed. Cards still edit inline with a Save button per field, not a Set Up dialog | Layout |
 
 ## Fail (0)
 

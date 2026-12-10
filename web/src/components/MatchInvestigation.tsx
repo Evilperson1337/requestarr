@@ -13,7 +13,7 @@ const statusText: Record<MatchEvidence['comparisons'][number]['status'], string>
 }
 
 // The field names a reader knows, in place of the stored keys (externalId:tmdb and the like).
-const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDb ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
+const fieldNames: Record<string, string> = { title: 'Title', year: 'Release year', platform: 'Platform', 'externalId:tmdb': 'TMDB ID', 'externalId:musicbrainz': 'MusicBrainz ID', 'externalId:igdb': 'IGDB ID', 'externalId:asin': 'Audible ASIN' }
 const fieldName = (field: string) => fieldNames[field] ?? field.replace(/^externalId:/, '').toUpperCase() + ' ID'
 // Names of the providers as people know them (the stored key is lower case).
 const providerNames: Record<string, string> = { tmdb: 'TMDB', igdb: 'IGDB', musicbrainz: 'MusicBrainz', audible: 'Audible' }

@@ -2298,7 +2298,7 @@ a.tag-available:hover {
 .integrationDialogHeader h2 { margin: 0; }
 .integrationDialog h2 { padding-right: 40px; }
 .integrationDialogBody { padding-top: 16px; border-top: 1px solid var(--rule); }
-.integrationDialogFooter { display: flex; justify-content: flex-end; padding-top: 12px; border-top: 1px solid var(--rule); }
+.integrationDialogFooter { display: flex; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .integrationDiscard { position: absolute; inset: auto 16px 16px; z-index: 2; padding: 16px; border: 1px solid var(--ra-border-muted); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 36px #0009; }
 .integrationDiscard h3 { margin: 0 0 4px; }
 .integrationDiscard p { margin: 0 0 14px; color: var(--text-muted); }
@@ -2888,7 +2888,6 @@ a.tag-available:hover {
 .authGroups { display: block; margin: 0; min-width: 0; }
 .authGroups .authFields { margin-top: 12px; }
 .authGroups > .switch { display: inline-flex; align-items: center; gap: 10px; }
-.authGroups > .switch input { width: 20px; min-height: 0; flex: none; padding: 0; }
 .authGroups > .fieldHelp { margin-top: 8px; }
 .authForm .field { display: grid; gap: 6px; align-content: start; margin: 0; }
 .authForm .draftActions, .reveal .draftActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; }
@@ -4153,3 +4152,20 @@ main:focus { outline: none; }
 :is(.card, .settingPanel, .matchCard, .dialog) .stateView:not(.compact) { margin: 0; padding: 8px 0; border: 0; background: none; }
 .stateView .stateTitle { font-size: 1.5rem; }
 .stateView.compact .stateTitle { font-size: 1rem; }
+
+/* Library editor (reference editor-v3): a quiet remove link; Save and Apply sits in the footer beside Cancel. */
+.editorRemove { margin: 16px 0 0; }
+.linkButton.danger { color: var(--negative); }
+.secretField .passwordField { display: block; }
+
+/* Approval categories (reference approvals-v4): icon and name on the left, state and switch on the right. */
+.policyRow { cursor: pointer; }
+.policyIcon { flex: none; color: var(--muted); }
+.policyRow .policyName { flex: 1; font-weight: 600; }
+.policyRow .switchStatus { color: var(--muted); font-size: .875rem; }
+.policyRow .switchStatus.on { color: var(--positive); }
+
+/* Authentication (reference auth-v3): the settings sit in the card, not in a second box inside it. */
+.authCards .integrationBody { padding: 0; border: 0; background: none; }
+.switch > input.toggleSwitch { flex: 0 0 44px; width: 44px; min-width: 44px; height: 24px; min-height: 24px; padding: 0; }
+.movieFooterChoice { display: block; color: var(--text); font-size: .95rem; }

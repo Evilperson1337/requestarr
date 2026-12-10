@@ -11,7 +11,7 @@ const conn = (slug: string, name: string, secret: string, label: string, extra: 
 
 async function openSettings(page: Page, conns: Conn[], failWith?: { status: number; code: string; message: string }) {
     const calls: { method: string; path: string; body?: any }[] = []
-    const secretNames = [['tmdb_read_token', 'TMDb read token'], ...conns.flatMap(c => c.credentials.map(k => [k.secret, k.label]))]
+    const secretNames = [['tmdb_read_token', 'TMDB read token'], ...conns.flatMap(c => c.credentials.map(k => [k.secret, k.label]))]
     await page.route('**/api/v1/**', route => {
         const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '')
         if (path === '/auth/me') return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf' } })
@@ -236,7 +236,7 @@ test('Navidrome takes a username, and a saved connection can be tested and remov
     expect(calls.find(c => c.method === 'PUT')!.body).toEqual({ url: 'https://music.example.test', username: 'alice' })
     await navidrome.getByRole('button', { name: 'Test Connection' }).click()
     await expect(navidrome.getByText('Navidrome answered. The current form values were not saved.')).toBeVisible()
-    await navidrome.getByRole('button', { name: 'Remove' }).click()
+    await navidrome.getByRole('button', { name: 'Remove Integration' }).click()
     await expect(navidrome.getByText('Navidrome removed.')).toBeVisible()
     await expect(navidrome).toContainText('Not Set Up')
     await expect(navidrome.getByLabel('Address')).toHaveValue('')

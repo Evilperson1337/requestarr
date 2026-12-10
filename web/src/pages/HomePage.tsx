@@ -211,19 +211,19 @@ export function HomePage({ session, onCreated }: { session: Session; onCreated: 
             <RequestRail items={available} />
         </section>}
         {addedVideo.length > 0 && <section className="recent" aria-labelledby="added-video-heading">
-            <div className="recentHeader"><h2 id="added-video-heading">New Movies and Shows in Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-video-heading">Recently Added Movies and TV</h2></div>
             <LibraryRail items={addedVideo} label="movies and shows" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedMusic.length > 0 && <section className="recent" aria-labelledby="added-music-heading">
-            <div className="recentHeader"><h2 id="added-music-heading">New Music in Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-music-heading">Recently Added Music</h2></div>
             <LibraryRail items={addedMusic} label="albums" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedGames.length > 0 && <section className="recent" aria-labelledby="added-games-heading">
-            <div className="recentHeader"><h2 id="added-games-heading">New Games in Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-games-heading">Recently Added Games</h2></div>
             <LibraryRail items={addedGames} label="games" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {addedBooks.length > 0 && <section className="recent" aria-labelledby="added-books-heading">
-            <div className="recentHeader"><h2 id="added-books-heading">New Audiobooks in Your Libraries</h2></div>
+            <div className="recentHeader"><h2 id="added-books-heading">Recently Added Audiobooks</h2></div>
             <LibraryRail items={addedBooks} label="audiobooks" onOpen={item => void openLibraryItem(item)} />
         </section>}
         {/* Below the shelves, so a notice never moves a rail under someone's finger. */}

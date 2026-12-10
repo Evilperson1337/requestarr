@@ -74,7 +74,7 @@ function GroupRoleFields({ id, groups, onChange, locked }: { id: string; groups:
     </div>
     return <fieldset className="field wide authGroups" aria-describedby={help}>
         <legend className="sr-only">Assign Roles from Groups</legend>
-        <label className="switch"><input type="checkbox" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles from Groups</span></label>
+        <label className="switch"><input type="checkbox" role="switch" className="toggleSwitch" checked={groups.on} disabled={locked} onChange={e => set({ on: e.target.checked })} /><span>Assign Roles from Groups</span></label>
         <p id={help} className="fieldHelp">{locked ? 'Set by environment. Group role mapping is not used while the environment configures OIDC.' : 'Off by default. When on, the groups in a person\u2019s ID token set their role every time they sign in, and can raise or lower it. Turning this on can change roles at the next sign-in. Someone in no mapped group keeps their role. Names ignore letter case and one leading slash. Groups are read from the ID token only: in Keycloak, add a Group Membership mapper (claim name groups) with Add to ID token on. Settings, Logs shows what each sign-in decided.'}</p>
         <div className="authFields">
             {text('claim', 'Group claim', 'The ID token claim that lists groups. A dotted name reads inside the token, for example realm_access.roles for Keycloak realm roles.')}
@@ -169,8 +169,8 @@ function OidcCard({ csrfToken, onRequestError, tab }: { csrfToken: string; onReq
     const secretText = locked ? (state.missing.includes('REQUESTARR_OIDC_CLIENT_SECRET') ? 'Not set in the environment.' : 'Set by environment.') : `Stored encrypted, never shown again. ${state.secretConfigured ? 'A client secret is saved; leave this blank to keep it.' : 'No client secret is saved yet.'}`
     const missingKey = !state.canSaveSecret && !locked
 
-    return <IntegrationCard hidden={tab === 'local'} slug="oidc" name="OpenID Connect" status={label} tone={tone} meta={<span ref={line} tabIndex={-1}>{stateLine}</span>} defaultOpen
-        actions={<label className="switch"><input type="checkbox" role="switch" checked={state.saved ? state.effective.enabled : turnOn} disabled={locked} onChange={event => (state.saved ? toggle(event.target.checked) : setTurnOn(event.target.checked))} /><span>Enable OIDC</span></label>}>
+    return <IntegrationCard hidden={tab === 'local'} slug="oidc" name="OpenID Connect" status={label} tone={tone} meta={<span ref={line} tabIndex={-1}>{stateLine}</span>} alwaysOpen
+        actions={<label className="switch"><input type="checkbox" role="switch" className="toggleSwitch" checked={state.saved ? state.effective.enabled : turnOn} disabled={locked} onChange={event => (state.saved ? toggle(event.target.checked) : setTurnOn(event.target.checked))} /><span>Enable OIDC</span></label>}>
         <div aria-live="polite" className="authMessages">
             {locked && <p className="authNotice"><strong>Set by environment.</strong> These values come from REQUESTARR_OIDC_* variables and cannot be changed here. Change them in your deployment and restart Requestarr.</p>}
             {state.ignored.length > 0 && <div className="authNotice warn">

@@ -97,7 +97,7 @@ test('Apprise shows where its server address comes from, with its documentation 
 
 test('a stored secret shows that it is stored beside its name', async ({ page }) => {
     await mockSuperuser(page)
-    await page.route('**/api/v1/admin/secrets', route => route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDb read token', envVar: 'X', configured: true, source: 'stored', unreadable: false, pendingRestart: false }] } }))
+    await page.route('**/api/v1/admin/secrets', route => route.fulfill({ json: { enabled: true, secrets: [{ name: 'tmdb_read_token', label: 'TMDB read token', envVar: 'X', configured: true, source: 'stored', unreadable: false, pendingRestart: false }] } }))
     await page.goto('/settings?tab=metadata')
     await page.getByRole('listitem').filter({ hasText: 'TMDB' }).getByRole('button', { name: /^(Set Up|Configure)$/ }).first().click()
     await expect(page.locator('.secretStored').filter({ hasText: 'Stored credential' }).first()).toBeVisible()
