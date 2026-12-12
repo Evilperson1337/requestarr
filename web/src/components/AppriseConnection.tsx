@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
+import { AppriseDestinations } from './AppriseDestinations'
 
 type Settings = {
     url: string; username: string; urlFromEnvironment: boolean; usernameFromEnvironment: boolean
@@ -69,7 +70,7 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
         } finally { setTesting(false) }
     }
     if (!saved) return <p role={error ? 'alert' : 'status'}>{error || 'Loading Apprise settings…'}</p>
-    return <form onSubmit={event => void save(event)}>
+    return <><form onSubmit={event => void save(event)}>
         <label htmlFor={`${id}-url`}>Apprise API address</label>
         <input id={`${id}-url`} type="url" maxLength={2048} value={url} disabled={busy || saved.urlFromEnvironment} onChange={event => change(setURL, event.target.value)} />
         <p className="fieldHelp">{saved.urlFromEnvironment ? 'Set by REQUESTARR_APPRISE_URL on the server.' : 'Use HTTPS, or HTTP for an allowed private network.'}</p>
@@ -93,4 +94,6 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
         {dirty && saved.configured && <p className="fieldHelp">Save your changes first. The test uses the saved settings.</p>}
         {testResult && <p role="status">{testResult}</p>}
     </form>
+    {saved.configured && !dirty && <AppriseDestinations csrfToken={csrfToken} onRequestError={onRequestError} />}
+    </>
 }

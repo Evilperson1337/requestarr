@@ -1742,6 +1742,106 @@ paths:
         '403': { description: Superuser, CSRF or Origin failure }
         '409': { description: apprise_not_configured; save the address and configuration key first }
         '500': { description: apprise_test_failed }
+  /admin/settings/apprise/destinations:
+    get:
+      x-required-role: superuser
+      operationId: getAppriseDestinations
+      summary: The destinations on the Apprise route, without their secrets (superuser only)
+      description: >-
+        Reads the stored route from Apprise and returns each destination as its
+        scheme, tags, position and an opaque id. The service URL is never returned,
+        because it usually carries a webhook token or password. editable is false
+        when the route is in a form Requestarr cannot change without losing
+        information (YAML, directives or unreadable lines); the list is then empty
+        and the route must be changed in Apprise. revision identifies the route as
+        read and must be sent back with any change.
+      responses:
+        '200':
+          description: The route as the browser may see it
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppriseDestinations' }
+        '401': { description: Authentication required }
+        '403': { description: Superuser required }
+        '409': { description: apprise_not_configured }
+        '500': { description: apprise_destinations_failed }
+        '502': { description: apprise_authentication_failed, apprise_unavailable or apprise_stored_configuration_unavailable }
+    post:
+      x-required-role: superuser
+      operationId: addAppriseDestination
+      summary: Add one destination to the Apprise route (superuser only)
+      description: >-
+        Adds one Apprise service URL as a new line and keeps every other line of the
+        route exactly as it was. It fails with apprise_route_changed when revision no
+        longer matches the stored route. The check and the save are not one atomic
+        step in Apprise, so an edit made in Apprise between them can still be
+        overwritten. The save is read back and the previous route is restored if
+        Apprise kept something else. Nothing is retried; apprise_save_uncertain means
+        the result is unknown and the route should be reloaded.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, url]
+              properties:
+                revision: { type: string }
+                url: { type: string, description: One Apprise service URL, never returned by the API }
+      responses:
+        '200':
+          description: The route after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppriseDestinations' }
+        '400': { description: invalid_json or invalid_request }
+        '401': { description: Authentication required }
+        '403': { description: Superuser, CSRF or Origin failure }
+        '409': { description: apprise_not_configured, apprise_route_unsupported, apprise_route_changed, destination_exists or apprise_route_refused }
+        '422': { description: invalid_destination }
+        '500': { description: apprise_destinations_failed }
+        '502': { description: apprise authentication, availability, stored-configuration, save-uncertain or save-not-verified failure }
+  /admin/settings/apprise/destinations/{id}:
+    delete:
+      x-required-role: superuser
+      operationId: removeAppriseDestination
+      summary: Remove one destination from the Apprise route (superuser only)
+      description: >-
+        Removes the one line the id names and keeps every other line as it was. The
+        revision query parameter works as it does when adding, with the same
+        non-atomic limit.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: revision
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The route after the change
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppriseDestinations' }
+        '400': { description: invalid_request }
+        '401': { description: Authentication required }
+        '403': { description: Superuser, CSRF or Origin failure }
+        '404': { description: destination_not_found }
+        '409': { description: apprise_not_configured, apprise_route_unsupported, apprise_route_changed or apprise_route_refused }
+        '500': { description: apprise_destinations_failed }
+        '502': { description: apprise authentication, availability, stored-configuration, save-uncertain or save-not-verified failure }
   /admin/settings/igdb:
     get:
       x-required-role: superuser
@@ -2022,6 +2122,24 @@ components:
         request_id. Client-supplied values are ignored. Quote it when reporting problems.
       schema: { type: string }
   schemas:
+    AppriseDestinations:
+      type: object
+      additionalProperties: false
+      required: [editable, revision, destinations]
+      properties:
+        editable: { type: boolean }
+        revision: { type: string }
+        destinations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, scheme, tags, position]
+            properties:
+              id: { type: string }
+              scheme: { type: string }
+              tags: { type: array, items: { type: string } }
+              position: { type: integer }
     LocalAdministratorStatus:
       type: object
       additionalProperties: false

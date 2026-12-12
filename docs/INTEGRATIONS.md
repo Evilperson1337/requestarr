@@ -204,6 +204,12 @@ Requestarr integrates with Apprise API as one global notification route (D051). 
 
 Requestarr has only verified these results against test fixtures that imitate Apprise API. Delivery to real services (Discord, email and so on) has not been confirmed by an automated test; the test button is how you confirm it for your own setup.
 
+**Destinations.** Under the connection fields a superuser sees the destinations on the saved route and can add or remove one. Requestarr reads and writes the route stored under the configuration key in Apprise (`/get` and `/add`), so it needs a server that offers stored configuration. Only plain-text routes with one service URL per line are editable. Every other line, including comments and blank lines, is written back exactly as it was. A route in YAML form, or one with directives or lines Requestarr cannot read, is shown as not editable and is never written; change it in Apprise.
+
+The browser sees only each destination's service type (the scheme), its tags and its position. Service URLs usually carry webhook tokens or passwords, so they are never returned, logged or put in an audit event. An audit entry records who changed the route and whether they added or removed a destination, nothing else.
+
+Each change carries the revision of the route as it was loaded. If the route differs from that revision, Requestarr refuses the change and asks you to reload. **This check and the save are not one atomic step in Apprise**, so an edit made in Apprise in the moment between them can still be overwritten. After a save, Requestarr reads the route back and writes the previous one back if Apprise kept something different (some versions silently drop URLs they cannot parse). A timeout or server error on save is reported as uncertain, never as success, and is not retried.
+
 Downgrading migration `000010` is data-lossy: it drops notification preferences and columns containing notification content, read state, event keys, and delivery scheduling state. Export required data before reverting this migration; rollback cannot preserve those fields.
 
 Reference: `references/source/manifest.yaml` includes upstream Apprise and Apprise API repositories.

@@ -21,6 +21,10 @@ type fakeAppriseSettingsStore struct {
 	audits            []string
 }
 
+func (s *fakeAppriseSettingsStore) RecordAppriseDestinationChange(_ context.Context, actor, action string) error {
+	s.audits = append(s.audits, "destination:"+action+":"+actor)
+	return nil
+}
 func (s *fakeAppriseSettingsStore) LoadAppriseSettings(context.Context) (string, string, error) {
 	return s.address, s.username, nil
 }

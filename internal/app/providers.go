@@ -165,6 +165,9 @@ func (p *providerSet) appriseConnection() (address, username, password string, c
 	return n.BaseURL, n.Username, n.Password, true
 }
 
+// appriseClient is the client for the saved route, or nil while Apprise is off.
+func (p *providerSet) appriseClient() *apprise.Client { return p.snapshot().notifier }
+
 func (p *providerSet) Send(ctx context.Context, m notifications.Message) error {
 	n := p.snapshot().notifier
 	if n == nil {

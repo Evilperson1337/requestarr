@@ -40,6 +40,15 @@ func (absentApprise) SaveAppriseSettings(context.Context, string, AppriseSetting
 	return AppriseSettings{}, errAbsent
 }
 
+func (absentApprise) AppriseDestinations(context.Context) (AppriseDestinations, error) {
+	return AppriseDestinations{}, errAbsent
+}
+func (absentApprise) AddAppriseDestination(context.Context, string, string, string) (AppriseDestinations, error) {
+	return AppriseDestinations{}, errAbsent
+}
+func (absentApprise) RemoveAppriseDestination(context.Context, string, string, string) (AppriseDestinations, error) {
+	return AppriseDestinations{}, errAbsent
+}
 func (absentApprise) SendAppriseTest(context.Context) (AppriseTestResult, error) {
 	return AppriseTestResult{}, errAbsent
 }

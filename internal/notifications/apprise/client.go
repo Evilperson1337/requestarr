@@ -1,6 +1,7 @@
 package apprise
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -53,36 +54,46 @@ func NewWithPolicy(baseURL, configKey string, hosts config.PrivateHosts) *Client
 }
 func (c *Client) Name() string { return "apprise" }
 
-func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
+// request builds one POST to {address}/{action}/{key}, with the Basic login when
+// one is saved. Callers check the connection settings first.
+func (c *Client) request(ctx context.Context, action string, payload []byte) (*http.Request, error) {
 	base, err := url.Parse(strings.TrimRight(c.BaseURL, "/"))
 	if err != nil || !ValidAddress(c.BaseURL, c.privateHosts) {
-		return errors.New("invalid Apprise service URL")
+		return nil, errors.New("invalid Apprise service URL")
 	}
 	if c.ConfigKey == "" {
-		return errors.New("Apprise configuration key is required")
-	}
-	if msg.Title == "" || len(msg.Title) > 512 || len(msg.Body) > 2048 {
-		return errors.New("invalid Apprise message")
+		return nil, errors.New("Apprise configuration key is required")
 	}
 	if c.HTTP == nil {
-		return errors.New("Apprise HTTP client is required")
-	}
-	payload, err := json.Marshal(map[string]string{"title": msg.Title, "body": msg.Body, "type": "info"})
-	if err != nil {
-		return err
+		return nil, errors.New("Apprise HTTP client is required")
 	}
 	endpoint := *base
-	endpoint.Path = strings.TrimRight(base.Path, "/") + "/notify/" + c.ConfigKey
-	endpoint.RawPath = strings.TrimRight(base.EscapedPath(), "/") + "/notify/" + url.PathEscape(c.ConfigKey)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(string(payload)))
+	endpoint.Path = strings.TrimRight(base.Path, "/") + "/" + action + "/" + c.ConfigKey
+	endpoint.RawPath = strings.TrimRight(base.EscapedPath(), "/") + "/" + action + "/" + url.PathEscape(c.ConfigKey)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), bytes.NewReader(payload))
 	if err != nil {
-		return errors.New("could not create Apprise request")
+		return nil, errors.New("could not create Apprise request")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Requestarr/1.0")
 	if c.Username != "" || c.Password != "" {
 		req.SetBasicAuth(c.Username, c.Password)
+	}
+	return req, nil
+}
+
+func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
+	if msg.Title == "" || len(msg.Title) > 512 || len(msg.Body) > 2048 {
+		return errors.New("invalid Apprise message")
+	}
+	payload, err := json.Marshal(map[string]string{"title": msg.Title, "body": msg.Body, "type": "info"})
+	if err != nil {
+		return err
+	}
+	req, err := c.request(ctx, "notify", payload)
+	if err != nil {
+		return err
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {

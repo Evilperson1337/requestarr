@@ -63,6 +63,8 @@ func mutationCases() []mutationCase {
 		{"dismiss the Get started checklist", "POST /admin/checklist/dismiss", "/admin/checklist/dismiss", "", "superuser", 204, "checklist.dismiss"},
 		{"set the IGDB client ID", "PUT /admin/settings/igdb", "/admin/settings/igdb", `{"clientId":"twitch-id"}`, "superuser", 200, "igdb.client_id"},
 		{"send an Apprise test notification", "POST /admin/settings/apprise/test", "/admin/settings/apprise/test", "", "superuser", 200, "apprise.test"},
+		{"add an Apprise destination", "POST /admin/settings/apprise/destinations", "/admin/settings/apprise/destinations", `{"revision":"r1","url":"json://notify.example.test/hook"}`, "superuser", 200, "apprise.destination.add"},
+		{"remove an Apprise destination", "DELETE /admin/settings/apprise/destinations/{id}", "/admin/settings/apprise/destinations/abc.0?revision=r1", "", "superuser", 200, "apprise.destination.remove"},
 		{"save Apprise settings", "PUT /admin/settings/apprise", "/admin/settings/apprise", `{"url":"https://apprise.example.test"}`, "superuser", 200, "apprise.settings"},
 		{"set stored secret", "PUT /admin/secrets/{name}", "/admin/secrets/tmdb_read_token", `{"value":"matrix-secret-value"}`, "superuser", 204, "secret.set"},
 		{"clear stored secret", "DELETE /admin/secrets/{name}", "/admin/secrets/tmdb_read_token", "", "superuser", 204, "secret.clear"},
@@ -259,6 +261,17 @@ func (b *matrixBackend) Dismiss(context.Context) error {
 func (b *matrixBackend) IGDBClientID(context.Context) (string, bool, error) { return "", false, nil }
 func (b *matrixBackend) GetAppriseSettings(context.Context) (AppriseSettings, error) {
 	return AppriseSettings{}, nil
+}
+func (b *matrixBackend) AppriseDestinations(context.Context) (AppriseDestinations, error) {
+	return AppriseDestinations{Editable: true, Revision: "r1"}, nil
+}
+func (b *matrixBackend) AddAppriseDestination(_ context.Context, actor, _, _ string) (AppriseDestinations, error) {
+	b.record("apprise.destination.add", actor)
+	return AppriseDestinations{Editable: true, Revision: "r2"}, nil
+}
+func (b *matrixBackend) RemoveAppriseDestination(_ context.Context, actor, _, _ string) (AppriseDestinations, error) {
+	b.record("apprise.destination.remove", actor)
+	return AppriseDestinations{Editable: true, Revision: "r2"}, nil
 }
 func (b *matrixBackend) SendAppriseTest(context.Context) (AppriseTestResult, error) {
 	b.record("apprise.test", matrixUserID)

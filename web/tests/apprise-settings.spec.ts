@@ -63,6 +63,7 @@ async function openConfigured(page: import('./contract').Page, answer: (calls: s
         const path = new URL(request.url()).pathname
         if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: true }], sources: [], recentErrors: [] } })
+        if (path.includes('/admin/settings/apprise/destinations')) return route.fulfill({ json: { editable: true, revision: 'r1', destinations: [] } })
         if (path.endsWith('/admin/settings/apprise/test')) { calls.push(`${request.method()} csrf=${request.headers()['x-csrf-token']}`); return route.fulfill(answer(calls)) }
         if (path.endsWith('/admin/settings/apprise')) return route.fulfill({ json: configured })
         return fallback(route)
@@ -104,5 +105,85 @@ test('the test button waits for unsaved changes and works by keyboard on a phone
     await page.keyboard.press('Enter')
     await expect(dialog.getByRole('status').filter({ hasText: 'Apprise accepted' })).toBeVisible()
     expect(calls).toHaveLength(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+type Hook = { id: string; scheme: string; tags: string[]; position: number }
+
+async function openDestinations(page: import('./contract').Page, initial: { editable: boolean; destinations: Hook[] }, fail?: (method: string) => { status: number; code: string } | undefined) {
+    let revision = 1
+    let current = initial
+    const seen: string[] = []
+    const route = () => ({ editable: current.editable, revision: `r${revision}`, destinations: current.destinations })
+    await page.route('**/api/v1/**', async r => {
+        const request = r.request()
+        const path = new URL(request.url()).pathname
+        if (path.endsWith('/auth/me')) return r.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        if (path.endsWith('/admin/status')) return r.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: true }], sources: [], recentErrors: [] } })
+        if (path.endsWith('/admin/settings/apprise')) return r.fulfill({ json: configured })
+        if (path.includes('/admin/settings/apprise/destinations')) {
+            const method = request.method()
+            if (method !== 'GET') {
+                seen.push(`${method} ${new URL(request.url()).search} ${request.postData() ?? ''} csrf=${request.headers()['x-csrf-token']}`)
+                const failure = fail?.(method)
+                if (failure) { revision++; return r.fulfill({ status: failure.status, json: { error: { code: failure.code, message: 'x', requestId: 'req-test' } } }) }
+                if (method === 'POST') current = { ...current, destinations: [...current.destinations, { id: `d${current.destinations.length + 1}`, scheme: 'json', tags: [], position: current.destinations.length }] }
+                if (method === 'DELETE') current = { ...current, destinations: current.destinations.filter(d => !path.endsWith(`/${d.id}`)) }
+                revision++
+            }
+            return r.fulfill({ json: route() })
+        }
+        return fallback(r)
+    })
+    await page.goto('/settings?tab=notifications')
+    await page.getByRole('button', { name: 'Configure', exact: true }).click()
+    return { seen, dialog: page.getByRole('dialog', { name: 'Configure Apprise' }) }
+}
+
+test('destinations show only the service type and adding one sends the loaded revision', async ({ page }) => {
+    const { seen, dialog } = await openDestinations(page, { editable: true, destinations: [{ id: 'd1', scheme: 'discord', tags: ['family'], position: 0 }] })
+    await expect(dialog.getByText('discord (tags: family)')).toBeVisible()
+    await dialog.getByLabel('Add destination (Apprise service URL)').fill('json://notify.example.test/token-canary')
+    await dialog.getByRole('button', { name: 'Add Destination' }).click()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Destination added' })).toBeVisible()
+    await expect(dialog.getByLabel('Add destination (Apprise service URL)')).toHaveValue('')
+    expect(seen).toEqual([`POST  {"revision":"r1","url":"json://notify.example.test/token-canary"} csrf=csrf`])
+    await expect(dialog.getByText('token-canary')).toHaveCount(0)
+    expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }))).not.toContain('token-canary')
+})
+
+test('removing a destination sends its id and the loaded revision', async ({ page }) => {
+    const { seen, dialog } = await openDestinations(page, { editable: true, destinations: [{ id: 'd1', scheme: 'discord', tags: [], position: 0 }, { id: 'd2', scheme: 'json', tags: [], position: 1 }] })
+    await dialog.getByRole('button', { name: 'Remove json destination 2' }).click()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Destination removed' })).toBeVisible()
+    expect(seen).toEqual(['DELETE ?revision=r1  csrf=csrf'])
+    await expect(dialog.getByRole('button', { name: /Remove/ })).toHaveCount(1)
+})
+
+test('a changed route is reported and reloaded so the person can try again', async ({ page }) => {
+    let first = true
+    const { dialog } = await openDestinations(page, { editable: true, destinations: [] }, () => { if (!first) return undefined; first = false; return { status: 409, code: 'apprise_route_changed' } })
+    await dialog.getByLabel('Add destination (Apprise service URL)').fill('json://a.example.test')
+    await dialog.getByRole('button', { name: 'Add Destination' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('changed in Apprise since it was loaded')
+    await expect(dialog.getByLabel('Add destination (Apprise service URL)')).toHaveValue('json://a.example.test')
+    await dialog.getByRole('button', { name: 'Add Destination' }).click()
+    await expect(dialog.getByRole('status').filter({ hasText: 'Destination added' })).toBeVisible()
+})
+
+test('a route that cannot be edited safely is explained and has no controls', async ({ page }) => {
+    const { dialog } = await openDestinations(page, { editable: false, destinations: [] })
+    await expect(dialog.getByText('Requestarr cannot edit it without losing information')).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Add Destination' })).toHaveCount(0)
+})
+
+test('destinations work by keyboard on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { seen, dialog } = await openDestinations(page, { editable: true, destinations: [] })
+    await dialog.getByLabel('Add destination (Apprise service URL)').focus()
+    await page.keyboard.type('json://a.example.test')
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('status').filter({ hasText: 'Destination added' })).toBeVisible()
+    expect(seen).toHaveLength(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

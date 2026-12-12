@@ -52,3 +52,16 @@ func (s *Store) SaveAppriseSettings(ctx context.Context, actorID string, fields 
 	}
 	return tx.Commit(ctx)
 }
+
+// RecordAppriseDestinationChange audits an attempt to add or remove a
+// destination. The row names the actor and the action only: a destination URL
+// can hold a credential, so it is never stored here.
+func (s *Store) RecordAppriseDestinationChange(ctx context.Context, actorID, action string) error {
+	if action != "add" && action != "remove" {
+		return fmt.Errorf("invalid Apprise destination action")
+	}
+	if _, err := s.pool.Exec(ctx, `INSERT INTO apprise_destination_audit_events(actor_user_id,action) VALUES($1,$2)`, actorID, action); err != nil {
+		return fmt.Errorf("audit Apprise destination change: %w", err)
+	}
+	return nil
+}

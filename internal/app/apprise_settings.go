@@ -18,6 +18,7 @@ import (
 type appriseSettingsStore interface {
 	LoadAppriseSettings(context.Context) (string, string, error)
 	SaveAppriseSettings(context.Context, string, map[string]string, map[secrets.Name]secrets.Sealed, []secrets.Name) error
+	RecordAppriseDestinationChange(ctx context.Context, actorID, action string) error
 }
 
 type appriseSettingsService struct {
@@ -25,6 +26,7 @@ type appriseSettingsService struct {
 	env       config.Config
 	secrets   *secrets.Service
 	providers providerReloader
+	routes    interface{ appriseClient() *apprise.Client }
 	sender    interface {
 		Send(context.Context, notifications.Message) error
 	}
@@ -149,4 +151,89 @@ func (s appriseSettingsService) SendAppriseTest(ctx context.Context) (httpapi.Ap
 	default:
 		return httpapi.AppriseTestResult{Outcome: httpapi.AppriseTestUncertain}, nil
 	}
+}
+
+// appriseRouteTimeout bounds one read or save of the route, including the read
+// that confirms a save.
+const appriseRouteTimeout = 20 * time.Second
+
+func (s appriseSettingsService) routeClient() (*apprise.Client, error) {
+	c := s.routes.appriseClient()
+	if c == nil {
+		return nil, httpapi.ErrAppriseNotConfigured
+	}
+	return c, nil
+}
+
+func appriseDestinationsOf(route apprise.Route) (httpapi.AppriseDestinations, error) {
+	result := httpapi.AppriseDestinations{Revision: route.Revision(), Destinations: []apprise.Destination{}}
+	if !route.Editable() {
+		return result, nil
+	}
+	list, err := route.Destinations()
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	result.Editable, result.Destinations = true, list
+	return result, nil
+}
+
+// AppriseDestinations reads the route. A route Requestarr cannot edit safely is
+// reported as not editable, with no destinations listed.
+func (s appriseSettingsService) AppriseDestinations(ctx context.Context) (httpapi.AppriseDestinations, error) {
+	c, err := s.routeClient()
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, appriseRouteTimeout)
+	defer cancel()
+	route, err := c.GetRoute(ctx)
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	return appriseDestinationsOf(route)
+}
+
+// changeRoute is the one path every destination change takes: read the route,
+// refuse if it is not the one the person loaded or cannot be edited safely,
+// audit the attempt, then save it and read it back. The read and the save are
+// two requests, so another client can still change the route between them.
+func (s appriseSettingsService) changeRoute(ctx context.Context, actor, action, revision string, edit func(apprise.Route) (apprise.Route, error)) (httpapi.AppriseDestinations, error) {
+	c, err := s.routeClient()
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, appriseRouteTimeout)
+	defer cancel()
+	before, err := c.GetRoute(ctx)
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	if !before.Editable() {
+		return httpapi.AppriseDestinations{}, apprise.ErrRouteUnsupported
+	}
+	if before.Revision() != revision {
+		return httpapi.AppriseDestinations{}, apprise.ErrRouteChanged
+	}
+	after, err := edit(before)
+	if err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	// The attempt is recorded first, so a save that turns out uncertain is
+	// still on the record. The row holds the actor and action, never a URL.
+	if err := s.store.RecordAppriseDestinationChange(ctx, actor, action); err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	if err := c.PutRoute(ctx, before, after); err != nil {
+		return httpapi.AppriseDestinations{}, err
+	}
+	return appriseDestinationsOf(after)
+}
+
+func (s appriseSettingsService) AddAppriseDestination(ctx context.Context, actor, revision, serviceURL string) (httpapi.AppriseDestinations, error) {
+	return s.changeRoute(ctx, actor, "add", revision, func(r apprise.Route) (apprise.Route, error) { return r.WithDestination(serviceURL) })
+}
+
+func (s appriseSettingsService) RemoveAppriseDestination(ctx context.Context, actor, revision, id string) (httpapi.AppriseDestinations, error) {
+	return s.changeRoute(ctx, actor, "remove", revision, func(r apprise.Route) (apprise.Route, error) { return r.WithoutDestination(id) })
 }

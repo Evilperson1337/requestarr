@@ -1,0 +1,1 @@
+DROP TABLE apprise_destination_audit_events;

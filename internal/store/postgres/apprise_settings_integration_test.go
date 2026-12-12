@@ -44,3 +44,23 @@ func TestAppriseSettingsAreAtomicAndAuditedIntegration(t *testing.T) {
 		}
 	}
 }
+
+func TestAppriseDestinationChangesAreAuditedWithoutValuesIntegration(t *testing.T) {
+	ctx, s, actor := integrationStore(t)
+	if err := s.RecordAppriseDestinationChange(ctx, actor, "add"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RecordAppriseDestinationChange(ctx, actor, "remove"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RecordAppriseDestinationChange(ctx, actor, "rewrite"); err == nil {
+		t.Fatal("an unknown action must be refused")
+	}
+	if err := s.RecordAppriseDestinationChange(ctx, "00000000-0000-4000-8000-000000000000", "add"); err == nil {
+		t.Fatal("an unknown actor must be refused")
+	}
+	var rows int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM apprise_destination_audit_events WHERE actor_user_id=$1`, actor).Scan(&rows); err != nil || rows != 2 {
+		t.Fatalf("audit rows = %d, %v", rows, err)
+	}
+}
