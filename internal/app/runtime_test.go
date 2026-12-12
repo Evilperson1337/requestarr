@@ -111,8 +111,9 @@ func TestBuildFailsNamingTheSourceWhenAnAdapterCannotBeBuilt(t *testing.T) {
 
 type bootRepo struct {
 	fakeSecretRepo
-	savedID     string
-	connections map[string]sources.Connection
+	savedID         string
+	savedAppriseURL string
+	connections     map[string]sources.Connection
 }
 
 func (r bootRepo) ListLibraryConnections(context.Context) (map[string]sources.Connection, error) {
@@ -120,6 +121,9 @@ func (r bootRepo) ListLibraryConnections(context.Context) (map[string]sources.Co
 }
 
 func (r bootRepo) LoadIGDBClientID(context.Context) (string, error) { return r.savedID, nil }
+func (r bootRepo) LoadAppriseSettings(context.Context) (string, string, error) {
+	return r.savedAppriseURL, "", nil
+}
 
 // A saved client ID is read before secrets and before validation, and an
 // operator-set one is remembered as such.
@@ -139,6 +143,31 @@ func TestResolveBootOrdersIGDBIDThenSecretsThenValidation(t *testing.T) {
 	bad := validBase(config.Config{JellyfinURL: "https://jellyfin.example.test"}) // no key: validation must run last and fail
 	if _, err := resolveBoot(context.Background(), bad, bootRepo{}, discardLogger); err == nil {
 		t.Fatal("an invalid configuration must stop startup")
+	}
+}
+
+func TestResolveBootUsesSavedAppriseAddressAndAllowsIncompleteSettings(t *testing.T) {
+	cfg := validBase(config.Config{SecretsKey: hexKeyA})
+	repo := bootRepo{savedAppriseURL: "http://192.168.1.20:8000"}
+	b, err := resolveBoot(context.Background(), cfg, repo, discardLogger)
+	if err != nil {
+		t.Fatalf("incomplete saved connection must leave Settings reachable: %v", err)
+	}
+	if b.Config.AppriseURL != repo.savedAppriseURL || b.Config.AppriseConfigKey != "" {
+		t.Fatal("saved address was not retained for Settings")
+	}
+	repo.fakeSecretRepo = storedAs(t, hexKeyA, map[secrets.Name]string{secrets.AppriseConfigKey: "key"})
+	b, err = resolveBoot(context.Background(), cfg, repo, discardLogger)
+	if err != nil || b.Config.AppriseURL != repo.savedAppriseURL || b.Config.AppriseConfigKey != "key" {
+		t.Fatalf("saved connection should apply after restart: %v", err)
+	}
+}
+
+func TestResolveBootAllowsEnvironmentAddressWithMissingSavedKey(t *testing.T) {
+	cfg := validBase(config.Config{AppriseURL: "http://192.168.1.20:8000", SecretsKey: hexKeyA})
+	b, err := resolveBoot(context.Background(), cfg, bootRepo{}, discardLogger)
+	if err != nil || b.Config.AppriseURL != cfg.AppriseURL {
+		t.Fatalf("incomplete stored credentials must not prevent recovery: %v", err)
 	}
 }
 

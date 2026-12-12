@@ -32,6 +32,9 @@ func (r *mutableRepo) ListLibraryConnections(context.Context) (map[string]source
 	return out, nil
 }
 func (r *mutableRepo) LoadIGDBClientID(context.Context) (string, error) { return "", nil }
+func (r *mutableRepo) LoadAppriseSettings(context.Context) (string, string, error) {
+	return "", "", nil
+}
 func (r *mutableRepo) ListStoredSecrets(context.Context) ([]secrets.Stored, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

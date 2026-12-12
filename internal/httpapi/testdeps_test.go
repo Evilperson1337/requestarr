@@ -31,6 +31,15 @@ import (
 
 var errAbsent = errors.New("dependency absent in this test")
 
+type absentApprise struct{}
+
+func (absentApprise) GetAppriseSettings(context.Context) (AppriseSettings, error) {
+	return AppriseSettings{}, errAbsent
+}
+func (absentApprise) SaveAppriseSettings(context.Context, string, AppriseSettingsInput) (AppriseSettings, error) {
+	return AppriseSettings{}, errAbsent
+}
+
 type absentRepo struct{}
 
 func (absentRepo) CreateOrGet(context.Context, domain.Request, domain.RequestSubscription) (domain.Request, bool, error) {
@@ -228,6 +237,11 @@ func testDeps(logger *slog.Logger, info buildinfo.Info, readiness ReadinessCheck
 		d.IGDB = v
 	} else {
 		d.IGDB = absentChecklist{}
+	}
+	if v, ok := readiness.(AppriseSettingsService); ok {
+		d.Apprise = v
+	} else {
+		d.Apprise = absentApprise{}
 	}
 	if v, ok := readiness.(IssueService); ok {
 		d.Issues = v

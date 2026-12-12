@@ -61,6 +61,8 @@ type Config struct {
 	AudiobookshelfAPIKey string
 	AppriseURL           string
 	AppriseConfigKey     string
+	AppriseUsername      string
+	ApprisePassword      string
 	// SecretsKey is the master key for stored secrets (D024). Optional.
 	SecretsKey string
 	// HTTPAllowedNetworks extends the built-in private-host list for library
@@ -94,6 +96,8 @@ func FromEnv() Config {
 		AudibleRegion:     strings.ToLower(strings.TrimSpace(os.Getenv("REQUESTARR_AUDIBLE_REGION"))),
 		AppriseURL:        os.Getenv("REQUESTARR_APPRISE_URL"),
 		AppriseConfigKey:  os.Getenv("REQUESTARR_APPRISE_CONFIG_KEY"),
+		AppriseUsername:   os.Getenv("REQUESTARR_APPRISE_USERNAME"),
+		ApprisePassword:   os.Getenv("REQUESTARR_APPRISE_PASSWORD"),
 		SecretsKey:        os.Getenv(secrets.MasterKeyEnv),
 	}
 	if c.DatabaseURL == "" {
@@ -278,7 +282,7 @@ func (c Config) Validate() error {
 		problems = append(problems, "REQUESTARR_APPRISE_URL and REQUESTARR_APPRISE_CONFIG_KEY must be configured together")
 	} else if c.AppriseURL != "" {
 		u, err := url.Parse(c.AppriseURL)
-		if err != nil || (u.Scheme != "https" && !(c.Environment == "development" && u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"))) || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		if err != nil || (u.Scheme != "https" && !(u.Scheme == "http" && c.PrivateHosts().Contains(u.Hostname()))) || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 			problems = append(problems, "REQUESTARR_APPRISE_URL must be an absolute https URL (or local http in development), without credentials, query, or fragment")
 		}
 		if len(c.AppriseConfigKey) > 256 || strings.TrimSpace(c.AppriseConfigKey) != c.AppriseConfigKey {

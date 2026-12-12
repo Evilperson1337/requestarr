@@ -23,6 +23,7 @@ func secretFields(cfg *config.Config) map[secrets.Name]*string {
 		secrets.TMDBReadToken:    &cfg.TMDBReadToken,
 		secrets.IGDBClientSecret: &cfg.IGDBClientSecret,
 		secrets.AppriseConfigKey: &cfg.AppriseConfigKey,
+		secrets.ApprisePassword:  &cfg.ApprisePassword,
 	}
 	for _, kind := range sources.All() {
 		for _, credential := range kind.Credentials {

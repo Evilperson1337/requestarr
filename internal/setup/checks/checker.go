@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/md5"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
@@ -21,6 +22,7 @@ import (
 	"time"
 
 	"github.com/evilperson1337/requestarr/internal/devlogs"
+	"github.com/evilperson1337/requestarr/internal/notifications/apprise"
 	"github.com/evilperson1337/requestarr/internal/secrets"
 	"github.com/evilperson1337/requestarr/internal/setup"
 	"github.com/evilperson1337/requestarr/internal/sources"
@@ -50,6 +52,8 @@ type Config struct {
 	// Resolver optionally replaces DNS for the production transport (e.g. local
 	// DNS fixtures). It is ignored when Client supplies its own transport.
 	Resolver *net.Resolver
+	// AppriseConnection reports the active provider snapshot for connection checks.
+	AppriseConnection func() (address, username, password string, configured bool)
 }
 
 type Checker struct {
@@ -80,7 +84,9 @@ func New(config Config) *Checker {
 func (c *Checker) WithSecrets(source setup.SecretSources) *Checker {
 	config := c.config
 	config.Secrets = source
-	config.Client = c.client
+	if c.config.Client != nil {
+		config.Client = c.client
+	}
 	return New(config)
 }
 
@@ -139,21 +145,44 @@ func (c *Checker) apprise(ctx context.Context, n setup.NotificationSettings) (se
 	if !n.AppriseEnabled {
 		return setup.CheckDisabled, nil
 	}
-	if n.AppriseURL == "" {
-		return setup.CheckIncomplete, nil
-	}
 	runtime := c.config.Runtime
-	key, err := c.secret(ctx, secrets.AppriseConfigKey)
-	if err != nil {
-		return setup.CheckUnavailable, errCheck
+	address, username, password := n.AppriseURL, runtime.AppriseUsername, ""
+	if c.config.AppriseConnection != nil {
+		var configured bool
+		address, username, password, configured = c.config.AppriseConnection()
+		if !configured {
+			return setup.CheckIncomplete, nil
+		}
+	} else {
+		if address == "" {
+			return setup.CheckIncomplete, nil
+		}
+		key, err := c.secret(ctx, secrets.AppriseConfigKey)
+		if err != nil {
+			return setup.CheckUnavailable, errCheck
+		}
+		if n.AppriseConfigKeyEnv != setup.AppriseConfigKeyEnv || address != runtime.AppriseURL || key == "" {
+			return setup.CheckEnvironment, nil
+		}
+		if username != "" {
+			password, err = c.secret(ctx, secrets.ApprisePassword)
+			if err != nil || password == "" {
+				return setup.CheckIncomplete, nil
+			}
+		}
 	}
-	if n.AppriseConfigKeyEnv != setup.AppriseConfigKeyEnv || n.AppriseURL != runtime.AppriseURL || key == "" {
-		return setup.CheckEnvironment, nil
-	}
-	if !setup.ValidServiceURL(n.AppriseURL, runtime.Development) {
+	if !apprise.ValidAddress(address, runtime.PrivateHosts) {
 		return setup.CheckIncomplete, nil
 	}
-	if err := c.fetch(ctx, fetchSpec{stage: devlogs.StageRequest, method: http.MethodGet, endpoint: strings.TrimRight(n.AppriseURL, "/") + "/status", trusted: true, maxBytes: 64 << 10, discard: true}); err != nil {
+	var headers map[string]string
+	if username != "" {
+		headers = map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+password))}
+	}
+	checker := *c
+	if c.config.Client == nil {
+		checker.client = apprise.NewHTTPClient(address, runtime.PrivateHosts)
+	}
+	if err := checker.fetch(ctx, fetchSpec{stage: devlogs.StageRequest, method: http.MethodGet, endpoint: strings.TrimRight(address, "/") + "/status", headers: headers, maxBytes: 64 << 10, discard: true}); err != nil {
 		return setup.CheckUnavailable, errCheck
 	}
 	return setup.CheckOK, nil

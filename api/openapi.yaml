@@ -1554,7 +1554,7 @@ paths:
       - in: path
         name: name
         required: true
-        schema: { type: string, enum: [tmdb_read_token, igdb_client_secret, apprise_config_key, navidrome_password, jellyfin_api_key, plex_token, romm_token, audiobookshelf_api_key] }
+        schema: { type: string, enum: [tmdb_read_token, igdb_client_secret, apprise_config_key, apprise_password, navidrome_password, jellyfin_api_key, plex_token, romm_token, audiobookshelf_api_key] }
     put:
       x-required-role: superuser
       operationId: setStoredSecret
@@ -1660,6 +1660,54 @@ paths:
         '401': { description: Authentication required }
         '403': { description: "Administrator role or CSRF/Origin failure" }
         '500': { description: "checklist_failed" }
+  /admin/settings/apprise:
+    get:
+      x-required-role: superuser
+      operationId: getAppriseSettings
+      summary: Read the non-secret Apprise connection settings
+      responses:
+        '200':
+          description: Effective address, username and credential status; values of secrets are never returned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppriseSettings' }
+        '401': { description: Authentication required }
+        '403': { description: Superuser required }
+        '500': { description: apprise_settings_failed }
+    put:
+      x-required-role: superuser
+      operationId: saveAppriseSettings
+      summary: Save and apply Apprise connection settings
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                url: { type: string, maxLength: 2048, description: Empty clears the saved address }
+                username: { type: string, maxLength: 256, description: Empty clears the saved username }
+                key: { type: string, maxLength: 256, writeOnly: true, description: Empty clears the stored key }
+                password: { type: string, maxLength: 4096, writeOnly: true, description: Empty clears the stored password }
+      responses:
+        '200':
+          description: Effective connection settings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppriseSettings' }
+        '400': { description: invalid_json or invalid_apprise_settings }
+        '401': { description: Authentication required }
+        '403': { description: Superuser, CSRF or Origin failure }
+        '409': { description: set_by_environment or secrets_disabled }
+        '422': { description: invalid_apprise_settings }
+        '500': { description: apprise_settings_failed or settings_not_applied }
   /admin/settings/igdb:
     get:
       x-required-role: superuser
@@ -2450,6 +2498,23 @@ components:
           description: Safe classification only. The protected production dial path may collapse network failures to network.
         httpStatus: { type: integer, minimum: 100, maximum: 599, description: Present only when an HTTP response was received }
         durationMs: { type: integer, minimum: 0 }
+    AppriseSettings:
+      type: object
+      additionalProperties: false
+      required: [url, username, urlFromEnvironment, usernameFromEnvironment, keyFromEnvironment, passwordFromEnvironment, keyConfigured, passwordConfigured, keyUnreadable, passwordUnreadable, secretsEnabled, configured]
+      properties:
+        url: { type: string }
+        username: { type: string }
+        urlFromEnvironment: { type: boolean }
+        usernameFromEnvironment: { type: boolean }
+        keyFromEnvironment: { type: boolean }
+        passwordFromEnvironment: { type: boolean }
+        keyConfigured: { type: boolean }
+        passwordConfigured: { type: boolean }
+        keyUnreadable: { type: boolean }
+        passwordUnreadable: { type: boolean }
+        secretsEnabled: { type: boolean }
+        configured: { type: boolean }
     IgdbSettings:
       type: object
       required: [clientId, fromEnvironment]
@@ -2460,7 +2525,7 @@ components:
       type: object
       required: [name, label, envVar, configured, source, unreadable, pendingRestart]
       properties:
-        name: { type: string, enum: [tmdb_read_token, igdb_client_secret, apprise_config_key, navidrome_password, jellyfin_api_key, plex_token, romm_token, audiobookshelf_api_key] }
+        name: { type: string, enum: [tmdb_read_token, igdb_client_secret, apprise_config_key, apprise_password, navidrome_password, jellyfin_api_key, plex_token, romm_token, audiobookshelf_api_key] }
         label: { type: string }
         envVar: { type: string, description: "Environment variable that sets this secret; it always wins over a stored value" }
         configured: { type: boolean, description: "An effective value exists. False for an unreadable stored secret, which is not the same as unconfigured" }

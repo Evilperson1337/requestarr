@@ -194,6 +194,7 @@ type Runtime struct {
 	LibraryUsernames map[string]string
 	LibraryURLs      map[string]string
 	AppriseURL       string
+	AppriseUsername  string
 	Development      bool
 	// PrivateHosts is the configuration package's rule for which library hosts
 	// may use http outside development (D033).

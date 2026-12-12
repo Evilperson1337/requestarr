@@ -1,0 +1,1 @@
+DROP TABLE apprise_settings_audit_events;

@@ -7,6 +7,7 @@ import (
 
 	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/inventory"
+	"github.com/evilperson1337/requestarr/internal/notifications/apprise"
 	"github.com/evilperson1337/requestarr/internal/opstatus"
 	"github.com/evilperson1337/requestarr/internal/secrets"
 	"github.com/evilperson1337/requestarr/internal/setup"
@@ -17,6 +18,7 @@ import (
 type bootStore interface {
 	igdbSettingsStore
 	connectionStore
+	LoadAppriseSettings(context.Context) (string, string, error)
 	secrets.Repository
 }
 
@@ -31,7 +33,9 @@ type booted struct {
 	// as opposed to it being loaded from the saved setting.
 	IGDBClientIDFromEnvironment bool
 	// Connections says where each library Source's URL came from.
-	Connections map[string]connectionOrigin
+	Connections               map[string]connectionOrigin
+	AppriseURLFromEnvironment bool
+	AppriseKeyFromEnvironment bool
 }
 
 // resolveBoot is the one place the startup order lives: the saved IGDB client
@@ -58,6 +62,10 @@ func resolveBoot(ctx context.Context, cfg config.Config, store bootStore, logger
 // subject to the pairing rule: that is a mistake in the deployment itself.
 func withoutIncompleteSavedSources(b booted) config.Config {
 	check := b.Config
+	if check.AppriseURL != "" && check.AppriseConfigKey == "" && !b.AppriseKeyFromEnvironment ||
+		check.AppriseURL == "" && check.AppriseConfigKey != "" && !b.AppriseURLFromEnvironment {
+		check.AppriseURL, check.AppriseConfigKey = "", ""
+	}
 	for _, kind := range sources.All() {
 		if b.Connections[kind.Slug].FromEnvironment || len(check.LibraryProblems(kind.Slug)) == 0 {
 			continue
@@ -74,7 +82,21 @@ func withoutIncompleteSavedSources(b booted) config.Config {
 // re-resolved and checked on its own while the server runs.
 func resolveConfig(ctx context.Context, cfg config.Config, store bootStore, logger *slog.Logger) (booted, error) {
 	fromEnvironment := cfg.IGDBClientID != ""
-	cfg, err := resolveIGDBClientID(ctx, cfg, store)
+	appriseURLFromEnvironment, appriseKeyFromEnvironment := cfg.AppriseURL != "", cfg.AppriseConfigKey != ""
+	url, username, err := store.LoadAppriseSettings(ctx)
+	if err != nil {
+		return booted{}, fmt.Errorf("Apprise settings startup: %w", err)
+	}
+	if cfg.AppriseURL == "" {
+		cfg.AppriseURL = url
+	}
+	if cfg.AppriseUsername == "" {
+		cfg.AppriseUsername = username
+	}
+	if cfg.AppriseURL != "" && !apprise.ValidAddress(cfg.AppriseURL, cfg.PrivateHosts()) || !validAppriseUsername(cfg.AppriseUsername) {
+		return booted{}, fmt.Errorf("invalid saved Apprise settings")
+	}
+	cfg, err = resolveIGDBClientID(ctx, cfg, store)
 	if err != nil {
 		return booted{}, fmt.Errorf("IGDB settings startup: %w", err)
 	}
@@ -86,7 +108,7 @@ func resolveConfig(ctx context.Context, cfg config.Config, store bootStore, logg
 	if err != nil {
 		return booted{}, fmt.Errorf("secrets startup: %w", err)
 	}
-	return booted{Config: cfg, Secrets: svc, Unreadable: unreadable, IGDBClientIDFromEnvironment: fromEnvironment, Connections: origins}, nil
+	return booted{Config: cfg, Secrets: svc, Unreadable: unreadable, IGDBClientIDFromEnvironment: fromEnvironment, Connections: origins, AppriseURLFromEnvironment: appriseURLFromEnvironment, AppriseKeyFromEnvironment: appriseKeyFromEnvironment}, nil
 }
 
 // sourceDecorator wraps a Source's sync job, for work that belongs to one kind.
@@ -153,7 +175,7 @@ func Build(b booted, a Adapters) (Runtime, error) {
 		PublicURL: cfg.PublicURL, OIDCIssuer: cfg.OIDCIssuer, OIDCClientID: cfg.OIDCClientID, IGDBClientID: cfg.IGDBClientID,
 		IGDBClientIDFromEnvironment: b.IGDBClientIDFromEnvironment,
 		OIDCSecretConfigured:        cfg.OIDCClientSecret != "",
-		AppriseURL:                  cfg.AppriseURL, Development: cfg.Environment == "development", PrivateHosts: cfg.PrivateHosts(),
+		AppriseURL:                  cfg.AppriseURL, AppriseUsername: cfg.AppriseUsername, Development: cfg.Environment == "development", PrivateHosts: cfg.PrivateHosts(),
 		LibraryURLs:       setupURLs,
 		SecretsConfigured: map[secrets.Name]bool{}, LibraryUsernames: usernames,
 	}
@@ -173,6 +195,13 @@ func providerStatuses(cfg config.Config, unreadable map[secrets.Name]string) []o
 		// instead of failing startup, because the client ID and the secret are
 		// entered separately (D025).
 		{Key: "igdb", Name: "IGDB", Configured: cfg.IGDBClientID != "" && cfg.IGDBClientSecret != "", Note: unreadable[secrets.IGDBClientSecret]},
-		{Key: "apprise", Name: "Apprise", Configured: cfg.AppriseURL != "" && cfg.AppriseConfigKey != "", Note: unreadable[secrets.AppriseConfigKey]},
+		{Key: "apprise", Name: "Apprise", Configured: cfg.AppriseURL != "" && cfg.AppriseConfigKey != "" && unreadable[secrets.ApprisePassword] == "" && (cfg.AppriseUsername == "") == (cfg.ApprisePassword == ""), Note: appriseUnreadable(unreadable)},
 	}
+}
+
+func appriseUnreadable(unreadable map[secrets.Name]string) string {
+	if note := unreadable[secrets.AppriseConfigKey]; note != "" {
+		return note
+	}
+	return unreadable[secrets.ApprisePassword]
 }

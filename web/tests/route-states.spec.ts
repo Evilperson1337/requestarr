@@ -89,11 +89,14 @@ test('integration summaries count configurable providers and built-in ones apart
 test('Apprise shows where its server address comes from, with its documentation link', async ({ page }) => {
     await mockSuperuser(page)
     await page.route('**/api/v1/admin/status', route => route.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } }))
+    await page.route('**/api/v1/admin/settings/apprise', route => route.fulfill({ json: { url: 'https://apprise.example.test', username: '', urlFromEnvironment: true, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false } }))
     await page.goto('/settings?tab=notifications')
     const card = page.getByRole('listitem').filter({ hasText: 'Apprise' })
-    await expect(card).toContainText('Server address: Environment managed')
-    await expect(card).toContainText('REQUESTARR_APPRISE_URL')
     await expect(card.getByRole('link', { name: 'Apprise documentation' })).toHaveAttribute('href', 'https://github.com/caronc/apprise')
+    await card.getByRole('button', { name: 'Set Up' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Configure Apprise' })
+    await expect(dialog).toContainText('REQUESTARR_APPRISE_URL')
+    await expect(dialog.getByLabel('Apprise API address')).toBeDisabled()
 })
 
 test('a stored secret shows that it is stored beside its name', async ({ page }) => {

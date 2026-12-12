@@ -89,7 +89,7 @@ func TestHTTPAllowedNetworksMalformedEntryNamedByValidate(t *testing.T) {
 	}
 }
 
-func TestPublicURLIssuerAndAppriseStayHTTPSOutsideDevelopment(t *testing.T) {
+func TestPublicURLAndIssuerStayHTTPSOutsideDevelopment(t *testing.T) {
 	base := validBase()
 	base.Environment = "production"
 	base.PublicURL = "https://app.example"
@@ -98,9 +98,8 @@ func TestPublicURLIssuerAndAppriseStayHTTPSOutsideDevelopment(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(*Config){
-		"public":  func(c *Config) { c.PublicURL = "http://10.0.0.5" },
-		"issuer":  func(c *Config) { c.OIDCIssuer = "http://10.0.0.5/realms/x" },
-		"apprise": func(c *Config) { c.AppriseURL, c.AppriseConfigKey = "http://10.0.0.5:8000", "k" },
+		"public": func(c *Config) { c.PublicURL = "http://10.0.0.5" },
+		"issuer": func(c *Config) { c.OIDCIssuer = "http://10.0.0.5/realms/x" },
 	} {
 		c := base
 		mutate(&c)

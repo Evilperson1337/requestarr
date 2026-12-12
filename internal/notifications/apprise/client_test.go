@@ -4,9 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"sync/atomic"
 	"testing"
 
+	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/notifications"
 )
 
@@ -25,6 +27,24 @@ func TestSendPostsJSONToConfiguredGlobalKey(t *testing.T) {
 	}
 	if path != "/notify/key" || userAgent == "" {
 		t.Fatalf("path=%q user-agent=%q", path, userAgent)
+	}
+}
+
+func TestSendAuthenticatesWhenCredentialsAreConfigured(t *testing.T) {
+	var received bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		username, password, ok := r.BasicAuth()
+		received = ok && username == "operator" && password == "password"
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	c := New(srv.URL, "key")
+	c.Username, c.Password = "operator", "password"
+	if err := c.Send(context.Background(), notifications.Message{Title: "Available"}); err != nil {
+		t.Fatal(err)
+	}
+	if !received {
+		t.Fatal("expected the configured HTTP Basic credentials")
 	}
 }
 
@@ -55,5 +75,36 @@ func TestSendDoesNotFollowRedirectContainingConfigKey(t *testing.T) {
 	}
 	if got := destinationHits.Load(); got != 0 {
 		t.Fatalf("redirect destination received %d requests", got)
+	}
+}
+
+func TestSendRejectsMetadataAndLinkLocalAddresses(t *testing.T) {
+	for _, address := range []string{"http://169.254.169.254", "http://[fe80::1]"} {
+		t.Run(address, func(t *testing.T) {
+			c := New(address, "key")
+			if err := c.Send(context.Background(), notifications.Message{Title: "test"}); err == nil {
+				t.Fatal("link-local destination must be rejected at the dial boundary")
+			}
+		})
+	}
+}
+
+func TestHTTPClientRejectsUnsafeDNSAnswers(t *testing.T) {
+	for _, tc := range []struct{ base, answer string }{
+		{"http://apprise.lan:8000", "8.8.8.8"},
+		{"http://apprise.lan:8000", "169.254.169.254"},
+		{"https://public.example:8000", "127.0.0.1"},
+	} {
+		t.Run(tc.base+"/"+tc.answer, func(t *testing.T) {
+			calls := 0
+			client := newHTTPClient(tc.base, config.PrivateHosts{}, func(context.Context, string, string) ([]netip.Addr, error) {
+				calls++
+				return []netip.Addr{netip.MustParseAddr(tc.answer)}, nil
+			})
+			req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, tc.base+"/status", nil)
+			if _, err := client.Do(req); err == nil || calls != 1 {
+				t.Fatalf("unsafe DNS result must be rejected: calls=%d err=%v", calls, err)
+			}
+		})
 	}
 }

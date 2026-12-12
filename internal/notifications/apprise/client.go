@@ -6,33 +6,38 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
+	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/notifications"
 )
 
 type Client struct {
 	BaseURL, ConfigKey string
+	Username, Password string
 	HTTP               *http.Client
+	privateHosts       config.PrivateHosts
 }
 
+func (*Client) String() string         { return "apprise.Client{[redacted]}" }
+func (c *Client) GoString() string     { return c.String() }
+func (c *Client) LogValue() slog.Value { return slog.StringValue(c.String()) }
+
 func New(baseURL, configKey string) *Client {
-	return &Client{BaseURL: baseURL, ConfigKey: configKey, HTTP: &http.Client{
-		Timeout: 10 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			// The Apprise key is part of the endpoint path; never forward it via redirect.
-			return http.ErrUseLastResponse
-		},
-	}}
+	return NewWithPolicy(baseURL, configKey, config.PrivateHosts{})
+}
+
+func NewWithPolicy(baseURL, configKey string, hosts config.PrivateHosts) *Client {
+	return &Client{BaseURL: baseURL, ConfigKey: configKey, privateHosts: hosts, HTTP: NewHTTPClient(baseURL, hosts)}
 }
 func (c *Client) Name() string { return "apprise" }
 
 func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
 	base, err := url.Parse(strings.TrimRight(c.BaseURL, "/"))
-	if err != nil || (base.Scheme != "https" && !(base.Scheme == "http" && (base.Hostname() == "localhost" || base.Hostname() == "127.0.0.1"))) || base.Host == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
+	if err != nil || !ValidAddress(c.BaseURL, c.privateHosts) {
 		return errors.New("invalid Apprise service URL")
 	}
 	if c.ConfigKey == "" {
@@ -49,14 +54,18 @@ func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
 		return err
 	}
 	endpoint := *base
-	endpoint.Path = strings.TrimRight(endpoint.Path, "/") + "/notify/" + url.PathEscape(c.ConfigKey)
+	endpoint.Path = strings.TrimRight(base.Path, "/") + "/notify/" + c.ConfigKey
+	endpoint.RawPath = strings.TrimRight(base.EscapedPath(), "/") + "/notify/" + url.PathEscape(c.ConfigKey)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint.String(), strings.NewReader(string(payload)))
 	if err != nil {
-		return fmt.Errorf("create Apprise request: %w", err)
+		return errors.New("could not create Apprise request")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Requestarr/1.0")
+	if c.Username != "" || c.Password != "" {
+		req.SetBasicAuth(c.Username, c.Password)
+	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return errors.New("Apprise delivery request failed")

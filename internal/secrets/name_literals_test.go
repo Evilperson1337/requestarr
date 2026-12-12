@@ -17,14 +17,16 @@ import (
 // as a Spec field, and a caller reads it with secrets.Lookup. Widening this
 // list needs a reason in the diff.
 var nameAllowed = map[string]bool{
-	"app/secrets.go":                  true, // secretFields: Config field per secret
-	"app/runtime.go":                  true,
-	"app/providers.go":                true,
-	"setup/targets.go":                true, // credential env names per target
-	"setup/checks/messages.go":        true,
-	"setup/checks/checker.go":         true, // resolver call per secret
-	"store/postgres/oidc_settings.go": true, // the OIDC secret's own row
-	"authsettings/service.go":         true, // opens and seals the OIDC secret
+	"app/secrets.go":                     true, // secretFields: Config field per secret
+	"app/runtime.go":                     true,
+	"app/providers.go":                   true,
+	"app/apprise_settings.go":            true, // owns the Apprise connection's credential fields
+	"setup/targets.go":                   true, // credential env names per target
+	"setup/checks/messages.go":           true,
+	"setup/checks/checker.go":            true, // resolver call per secret
+	"store/postgres/oidc_settings.go":    true, // the OIDC secret's own row
+	"store/postgres/apprise_settings.go": true, // atomically saves Apprise's own secret rows
+	"authsettings/service.go":            true, // opens and seals the OIDC secret
 }
 
 func TestSecretNamesAreSpelledOnlyInAllowedFiles(t *testing.T) {

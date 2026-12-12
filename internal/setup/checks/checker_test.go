@@ -266,6 +266,41 @@ func TestAppriseCheckProbesOnlyTheConfiguredServiceAndNeverSendsTheKey(t *testin
 	}
 }
 
+func TestAppriseCheckUsesConfiguredBasicAuthentication(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		username, password, ok := r.BasicAuth()
+		if !ok || username != "operator" || password != "fixture-password" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+	checker := checks.New(checks.Config{Runtime: setup.Runtime{AppriseURL: server.URL, AppriseUsername: "operator"}, Secrets: secrets.Static{secrets.AppriseConfigKey: "fixture-key", secrets.ApprisePassword: "fixture-password"}, Client: server.Client()})
+	n := setup.NotificationSettings{AppriseEnabled: true, AppriseURL: server.URL, AppriseConfigKeyEnv: setup.AppriseConfigKeyEnv}
+	if code, err := checker.Check(context.Background(), setup.TargetNotifications, setup.Settings{Notifications: n}); err != nil || code != setup.CheckOK {
+		t.Fatalf("authenticated probe failed: %s %v", code, err)
+	}
+}
+
+func TestAppriseCheckFollowsActiveConnectionAfterChange(t *testing.T) {
+	var visited string
+	a := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { visited = "first"; w.WriteHeader(http.StatusOK) }))
+	defer a.Close()
+	b := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { visited = "second"; w.WriteHeader(http.StatusOK) }))
+	defer b.Close()
+	active := a.URL
+	checker := checks.New(checks.Config{Client: a.Client(), AppriseConnection: func() (string, string, string, bool) { return active, "", "", true }})
+	n := setup.NotificationSettings{AppriseEnabled: true, AppriseURL: a.URL, AppriseConfigKeyEnv: setup.AppriseConfigKeyEnv}
+	for _, want := range []string{"first", "second"} {
+		code, err := checker.Check(context.Background(), setup.TargetNotifications, setup.Settings{Notifications: n})
+		if err != nil || code != setup.CheckOK || visited != want {
+			t.Fatalf("active connection %s: %s %v", want, code, err)
+		}
+		active = b.URL
+	}
+}
+
 // A key that can see only podcast libraries (or none) is not a working
 // audiobook connection, even though Audiobookshelf answers 200.
 func TestAudiobookshelfCheckNeedsABookLibrary(t *testing.T) {
