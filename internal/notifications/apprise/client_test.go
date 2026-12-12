@@ -2,6 +2,7 @@ package apprise
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -11,6 +12,34 @@ import (
 	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/notifications"
 )
+
+func TestSendClassifiesTestDeliveryOutcomes(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		want   error
+	}{
+		{"accepted", http.StatusOK, nil},
+		{"authentication rejected", http.StatusUnauthorized, ErrDeliveryRejected},
+		{"partial delivery", http.StatusFailedDependency, ErrDeliveryUncertain},
+		{"upstream failure", http.StatusInternalServerError, ErrDeliveryUncertain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); w.WriteHeader(tc.status) }))
+			defer srv.Close()
+			client := New(srv.URL, "test-key")
+			client.HTTP = srv.Client()
+			err := client.Send(context.Background(), notifications.Message{Title: "Test", Body: "Test"})
+			if tc.want == nil && err != nil || tc.want != nil && !errors.Is(err, tc.want) {
+				t.Fatalf("unexpected outcome: %v", err)
+			}
+			if calls.Load() != 1 {
+				t.Fatalf("sent %d requests, want one", calls.Load())
+			}
+		})
+	}
+}
 
 func TestSendPostsJSONToConfiguredGlobalKey(t *testing.T) {
 	var path, userAgent string
@@ -106,5 +135,28 @@ func TestHTTPClientRejectsUnsafeDNSAnswers(t *testing.T) {
 				t.Fatalf("unsafe DNS result must be rejected: calls=%d err=%v", calls, err)
 			}
 		})
+	}
+}
+
+func TestSendTreatsADroppedConnectionAsUncertain(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		conn.Close()
+	}))
+	defer srv.Close()
+	client := New(srv.URL, "test-key")
+	client.HTTP = srv.Client()
+	err := client.Send(context.Background(), notifications.Message{Title: "Test", Body: "Test"})
+	if !errors.Is(err, ErrDeliveryUncertain) || errors.Is(err, ErrDeliveryRejected) {
+		t.Fatalf("a dropped connection must be uncertain, got %v", err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("sent %d requests, want one with no retry", calls.Load())
 	}
 }

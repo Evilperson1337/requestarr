@@ -40,6 +40,10 @@ func (absentApprise) SaveAppriseSettings(context.Context, string, AppriseSetting
 	return AppriseSettings{}, errAbsent
 }
 
+func (absentApprise) SendAppriseTest(context.Context) (AppriseTestResult, error) {
+	return AppriseTestResult{}, errAbsent
+}
+
 type absentRepo struct{}
 
 func (absentRepo) CreateOrGet(context.Context, domain.Request, domain.RequestSubscription) (domain.Request, bool, error) {

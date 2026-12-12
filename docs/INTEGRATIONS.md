@@ -8,7 +8,7 @@ A library Source URL (Plex, Jellyfin, Navidrome, RomM, Audiobookshelf), set in t
 
 **Warning:** an `http://` library connection sends its token (or password) in cleartext on the network between Requestarr and the library. The check is syntactic: a Docker name resolves only at run time. Use `https://` wherever the path is not a network you trust.
 
-`REQUESTARR_PUBLIC_URL`, `REQUESTARR_OIDC_ISSUER` and `REQUESTARR_APPRISE_URL` are unaffected and stay https-only outside development.
+`REQUESTARR_PUBLIC_URL` and `REQUESTARR_OIDC_ISSUER` are unaffected and stay https-only outside development. The Apprise address follows the private-host rule above (D051).
 
 ## Metadata providers
 
@@ -190,7 +190,19 @@ token (`docs/research/AUDIOBOOK_INTEGRATION.md`).
 
 ## Apprise API
 
-Requestarr integrates with Apprise API as one operator-managed global notification route. Configure `REQUESTARR_APPRISE_URL` and `REQUESTARR_APPRISE_CONFIG_KEY` together; delivery is disabled when both are empty. URL must use HTTPS except localhost in development. A bounded background worker sends one outbox event per source event, independent of in-app subscriptions. In-app notifications remain per-user and are created only for request subscribers. The former `notification_preferences` and user-scoped Apprise rows from migration 000010 are deprecated and are not used by the global sender.
+Requestarr integrates with Apprise API as one global notification route (D051). A bounded background worker sends one outbox event per source event, independent of in-app subscriptions. In-app notifications remain per-user and are created only for request subscribers. The former `notification_preferences` and user-scoped Apprise rows from migration 000010 are deprecated and are not used by the global sender.
+
+**Set up in Settings.** A superuser opens Settings, Integrations, Notifications, Configure and enters the Apprise API address and the configuration key. If the Apprise API itself needs a login, enter its username and password too; the password is stored encrypted like the key and is never shown again. The address must use HTTPS, or HTTP for a private-network host (the built-in private ranges plus `REQUESTARR_HTTP_ALLOWED_NETWORKS`, the same rule library connections use). Saving applies at once with no restart. The key and password can only be saved when `REQUESTARR_SECRETS_KEY` is set.
+
+**Environment variables still win.** `REQUESTARR_APPRISE_URL`, `REQUESTARR_APPRISE_CONFIG_KEY`, `REQUESTARR_APPRISE_USERNAME` and `REQUESTARR_APPRISE_PASSWORD` override anything saved in Settings. A field set this way shows "Set by ... on the server" and cannot be changed in the portal. Installations that already use the environment variables keep working unchanged. Delivery stays off until both an address and a key are set.
+
+**Send Test Notification.** The button sends one real message through the saved settings, to every destination on the route. It does not create a notification event or an inbox entry and is never retried. It reports one of three results:
+
+- *Accepted:* Apprise accepted the message. Check your destinations to confirm it arrived.
+- *Refused:* Apprise rejected the request, so nothing was sent. Check the address, key and credentials.
+- *Uncertain:* the request timed out, the connection dropped, Apprise failed, or only some destinations received the message. The test may still arrive. Check your destinations before trying again.
+
+Requestarr has only verified these results against test fixtures that imitate Apprise API. Delivery to real services (Discord, email and so on) has not been confirmed by an automated test; the test button is how you confirm it for your own setup.
 
 Downgrading migration `000010` is data-lossy: it drops notification preferences and columns containing notification content, read state, event keys, and delivery scheduling state. Export required data before reverting this migration; rollback cannot preserve those fields.
 

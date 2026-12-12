@@ -53,3 +53,56 @@ test('the Apprise form is usable by keyboard on a narrow screen', async ({ page 
     await expect(dialog.getByLabel('Apprise configuration key')).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+const configured = { url: 'https://apprise.example.test', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: true, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: true }
+
+async function openConfigured(page: import('./contract').Page, answer: (calls: string[]) => { status?: number; json: unknown }) {
+    const calls: string[] = []
+    await page.route('**/api/v1/**', route => {
+        const request = route.request()
+        const path = new URL(request.url()).pathname
+        if (path.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        if (path.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: true }], sources: [], recentErrors: [] } })
+        if (path.endsWith('/admin/settings/apprise/test')) { calls.push(`${request.method()} csrf=${request.headers()['x-csrf-token']}`); return route.fulfill(answer(calls)) }
+        if (path.endsWith('/admin/settings/apprise')) return route.fulfill({ json: configured })
+        return fallback(route)
+    })
+    await page.goto('/settings?tab=notifications')
+    await page.getByRole('button', { name: 'Configure', exact: true }).click()
+    return { calls, dialog: page.getByRole('dialog', { name: 'Configure Apprise' }) }
+}
+
+for (const [outcome, message] of [
+    ['delivered', 'Apprise accepted the test notification'],
+    ['rejected', 'nothing was sent'],
+    ['uncertain', 'The result is uncertain'],
+] as const) {
+    test(`a test notification that is ${outcome} says so and is sent once`, async ({ page }) => {
+        const { calls, dialog } = await openConfigured(page, () => ({ json: { outcome } }))
+        await dialog.getByRole('button', { name: 'Send Test Notification' }).click()
+        await expect(dialog.getByRole('status').filter({ hasText: message })).toBeVisible()
+        expect(calls).toEqual(['POST csrf=csrf'])
+    })
+}
+
+test('a test is refused with guidance when Apprise is not configured', async ({ page }) => {
+    const { dialog } = await openConfigured(page, () => ({ status: 409, json: { error: { code: 'apprise_not_configured', message: 'save first', requestId: 'req-test' } } }))
+    await dialog.getByRole('button', { name: 'Send Test Notification' }).click()
+    await expect(dialog.getByRole('alert')).toContainText('Save the Apprise address and configuration key')
+})
+
+test('the test button waits for unsaved changes and works by keyboard on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    const { calls, dialog } = await openConfigured(page, () => ({ json: { outcome: 'delivered' } }))
+    const send = dialog.getByRole('button', { name: 'Send Test Notification' })
+    await dialog.getByLabel('Apprise API address').fill('https://other.example.test')
+    await expect(send).toBeDisabled()
+    await expect(dialog.getByText('Save your changes first')).toBeVisible()
+    await dialog.getByLabel('Apprise API address').fill(configured.url)
+    await expect(send).toBeEnabled()
+    await send.focus()
+    await page.keyboard.press('Enter')
+    await expect(dialog.getByRole('status').filter({ hasText: 'Apprise accepted' })).toBeVisible()
+    expect(calls).toHaveLength(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** needs-review
 
 - [ ] A Superuser can save, replace and clear applicable connection values in Settings, with clear confirmation when a change is saved and applied or when applying it fails.
 - [ ] Key-only and username/password authentication work for normal notification delivery; existing environment-configured installations continue working and environment values take precedence.

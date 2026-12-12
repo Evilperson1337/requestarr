@@ -62,6 +62,7 @@ func mutationCases() []mutationCase {
 		{"logout", "POST /auth/logout", "/auth/logout", "", "authenticated", 204, "session.revoke"},
 		{"dismiss the Get started checklist", "POST /admin/checklist/dismiss", "/admin/checklist/dismiss", "", "superuser", 204, "checklist.dismiss"},
 		{"set the IGDB client ID", "PUT /admin/settings/igdb", "/admin/settings/igdb", `{"clientId":"twitch-id"}`, "superuser", 200, "igdb.client_id"},
+		{"send an Apprise test notification", "POST /admin/settings/apprise/test", "/admin/settings/apprise/test", "", "superuser", 200, "apprise.test"},
 		{"save Apprise settings", "PUT /admin/settings/apprise", "/admin/settings/apprise", `{"url":"https://apprise.example.test"}`, "superuser", 200, "apprise.settings"},
 		{"set stored secret", "PUT /admin/secrets/{name}", "/admin/secrets/tmdb_read_token", `{"value":"matrix-secret-value"}`, "superuser", 204, "secret.set"},
 		{"clear stored secret", "DELETE /admin/secrets/{name}", "/admin/secrets/tmdb_read_token", "", "superuser", 204, "secret.clear"},
@@ -258,6 +259,10 @@ func (b *matrixBackend) Dismiss(context.Context) error {
 func (b *matrixBackend) IGDBClientID(context.Context) (string, bool, error) { return "", false, nil }
 func (b *matrixBackend) GetAppriseSettings(context.Context) (AppriseSettings, error) {
 	return AppriseSettings{}, nil
+}
+func (b *matrixBackend) SendAppriseTest(context.Context) (AppriseTestResult, error) {
+	b.record("apprise.test", matrixUserID)
+	return AppriseTestResult{Outcome: AppriseTestDelivered}, nil
 }
 func (b *matrixBackend) SaveAppriseSettings(_ context.Context, actor string, _ AppriseSettingsInput) (AppriseSettings, error) {
 	b.record("apprise.settings", actor)

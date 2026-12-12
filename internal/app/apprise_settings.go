@@ -2,12 +2,15 @@ package app
 
 import (
 	"context"
+	"errors"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/evilperson1337/requestarr/internal/config"
 	"github.com/evilperson1337/requestarr/internal/httpapi"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"github.com/evilperson1337/requestarr/internal/notifications/apprise"
 	"github.com/evilperson1337/requestarr/internal/secrets"
 )
@@ -22,6 +25,9 @@ type appriseSettingsService struct {
 	env       config.Config
 	secrets   *secrets.Service
 	providers providerReloader
+	sender    interface {
+		Send(context.Context, notifications.Message) error
+	}
 }
 
 func (s appriseSettingsService) GetAppriseSettings(ctx context.Context) (httpapi.AppriseSettings, error) {
@@ -120,4 +126,27 @@ func (s appriseSettingsService) SaveAppriseSettings(ctx context.Context, actor s
 		return httpapi.AppriseSettings{}, httpapi.ErrAppriseAppliedStatus
 	}
 	return s.GetAppriseSettings(ctx)
+}
+
+// appriseTestTimeout bounds one test send. A send that runs out of time is
+// reported as uncertain, because Apprise may still deliver it.
+const appriseTestTimeout = 15 * time.Second
+
+// SendAppriseTest sends one message through the saved route. It calls the
+// sender directly, so it creates no notification event and no inbox entry, and
+// it is never retried.
+func (s appriseSettingsService) SendAppriseTest(ctx context.Context) (httpapi.AppriseTestResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, appriseTestTimeout)
+	defer cancel()
+	err := s.sender.Send(ctx, notifications.Message{Title: "Requestarr test notification", Body: "This message confirms that Requestarr can reach your notification service."})
+	switch {
+	case err == nil:
+		return httpapi.AppriseTestResult{Outcome: httpapi.AppriseTestDelivered}, nil
+	case errors.Is(err, notifications.ErrNotConfigured):
+		return httpapi.AppriseTestResult{}, httpapi.ErrAppriseNotConfigured
+	case errors.Is(err, apprise.ErrDeliveryRejected):
+		return httpapi.AppriseTestResult{Outcome: httpapi.AppriseTestRejected}, nil
+	default:
+		return httpapi.AppriseTestResult{Outcome: httpapi.AppriseTestUncertain}, nil
+	}
 }

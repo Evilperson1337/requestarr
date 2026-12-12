@@ -7,6 +7,12 @@ type Settings = {
     keyUnreadable: boolean; passwordUnreadable: boolean; secretsEnabled: boolean; configured: boolean
 }
 
+const testMessages = {
+    delivered: 'Apprise accepted the test notification. Check your destinations to confirm it arrived.',
+    rejected: 'Apprise refused the test, so nothing was sent. Check the address, configuration key and credentials.',
+    uncertain: 'The result is uncertain. The test may still arrive, so check your destinations before trying again.',
+}
+
 export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraftChange }: { csrfToken: string; onRequestError: (error: unknown) => void; onChanged?: () => void; onDraftChange: (dirty: boolean) => void }) {
     const id = useId()
     const [saved, setSaved] = useState<Settings | null>(null)
@@ -19,6 +25,8 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const [notice, setNotice] = useState('')
+    const [testing, setTesting] = useState(false)
+    const [testResult, setTestResult] = useState('')
     useEffect(() => {
         const controller = new AbortController()
         api<Settings>('/admin/settings/apprise', { cache: 'no-store', signal: controller.signal }).then(result => {
@@ -29,7 +37,7 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
         return () => controller.abort()
     }, [onRequestError])
     const dirty = !!saved && (url !== saved.url || username !== saved.username || !!key || !!password || clearKey || clearPassword)
-    function change<T>(setter: (value: T) => void, value: T) { setter(value); onDraftChange(true); setNotice('') }
+    function change<T>(setter: (value: T) => void, value: T) { setter(value); onDraftChange(true); setNotice(''); setTestResult('') }
     async function save(event: FormEvent) {
         event.preventDefault()
         if (!saved || !dirty || busy) return
@@ -48,6 +56,17 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
             onRequestError(e)
             setError(e instanceof ApiError && e.code === 'settings_not_applied' ? 'Settings were saved but could not be applied. The previous configuration remains in use.' : e instanceof Error ? e.message : 'Apprise settings could not be saved.')
         } finally { setBusy(false) }
+    }
+    async function sendTest() {
+        if (testing) return
+        setTesting(true); setTestResult(''); setError('')
+        try {
+            const result = await api<{ outcome: 'delivered' | 'rejected' | 'uncertain' }>('/admin/settings/apprise/test', { method: 'POST' }, csrfToken)
+            setTestResult(testMessages[result.outcome] ?? testMessages.uncertain)
+        } catch (e) {
+            onRequestError(e)
+            setError(e instanceof ApiError && e.code === 'apprise_not_configured' ? 'Save the Apprise address and configuration key before sending a test.' : 'The test notification could not be sent.')
+        } finally { setTesting(false) }
     }
     if (!saved) return <p role={error ? 'alert' : 'status'}>{error || 'Loading Apprise settings…'}</p>
     return <form onSubmit={event => void save(event)}>
@@ -68,5 +87,10 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
         {!saved.secretsEnabled && <p>Set REQUESTARR_SECRETS_KEY on the server to save credentials.</p>}
         <button className="button" type="submit" disabled={!dirty || busy}>{busy ? 'Saving…' : 'Save and Apply'}</button>
         {notice && <p role="status">{notice}</p>}{error && <p role="alert">{error}</p>}
+        <h3>Test</h3>
+        <p className="fieldHelp">Sends one real message to every destination on the saved route. It is not repeated automatically.</p>
+        <button className="button secondary" type="button" disabled={!saved.configured || dirty || busy || testing} onClick={() => void sendTest()}>{testing ? 'Sending…' : 'Send Test Notification'}</button>
+        {dirty && saved.configured && <p className="fieldHelp">Save your changes first. The test uses the saved settings.</p>}
+        {testResult && <p role="status">{testResult}</p>}
     </form>
 }

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Configure the Apprise connection.
 
-**Status:** ready-for-agent
+**Status:** needs-review
 
 - [ ] A Superuser can send an explicit test notification through the saved route and receives a clear, accurate result.
 - [ ] An ambiguous timeout or network failure is not reported as a confirmed delivery failure and is not retried automatically.

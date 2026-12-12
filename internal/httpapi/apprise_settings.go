@@ -32,10 +32,27 @@ type AppriseSettingsInput struct {
 	Password *string `json:"password"`
 }
 
+// AppriseTestResult is what one test notification came to. Uncertain means the
+// request may have been accepted, so the caller must not read it as a failure.
+type AppriseTestResult struct {
+	Outcome string `json:"outcome"`
+}
+
+const (
+	AppriseTestDelivered = "delivered"
+	AppriseTestRejected  = "rejected"
+	AppriseTestUncertain = "uncertain"
+)
+
 type AppriseSettingsService interface {
 	GetAppriseSettings(context.Context) (AppriseSettings, error)
 	SaveAppriseSettings(context.Context, string, AppriseSettingsInput) (AppriseSettings, error)
+	// SendAppriseTest sends one message through the saved route, outside the
+	// notification outbox, and never retries it.
+	SendAppriseTest(context.Context) (AppriseTestResult, error)
 }
+
+var ErrAppriseNotConfigured = errors.New("Apprise is not configured")
 
 var ErrInvalidAppriseSettings = errors.New("invalid Apprise settings")
 var ErrAppriseAppliedStatus = errors.New("Apprise applied status could not be recorded")
@@ -74,6 +91,18 @@ func registerAppriseSettingsRoutes(rt *routeTable, service AppriseSettingsServic
 			apierror.Write(w, r, 500, "settings_status_failed", "settings were saved and applied, but their status could not be updated")
 		case err != nil:
 			apierror.Write(w, r, 500, "apprise_settings_failed", "could not save Apprise settings")
+		default:
+			writeJSON(w, 200, result)
+		}
+	})
+	rt.handle("POST /admin/settings/apprise/test", accessSuperuser, func(w http.ResponseWriter, r *http.Request, _ auth.User) {
+		w.Header().Set("Cache-Control", "no-store")
+		result, err := service.SendAppriseTest(r.Context())
+		switch {
+		case errors.Is(err, ErrAppriseNotConfigured):
+			apierror.Write(w, r, 409, "apprise_not_configured", "save the Apprise address and configuration key first")
+		case err != nil:
+			apierror.Write(w, r, 500, "apprise_test_failed", "could not send the test notification")
 		default:
 			writeJSON(w, 200, result)
 		}

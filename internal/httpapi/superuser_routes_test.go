@@ -29,6 +29,7 @@ func TestSuperuserOnlyRoutesAreExactlyThese(t *testing.T) {
 		"POST /admin/checklist/dismiss",
 		"POST /admin/diagnostics-tokens",
 		"POST /admin/library-connections/{slug}/test",
+		"POST /admin/settings/apprise/test",
 		"POST /admin/settings/authentication/local-administrator",
 		"POST /admin/settings/authentication/test",
 		"PUT /admin/library-connections/{slug}",

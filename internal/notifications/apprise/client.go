@@ -15,6 +15,24 @@ import (
 	"github.com/evilperson1337/requestarr/internal/notifications"
 )
 
+// ErrDeliveryRejected means Apprise refused the request, so nothing was sent.
+// ErrDeliveryUncertain means the outcome is unknown: the request may have been
+// accepted, or only some destinations received it. Neither is retried here.
+var (
+	ErrDeliveryRejected  = errors.New("Apprise rejected the notification")
+	ErrDeliveryUncertain = errors.New("Apprise delivery outcome is uncertain")
+)
+
+// deliveryError keeps the fixed message a caller logs and lets errors.Is find
+// which of the two outcomes it was.
+type deliveryError struct {
+	message string
+	outcome error
+}
+
+func (e deliveryError) Error() string        { return e.message }
+func (e deliveryError) Is(target error) bool { return target == e.outcome }
+
 type Client struct {
 	BaseURL, ConfigKey string
 	Username, Password string
@@ -68,14 +86,19 @@ func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return errors.New("Apprise delivery request failed")
+		return deliveryError{"Apprise delivery request failed", ErrDeliveryUncertain}
 	}
 	defer resp.Body.Close()
 	if _, err = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10)); err != nil {
-		return errors.New("Apprise response read failed")
+		return deliveryError{"Apprise response read failed", ErrDeliveryUncertain}
 	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("Apprise returned HTTP %d", resp.StatusCode)
+	switch {
+	case resp.StatusCode >= 200 && resp.StatusCode < 300:
+		return nil
+	case resp.StatusCode == http.StatusFailedDependency || resp.StatusCode >= 500:
+		// Apprise answers 424 when some or all destinations failed, and a 5xx
+		// does not say whether any were reached.
+		return deliveryError{fmt.Sprintf("Apprise returned HTTP %d", resp.StatusCode), ErrDeliveryUncertain}
 	}
-	return nil
+	return deliveryError{fmt.Sprintf("Apprise returned HTTP %d", resp.StatusCode), ErrDeliveryRejected}
 }

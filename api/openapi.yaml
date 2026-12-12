@@ -1708,6 +1708,40 @@ paths:
         '409': { description: set_by_environment or secrets_disabled }
         '422': { description: invalid_apprise_settings }
         '500': { description: apprise_settings_failed or settings_not_applied }
+  /admin/settings/apprise/test:
+    post:
+      x-required-role: superuser
+      operationId: sendAppriseTest
+      summary: Send one test notification through the saved Apprise route
+      description: >-
+        Sends a real message to the destinations on the saved route and returns at
+        once with what came of it. It bypasses the notification outbox, so it
+        creates no event and no inbox entry, and it is never retried. outcome is
+        delivered when Apprise accepted the message, rejected when Apprise refused
+        it (nothing was sent: wrong address, key or credentials), and uncertain
+        when the request timed out, the connection dropped, Apprise failed
+        upstream, or only some destinations received it. An uncertain test may
+        still have delivered, so do not repeat it automatically.
+      parameters:
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: The outcome of the single send
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [outcome]
+                properties:
+                  outcome: { type: string, enum: [delivered, rejected, uncertain] }
+        '401': { description: Authentication required }
+        '403': { description: Superuser, CSRF or Origin failure }
+        '409': { description: apprise_not_configured; save the address and configuration key first }
+        '500': { description: apprise_test_failed }
   /admin/settings/igdb:
     get:
       x-required-role: superuser

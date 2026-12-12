@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/evilperson1337/requestarr/internal/notifications"
+	"github.com/evilperson1337/requestarr/internal/notifications/apprise"
 	"strings"
 	"testing"
 	"time"
@@ -98,5 +100,36 @@ func TestAppriseSettingsEnvironmentOverrideRejectsEdits(t *testing.T) {
 	_, err = svc.SaveAppriseSettings(context.Background(), "actor", httpapi.AppriseSettingsInput{URL: textPointer("https://other.example")})
 	if !errors.Is(err, httpapi.ErrSetByEnvironment) || len(repo.audits) != 0 {
 		t.Fatal("environment address must be immutable and nothing saved")
+	}
+}
+
+type sendFunc func(context.Context, notifications.Message) error
+
+func (f sendFunc) Send(ctx context.Context, m notifications.Message) error { return f(ctx, m) }
+
+func TestAppriseTestReportsEachOutcomeAndSendsOnce(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		sendErr error
+		want    string
+		wantErr error
+	}{
+		{"accepted", nil, httpapi.AppriseTestDelivered, nil},
+		{"refused by Apprise", apprise.ErrDeliveryRejected, httpapi.AppriseTestRejected, nil},
+		{"some destinations failed", apprise.ErrDeliveryUncertain, httpapi.AppriseTestUncertain, nil},
+		{"timed out", context.DeadlineExceeded, httpapi.AppriseTestUncertain, nil},
+		{"not configured", notifications.ErrNotConfigured, "", httpapi.ErrAppriseNotConfigured},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sends := 0
+			service := appriseSettingsService{sender: sendFunc(func(context.Context, notifications.Message) error { sends++; return tc.sendErr })}
+			got, err := service.SendAppriseTest(context.Background())
+			if !errors.Is(err, tc.wantErr) || got.Outcome != tc.want {
+				t.Fatalf("got %q, %v; want %q, %v", got.Outcome, err, tc.want, tc.wantErr)
+			}
+			if sends != 1 {
+				t.Fatalf("sent %d times, want exactly one", sends)
+			}
+		})
 	}
 }

@@ -130,8 +130,9 @@ the fields are disabled and the environment path keeps working. Rules:
   delivery. Albums, Songs and Audiobooks need no credential and are always
   offered. If the running providers cannot be rebuilt the value stays saved, the
   previous configuration stays in use, the field says so, and the card keeps
-  "saved, pending restart". Only `REQUESTARR_SECRETS_KEY`, environment variables
-  and `REQUESTARR_APPRISE_URL` need a restart.
+  "saved, pending restart". Only `REQUESTARR_SECRETS_KEY` and environment variables
+  need a restart. The Apprise address, key and optional API login are saved and
+  applied in Settings too (D051); see [integrations](INTEGRATIONS.md#apprise-api).
 - Values are never returned, logged or audited; only presence and source are
   shown. Replacing or clearing a secret is always available.
 - If a stored secret cannot be read (wrong or missing master key) the server
@@ -151,6 +152,7 @@ environment variable that overrides each:
 - `REQUESTARR_TMDB_READ_TOKEN`
 - `REQUESTARR_IGDB_CLIENT_SECRET`
 - `REQUESTARR_APPRISE_CONFIG_KEY`
+- `REQUESTARR_APPRISE_PASSWORD`
 - `REQUESTARR_NAVIDROME_PASSWORD`
 - `REQUESTARR_JELLYFIN_API_KEY`
 - `REQUESTARR_PLEX_TOKEN`
@@ -159,7 +161,7 @@ environment variable that overrides each:
 
 `REQUESTARR_OIDC_CLIENT_SECRET`, `REQUESTARR_SESSION_HMAC_SECRET` and
 `REQUESTARR_SECRETS_KEY` stay environment-only: sign-in must work before Setup is
-reachable. The Apprise URL stays environment-only.
+reachable.
 
 
 ## Library connection checks
