@@ -488,3 +488,13 @@ Accepted (2026-12-06). Supersedes the Library-grouping portion of D048 and the c
 - **Per-copy actions:** retain each Source copy in the canonical entry, with its own external link and open-Issue count. Issue listing and reporting continue to use the selected Source copy's inventory ID (D030); grouping does not merge Issue records.
 - **Filtering:** the Source filter continues to show only copies from the selected Source. It does not hide other canonical titles or alter their identity.
 - **Why:** duplicate rows for the same title across Plex and Jellyfin obscure that both Sources provide the same library item. Exact title/year fallback handles copies for which the libraries do not expose a common identifier, while conflicting identifiers from the same provider namespace protect distinct editions.
+
+## D051 — Manage the global Apprise route in Settings
+
+Accepted for implementation (2026-12-11). Amends the environment-only Apprise address in D006, D024, D028 and D039. The global route and native notification behavior remain as defined by D006.
+
+- **Setup:** a superuser can configure the Apprise API address and configuration key, and add or remove destinations using Apprise service URLs in Settings. Existing destinations on the selected route must be preserved. If an existing configuration cannot be edited without losing information, the UI explains the limitation instead of overwriting it.
+- **Compatibility:** existing Apprise environment variables remain supported and take precedence over saved settings. Settings identifies values controlled by the environment.
+- **Network and authentication:** HTTPS is required except for HTTP addresses on explicitly allowed private networks. Both key-only access and Apprise API username/password authentication are supported; passwords and destination credentials are treated as secrets.
+- **Verification:** an explicit test notification sends a real message through the configured route. Its result must distinguish a successful send from a failed or uncertain one.
+- **Concurrent editing:** check whether the Apprise route changed since it was loaded, and require a reload if a change is detected. Apprise's documented configuration API does not provide an atomic conditional save, so another client can still change the route between the check and the save. Document this limitation in the user-facing setup documentation.
