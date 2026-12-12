@@ -203,6 +203,21 @@ func TestAppriseConfigurationMustBePairedAndSecure(t *testing.T) {
 	}
 }
 
+func TestAppriseAllowsPrivateHTTPButRejectsPublicHTTP(t *testing.T) {
+	cfg := validBase()
+	cfg.Environment = "production"
+	cfg.PublicURL = "https://app.example"
+	cfg.AppriseURL = "http://192.168.1.20:8000"
+	cfg.AppriseConfigKey = "key"
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("private Apprise address should be accepted: %v", err)
+	}
+	cfg.AppriseURL = "http://apprise.example.com:8000"
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("public HTTP address must be rejected")
+	}
+}
+
 func validBase() Config {
 	return Config{Environment: "development", HTTPAddr: ":8080", LogLevelRaw: "info", DatabaseURL: "postgres://x", OIDCIssuer: "https://id.example.test", OIDCClientID: "c", OIDCClientSecret: "s", SessionHMACSecret: strings.Repeat("x", 32), PublicURL: "http://localhost:8080"}
 }

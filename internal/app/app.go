@@ -147,7 +147,7 @@ func Run(ctx context.Context, cfg config.Config, logger *slog.Logger, build buil
 	if cfg.DevelopmentLogs { // cfg.Validate above rejects this outside development.
 		logs = &devlogs.Recorder{}
 	}
-	checker := checks.New(checks.Config{Diagnostics: logs, Logger: logger, Runtime: setupRuntime, OIDCClientSecret: cfg.OIDCClientSecret, Secrets: secretsService})
+	checker := checks.New(checks.Config{Diagnostics: logs, Logger: logger, Runtime: setupRuntime, OIDCClientSecret: cfg.OIDCClientSecret, Secrets: secretsService, AppriseConnection: providers.appriseConnection})
 	connections := &connectionsService{store: store, boot: store, envCfg: envCfg, manager: manager, secrets: secretsService, checker: checker, logger: logger}
 
 	handler, err := httpapi.NewRouter(httpapi.Deps{
@@ -155,7 +155,7 @@ func Run(ctx context.Context, cfg config.Config, logger *slog.Logger, build buil
 		Requests: requests.New(store), Resolver: providers, Inbox: store, MatchReview: store,
 		MoviePreview: store,
 		JobRuns:      store, Status: ops, Users: store, People: peopleSettings{store}, Approvals: approvalSettings{store}, Preferences: accountPreferences{store}, Syncer: syncer,
-		Checklist: checklist.New(ops, store).WithSignIn(oidcSignIn{authentication}), IGDB: igdbSettingsService{store: store, envID: envCfg.IGDBClientID, providers: providers}, Secrets: reloadingSecrets{Service: secretsService, manager: manager, providers: providers, logger: logger}, Connections: connections, Library: &libraryService{store: store, manager: manager}, Search: providers, SearchLocal: store, Issues: httpapi.NewIssueService(issues.New(store.Issues())), DevelopmentLogs: logs,
+		Checklist: checklist.New(ops, store).WithSignIn(oidcSignIn{authentication}), IGDB: igdbSettingsService{store: store, envID: envCfg.IGDBClientID, providers: providers}, Apprise: appriseSettingsService{store: store, env: envCfg, secrets: secretsService, providers: providers}, Secrets: reloadingSecrets{Service: secretsService, manager: manager, providers: providers, logger: logger}, Connections: connections, Library: &libraryService{store: store, manager: manager}, Search: providers, SearchLocal: store, Issues: httpapi.NewIssueService(issues.New(store.Issues())), DevelopmentLogs: logs,
 		ServerLogs: logbuffer.BufferOf(logger),
 	})
 	if err != nil {

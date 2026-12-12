@@ -217,7 +217,7 @@ func TestLibraryAndNotificationDiagnosticHTTPOutcomes(t *testing.T) {
 	for _, target := range []setup.Target{setup.TargetJellyfin, setup.TargetNotifications} {
 		for _, status := range []int{200, 403} {
 			logs := &devlogs.Recorder{}
-			cfg := checks.Config{Diagnostics: logs, Secrets: secrets.Static{secrets.JellyfinAPIKey: "secret-canary", secrets.AppriseConfigKey: "key-canary"}, Runtime: setup.Runtime{Development: true, AppriseURL: "http://url-canary.test"}}
+			cfg := checks.Config{Diagnostics: logs, Secrets: secrets.Static{secrets.JellyfinAPIKey: "secret-canary", secrets.AppriseConfigKey: "key-canary"}, Runtime: setup.Runtime{Development: true, AppriseURL: "https://url-canary.test"}}
 			cfg.Client = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 				return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"value":"body-canary"}`))}, nil
 			})}

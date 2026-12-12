@@ -100,8 +100,9 @@ func (p *providerSet) build(cfg config.Config, unreadable map[secrets.Name]strin
 	// catalog endpoint is undocumented, so failures reach the person as errors.
 	searchers["audiobook"] = p.audibler
 	snap.search = metadata.NewSearchService(searchers)
-	if cfg.AppriseURL != "" && cfg.AppriseConfigKey != "" {
-		snap.notifier = apprise.New(cfg.AppriseURL, cfg.AppriseConfigKey)
+	if cfg.AppriseURL != "" && cfg.AppriseConfigKey != "" && unreadable[secrets.ApprisePassword] == "" && (cfg.AppriseUsername == "") == (cfg.ApprisePassword == "") {
+		snap.notifier = apprise.NewWithPolicy(cfg.AppriseURL, cfg.AppriseConfigKey, cfg.PrivateHosts())
+		snap.notifier.Username, snap.notifier.Password = cfg.AppriseUsername, cfg.ApprisePassword
 	}
 	return snap
 }
@@ -156,6 +157,14 @@ func (p *providerSet) Search(ctx context.Context, searchType, text string, page 
 // events in the outbox while it is false.
 func (p *providerSet) Configured() bool { return p.snapshot().notifier != nil }
 
+func (p *providerSet) appriseConnection() (address, username, password string, configured bool) {
+	n := p.snapshot().notifier
+	if n == nil {
+		return "", "", "", false
+	}
+	return n.BaseURL, n.Username, n.Password, true
+}
+
 func (p *providerSet) Send(ctx context.Context, m notifications.Message) error {
 	n := p.snapshot().notifier
 	if n == nil {
@@ -174,6 +183,7 @@ var providerSecrets = map[secrets.Name]bool{
 	secrets.TMDBReadToken:    true,
 	secrets.IGDBClientSecret: true,
 	secrets.AppriseConfigKey: true,
+	secrets.ApprisePassword:  true,
 }
 
 var _ httpapi.SearchService = (*providerSet)(nil)

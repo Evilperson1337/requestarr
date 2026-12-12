@@ -105,6 +105,7 @@ type Deps struct {
 	Syncer       SourceSyncer
 	Checklist    ChecklistService
 	IGDB         IGDBSettings
+	Apprise      AppriseSettingsService
 	Secrets      SecretsService
 	Connections  ConnectionsService
 	Library      LibraryReader
@@ -134,7 +135,7 @@ func (d Deps) missing() []string {
 		{"MoviePreview", d.MoviePreview == nil},
 		{"MatchReview", d.MatchReview == nil}, {"JobRuns", d.JobRuns == nil}, {"Status", d.Status == nil},
 		{"Users", d.Users == nil}, {"People", d.People == nil}, {"Approvals", d.Approvals == nil}, {"Syncer", d.Syncer == nil},
-		{"Checklist", d.Checklist == nil}, {"IGDB", d.IGDB == nil}, {"Secrets", d.Secrets == nil}, {"Connections", d.Connections == nil}, {"Library", d.Library == nil}, {"Preferences", d.Preferences == nil}, {"Search", d.Search == nil}, {"Issues", d.Issues == nil},
+		{"Checklist", d.Checklist == nil}, {"IGDB", d.IGDB == nil}, {"Apprise", d.Apprise == nil}, {"Secrets", d.Secrets == nil}, {"Connections", d.Connections == nil}, {"Library", d.Library == nil}, {"Preferences", d.Preferences == nil}, {"Search", d.Search == nil}, {"Issues", d.Issues == nil},
 	} {
 		if f.nil {
 			names = append(names, f.name)
@@ -254,6 +255,7 @@ func buildRouter(d Deps) (http.Handler, *routeTable, error) {
 	registerMatchReviewRoutes(rt, d.MatchReview)
 	registerChecklistRoutes(rt, d.Checklist)
 	registerSettingsRoutes(rt, d.People, d.Approvals, d.IGDB)
+	registerAppriseSettingsRoutes(rt, d.Apprise)
 	registerSecretsRoutes(rt, d.Secrets)
 	registerDiagnosticsTokenRoutes(rt)
 	registerAuthenticationRoutes(rt, d.Authentication, d.Logger)

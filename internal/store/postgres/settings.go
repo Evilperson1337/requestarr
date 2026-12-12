@@ -142,6 +142,15 @@ func (s *Store) SetIGDBClientID(ctx context.Context, id string) error {
 	return s.SetSetting(ctx, settingIGDBClientID, id)
 }
 
+func (s *Store) LoadAppriseSettings(ctx context.Context) (string, string, error) {
+	address, _, err := s.Setting(ctx, "apprise.url")
+	if err != nil {
+		return "", "", err
+	}
+	username, _, err := s.Setting(ctx, "apprise.username")
+	return address, username, err
+}
+
 // PolicyReviewed reports whether an administrator ever saved the default role
 // for new people or the approval policy.
 func (s *Store) PolicyReviewed(ctx context.Context) (bool, error) {
