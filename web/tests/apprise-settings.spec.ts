@@ -38,6 +38,8 @@ test('the Apprise form is usable by keyboard on a narrow screen', async ({ page 
     await page.setViewportSize({ width: 390, height: 844 })
     await page.route('**/api/v1/**', route => {
         if (new URL(route.request().url()).pathname.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
+        if (new URL(route.request().url()).pathname.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
+        if (new URL(route.request().url()).pathname.endsWith('/admin/settings/apprise')) return route.fulfill({ json: { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false } })
         return fallback(route)
     })
     await page.goto('/settings?tab=notifications')
