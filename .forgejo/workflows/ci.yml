@@ -41,8 +41,10 @@ jobs:
           $SUDO apt-get install -y -qq postgresql
           VER="$(ls /usr/lib/postgresql | sort -V | tail -n 1)"
           $SUDO pg_createcluster -p "$PG_PORT" --start "$VER" ci
-          $SUDO -u postgres psql -p "$PG_PORT" -v ON_ERROR_STOP=1 -c "CREATE ROLE requestarr LOGIN PASSWORD 'requestarr';"
-          $SUDO -u postgres createdb -p "$PG_PORT" -O requestarr requestarr
+          # Running as root, $SUDO is empty, so run as postgres with runuser instead.
+          if [ "$(id -u)" = 0 ]; then AS_PG="runuser -u postgres --"; else AS_PG="sudo -u postgres"; fi
+          $AS_PG psql -p "$PG_PORT" -v ON_ERROR_STOP=1 -c "CREATE ROLE requestarr LOGIN PASSWORD 'requestarr';"
+          $AS_PG createdb -p "$PG_PORT" -O requestarr requestarr
       - name: PostgreSQL integration tests
         run: go test -tags=integration ./internal/store/postgres/...
   web:
