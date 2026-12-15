@@ -9,7 +9,8 @@ on:
 permissions:
   contents: read
 env:
-  IMAGE: github.com/evilperson1337/requestarr
+  # Repository variables, not literals: the public export rewrites the private domain.
+  IMAGE: ${{ vars.FORGEJO_IMAGE }}
   PUBLIC_IMAGE: ghcr.io/evilperson1337/requestarr
 jobs:
   archives:
@@ -59,7 +60,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          registry: git.example.com
+          registry: ${{ vars.FORGEJO_REGISTRY }}
           username: ${{ secrets.REGISTRY_USER }}
           password: ${{ secrets.REGISTRY_TOKEN }}
       - uses: docker/login-action@v3

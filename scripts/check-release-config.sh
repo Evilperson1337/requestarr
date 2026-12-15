@@ -25,7 +25,7 @@ for wf in .github/workflows/*.yml; do
 done
 
 # Image: name, platforms, repository Dockerfile.
-has "$rel" "github.com/evilperson1337/requestarr" "the image name"
+has "$rel" "vars.FORGEJO_IMAGE" "the Forgejo image name from a repository variable"
 has "$rel" "platforms: linux/amd64,linux/arm64" "both platforms"
 has "$rel" "file: \./Dockerfile" "the repository Dockerfile"
 # docker/metadata-action drops a literal v from a semver pattern (the first release was published
@@ -56,7 +56,7 @@ has "$rel" "sbom: true" "an image SBOM"
 has "$rel" "provenance: mode=max" "image provenance"
 has "$rel" "sigstore/cosign-installer" "cosign"
 has "$rel" "cosign sign --yes --key env://COSIGN_PRIVATE_KEY" "signing with the cosign key"
-has "$rel" "registry: git.example.com" "the Forgejo registry login"
+has "$rel" "vars.FORGEJO_REGISTRY" "the Forgejo registry login from a repository variable"
 has "$rel" "secrets.REGISTRY_TOKEN" "the registry token secret"
 has "$rel" "secrets.COSIGN_PRIVATE_KEY" "the signing key secret"
 has "$rel" "ghcr.io/evilperson1337/requestarr" "the public GHCR image name"
