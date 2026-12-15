@@ -14,7 +14,7 @@ set -euo pipefail
 
 GH_REPO="Evilperson1337/requestarr"
 GH_OWNER="Evilperson1337"
-IMAGE="github.com/evilperson1337/requestarr"   # Forgejo registry; lower-case names
+IMAGE="ghcr.io/evilperson1337/requestarr"   # GHCR, the public copy; lower-case names
 
 die() { printf 'publish-release: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -37,10 +37,13 @@ gh_git() {
 # anon_manifest_status TAG prints the HTTP status of an anonymous manifest request, which is what
 # Unraid's pull sees: 200 means the package is public and the tag exists.
 anon_manifest_status() {
-  local tag="$1" repo="${IMAGE#git.example.com/}"
+  local tag="$1" repo="${IMAGE#ghcr.io/}" token=""
+  token=$(curl -fsS "https://ghcr.io/token?scope=repository:${repo}:pull" 2>/dev/null \
+    | python3 -c 'import sys, json; print(json.load(sys.stdin).get("token", ""))' 2>/dev/null) || token=""
   curl -s -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer $token" \
     -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json' \
-    "https://git.example.com/v2/${repo}/manifests/${tag}" || true
+    "https://ghcr.io/v2/${repo}/manifests/${tag}" || true
 }
 
 # anon_public_status TAG: the public GHCR copy, which the Unraid template pulls, anonymously.
