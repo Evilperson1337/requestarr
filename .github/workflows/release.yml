@@ -101,11 +101,21 @@ jobs:
             COMMIT=${{ github.sha }}
       - uses: sigstore/cosign-installer@v3
       - name: Sign the image (cosign key)
-        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          # Sign from a key file. The env:// form signed keyless in CI (v0.1.0-rc.21 to rc.23).
+          umask 077
+          KEY_FILE="$RUNNER_TEMP/cosign.key"
+          PUB_FILE="$RUNNER_TEMP/cosign.pub"
+          trap 'rm -f "$KEY_FILE" "$PUB_FILE"' EXIT
+          printf '%s\n' "$COSIGN_PRIVATE_KEY" > "$KEY_FILE"
+          cosign public-key --key "$KEY_FILE" > "$PUB_FILE"
+          cosign sign --yes --key "$KEY_FILE" "${IMAGE}@${DIGEST}"
+          # Fail the job if the signature is not the key's (a keyless one would fail here).
+          cosign verify --key "$PUB_FILE" "${IMAGE}@${DIGEST}" >/dev/null
       - name: Attest image provenance
         uses: actions/attest-build-provenance@v2
         with:
