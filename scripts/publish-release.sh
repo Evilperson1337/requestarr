@@ -14,7 +14,7 @@ set -euo pipefail
 
 GH_REPO="Evilperson1337/requestarr"
 GH_OWNER="Evilperson1337"
-IMAGE="ghcr.io/evilperson1337/requestarr"   # GHCR names are lower-case
+IMAGE="github.com/evilperson1337/requestarr"   # Forgejo registry; lower-case names
 
 die() { printf 'publish-release: %s\n' "$*" >&2; exit 1; }
 say() { printf '%s\n' "$*"; }
@@ -37,13 +37,10 @@ gh_git() {
 # anon_manifest_status TAG prints the HTTP status of an anonymous manifest request, which is what
 # Unraid's pull sees: 200 means the package is public and the tag exists.
 anon_manifest_status() {
-  local tag="$1" repo="${IMAGE#ghcr.io/}" token=""
-  token=$(curl -fsS "https://ghcr.io/token?scope=repository:${repo}:pull" 2>/dev/null \
-    | python3 -c 'import sys, json; print(json.load(sys.stdin).get("token", ""))' 2>/dev/null) || token=""
+  local tag="$1" repo="${IMAGE#git.example.com/}"
   curl -s -o /dev/null -w '%{http_code}' \
-    -H "Authorization: Bearer $token" \
     -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json' \
-    "https://ghcr.io/v2/${repo}/manifests/${tag}" || true
+    "https://git.example.com/v2/${repo}/manifests/${tag}" || true
 }
 
 say "== Preflight"
@@ -134,10 +131,9 @@ done
 if gh attestation verify "oci://$IMAGE:$RELEASE_TAG" --repo "$GH_REPO" >/dev/null 2>&1; then say "ok   build-provenance attestation verifies"
 else say "FAIL build-provenance attestation did not verify"; failed=1; fi
 
-if command -v cosign >/dev/null 2>&1; then
-  if cosign verify "$IMAGE:$RELEASE_TAG" \
-      --certificate-identity-regexp "^https://github.com/${GH_REPO,,}/\\.github/workflows/release\\.yml@refs/tags/v" \
-      --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1; then say "ok   cosign signature verifies"
+if [[ ! -f "$REPO_ROOT/cosign.pub" ]]; then say "FAIL cosign.pub is not committed (see 'Signing key' in docs/RELEASES.md)"; failed=1
+elif command -v cosign >/dev/null 2>&1; then
+  if cosign verify --key "$REPO_ROOT/cosign.pub" "$IMAGE:$RELEASE_TAG" >/dev/null 2>&1; then say "ok   cosign signature verifies against cosign.pub"
   else say "FAIL cosign signature did not verify"; failed=1; fi
 else
   say "skip cosign signature (cosign is not installed; see 'Verifying a release image' in docs/RELEASES.md)"

@@ -1,14 +1,14 @@
 name: Release
 # Runs only for a pushed v* tag. Nothing is built for publishing from a branch
-# or pull request (D023). Publish, signing and attestation are confirmed only
-# by a real tag; see docs/RELEASES.md.
+# or pull request (D023). Images go to the Forgejo registry and are signed with
+# a cosign key; the registry login and key are GitHub Actions secrets. See docs/RELEASES.md.
 on:
   push:
     tags: ['v*']
 permissions:
   contents: read
 env:
-  IMAGE: ghcr.io/evilperson1337/requestarr
+  IMAGE: github.com/evilperson1337/requestarr
 jobs:
   archives:
     runs-on: ubuntu-latest
@@ -49,7 +49,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
       id-token: write
       attestations: write
     steps:
@@ -57,9 +56,9 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: git.example.com
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v5
@@ -89,10 +88,12 @@ jobs:
             VERSION=${{ github.ref_name }}
             COMMIT=${{ github.sha }}
       - uses: sigstore/cosign-installer@v3
-      - name: Sign the image (keyless)
-        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+      - name: Sign the image (cosign key)
+        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
       - name: Attest image provenance
         uses: actions/attest-build-provenance@v2
         with:

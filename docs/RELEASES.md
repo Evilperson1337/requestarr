@@ -39,20 +39,27 @@ Not done: the tag-triggered `release.yml` itself has not run (it needs a pushed 
 
 `.github/workflows/release.yml` runs only for a pushed `v*` tag and has two jobs. `scripts/check-release-config.sh` (run by `make release-check` and CI) statically checks that the configuration keeps to this policy.
 
-- **Container image:** `ghcr.io/evilperson1337/requestarr` for `linux/amd64` and `linux/arm64`, built by `docker/build-push-action` from the repository `Dockerfile` (distroless static, non-root, UI embedded, migrations applied at start, `healthcheck` subcommand as the HEALTHCHECK). The Go stage cross-compiles on the build platform, so no emulation is needed. Tags: `vX.Y.Z` for every tag; `vX.Y` and `latest` only for stable tags (no `-` suffix). A pre-release such as `v0.1.0-rc.1` gets only its exact tag, so a release candidate never moves `vX.Y` or `latest`. Nothing is built for publishing from a branch or pull request.
+- **Container image:** `github.com/evilperson1337/requestarr` for `linux/amd64` and `linux/arm64`, built by `docker/build-push-action` from the repository `Dockerfile` (distroless static, non-root, UI embedded, migrations applied at start, `healthcheck` subcommand as the HEALTHCHECK). The Go stage cross-compiles on the build platform, so no emulation is needed. Tags: `vX.Y.Z` for every tag; `vX.Y` and `latest` only for stable tags (no `-` suffix). A pre-release such as `v0.1.0-rc.1` gets only its exact tag, so a release candidate never moves `vX.Y` or `latest`. Nothing is built for publishing from a branch or pull request.
 - **SBOM:** archives get an SPDX JSON SBOM (Syft through GoReleaser `sboms`, attached to the GitHub release). The image carries a BuildKit-generated SPDX SBOM attestation.
-- **Provenance and signing:** archives, `checksums.txt` and the image get GitHub build-provenance attestations; the image also has BuildKit `mode=max` provenance and a keyless cosign signature (GitHub OIDC identity).
+- **Provenance and signing:** archives, `checksums.txt` and the image get GitHub build-provenance attestations; the image also has BuildKit `mode=max` provenance and a cosign signature made with a key (`cosign.pub` is committed; the private key is never in the repository).
+- **Registry:** the image lives in the Forgejo registry on `git.example.com` (amends D023). The release workflow runs on GitHub, so it logs in with the GitHub Actions secrets `REGISTRY_USER` and `REGISTRY_TOKEN` (a Forgejo user and access token with package write).
+
+### Signing key (one-time setup)
+
+1. On a trusted machine: `cosign generate-key-pair`. Choose a strong passphrase.
+2. Commit `cosign.pub` to the repository. Do not commit `cosign.key`.
+3. In the GitHub repository's Actions secrets, add `COSIGN_PRIVATE_KEY` (the full contents of `cosign.key`) and `COSIGN_PASSWORD` (the passphrase), plus `REGISTRY_USER` and `REGISTRY_TOKEN` for the Forgejo registry.
+4. Keep `cosign.key` and the passphrase in a password manager. Losing the key means old releases cannot be re-verified with a new key; a leaked key means it must be rotated and the old signatures distrusted.
+
 - **Dependencies:** Go and npm dependencies are pinned (`go.sum`, `package-lock.json`, `npm ci`); runtime base images are pinned by tag and updated deliberately.
 
 ### Verifying a release image
 
 ```bash
-IMG=ghcr.io/evilperson1337/requestarr:v0.1.0
+IMG=github.com/evilperson1337/requestarr:v0.1.0
 
-# Keyless signature, tied to this repository's release workflow
-cosign verify "$IMG" \
-  --certificate-identity-regexp '^https://github.com/evilperson1337/requestarr/\.github/workflows/release\.yml@refs/tags/v' \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+# Signature made with the committed key (cosign.pub from the repository)
+cosign verify --key cosign.pub "$IMG"
 
 # Build-provenance attestation
 gh attestation verify "oci://$IMG" --repo evilperson1337/requestarr
@@ -70,7 +77,7 @@ Archives: `gh attestation verify requestarr_<version>_linux_amd64.tar.gz --repo 
 
 ### Implemented but unconfirmed
 
-Verified locally (2026-11-04): `make release-check`; `make snapshot` produced linux/amd64 and linux/arm64 images (non-root user, health check present) and the six archives. **Not confirmed until a real tag is pushed to GitHub** (ticket 08, first pre-release): the workflow running at all, the push to GHCR, the tag set produced by `docker/metadata-action`, the cosign signature, the attestations, the image SBOM and GoReleaser's SBOM step. Expect to iterate on the workflow against `v0.1.0-rc.1`. Action versions are floating major tags and are untested.
+Verified locally (2026-11-04): `make release-check`; `make snapshot` produced linux/amd64 and linux/arm64 images (non-root user, health check present) and the six archives. **Not confirmed until a real tag is pushed to GitHub** (ticket 08, first pre-release): the workflow running at all, the push to the Forgejo registry, the tag set produced by `docker/metadata-action`, the key-based cosign signature, the attestations, the image SBOM and GoReleaser's SBOM step. Expect to iterate on the workflow against `v0.1.0-rc.1`. Action versions are floating major tags and are untested.
 
 Before the first public release:
 1. ~~choose a Requestarr license~~ (done: AGPL-3.0, D013);

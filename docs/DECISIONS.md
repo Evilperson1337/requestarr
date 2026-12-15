@@ -78,6 +78,10 @@ Availability evidence and absence streaks carry a platform key (`igdb:<id>`, or 
 ## D023 — Supply-chain and container publishing policy
 Releases publish a multi-arch container image to GHCR, an SPDX SBOM per archive and image, build-provenance attestations, and a keyless cosign signature on the image; `latest` tracks stable tags only. Details are in `docs/RELEASES.md`. Proposed during ticket 28 and accepted with D034. The workflow is implemented in `release.yml` but unconfirmed until a tag is pushed.
 
+### D023 note: Forgejo registry and key-based signing
+
+Amends D023. The container image is published to the Forgejo registry at `github.com/evilperson1337/requestarr` instead of GHCR, and the image is signed with a cosign key (`cosign.pub` committed; the private key is a GitHub Actions secret) instead of keyless GitHub OIDC, which Forgejo cannot provide. The release workflow still runs on GitHub, which keeps the GitHub release and the archive and image build-provenance attestations. Registry credentials are GitHub Actions secrets (`REGISTRY_USER`, `REGISTRY_TOKEN`). Publishing stays tag-only (D023 unchanged). Setup is in `docs/RELEASES.md`; the change is not confirmed until a real `v*` tag is pushed.
+
 ## D024 — Post-bootstrap integration secrets may be stored encrypted
 Partly supersedes D017. An admin may enter the TMDB token, IGDB client secret, Jellyfin/Plex/RomM credentials, the Navidrome password and the Apprise config key in Setup. They are stored in PostgreSQL encrypted with AES-256-GCM under an operator-supplied master key (`REQUESTARR_SECRETS_KEY`, 32 bytes, validated at startup); each row records its key id. Without the master key the UI refuses secret values and the environment path keeps working.
 
