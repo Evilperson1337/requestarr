@@ -48,18 +48,21 @@ Not done: the tag-triggered `release.yml` itself has not run (it needs a pushed 
 
 1. On a trusted machine: `cosign generate-key-pair`. Choose a strong passphrase.
 2. Commit `cosign.pub` to the repository. Do not commit `cosign.key`.
-3. In the GitHub repository's Actions variables, add `REGISTRY_HOST` (the registry host) and `REGISTRY_IMAGE` (the full image name, `<host>/evilperson1337/requestarr`). The workflow reads them, so the private host never appears in the public export.
-4. In the GitHub repository's Actions secrets, add `COSIGN_PRIVATE_KEY` (the full contents of `cosign.key`) and `COSIGN_PASSWORD` (the passphrase), plus `REGISTRY_USER` and `REGISTRY_TOKEN` for the Forgejo registry.
+3. GitHub (Actions secrets): add `COSIGN_PRIVATE_KEY` (the full contents of `cosign.key`) and `COSIGN_PASSWORD` (the passphrase). The GHCR push uses `GITHUB_TOKEN`; no GitHub variables are needed.
+4. Forgejo: add the Actions variables `REGISTRY_HOST` (the registry host) and `REGISTRY_IMAGE` (`<host>/evilperson1337/requestarr`), and the Actions secrets `REGISTRY_USER`, `REGISTRY_TOKEN`, `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`. Forgejo's variables and secrets are separate from GitHub's. The Forgejo workflow reads the host from variables so the private domain never appears in the public export.
 5. Keep `cosign.key` and the passphrase in a password manager. Losing the key means old releases cannot be re-verified with a new key; a leaked key means it must be rotated and the old signatures distrusted.
 
 - **Dependencies:** Go and npm dependencies are pinned (`go.sum`, `package-lock.json`, `npm ci`); runtime base images are pinned by tag and updated deliberately.
 
 ### Verifying a release image
 
-```bash
-IMG=github.com/evilperson1337/requestarr:v0.1.0
+Verify the signature with **cosign v2.5.2**. Install it from the sigstore release page and check the SHA-256 against `cosign_checksums.txt`. cosign v3 (3.1.3 tested) rejects this image's signature with "no matching attestations: expected key signature, not certificate", because the GitHub build-provenance attestation is stored alongside it. The signature itself is valid, as v2.5.2 and the in-job check both confirm.
 
-# Signature made with the committed key (cosign.pub from the repository)
+```bash
+IMG=ghcr.io/evilperson1337/requestarr:v0.1.0
+
+# Signature made with the committed key (cosign.pub from the repository).
+# Use cosign v2.5.2; cosign v3 fails on this image (see above).
 cosign verify --key cosign.pub "$IMG"
 
 # Build-provenance attestation

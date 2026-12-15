@@ -150,11 +150,18 @@ if gh attestation verify "oci://$IMAGE:$RELEASE_TAG" --repo "$GH_REPO" >/dev/nul
 else say "FAIL build-provenance attestation did not verify"; failed=1; fi
 
 if [[ ! -f "$REPO_ROOT/cosign.pub" ]]; then say "FAIL cosign.pub is not committed (see 'Signing key' in docs/RELEASES.md)"; failed=1
-elif command -v cosign >/dev/null 2>&1; then
-  if cosign verify --key "$REPO_ROOT/cosign.pub" "$IMAGE:$RELEASE_TAG" >/dev/null 2>&1; then say "ok   cosign signature verifies against cosign.pub"
-  else say "FAIL cosign signature did not verify"; failed=1; fi
 else
-  say "skip cosign signature (cosign is not installed; see 'Verifying a release image' in docs/RELEASES.md)"
+  # cosign v3 fails on this image (it rejects the GitHub attestation as a
+  # signature), so prefer the verified v2.5.2 binary when it is installed.
+  COSIGN_BIN="$HOME/.local/bin/cosign-2.5.2"
+  [[ -x "$COSIGN_BIN" ]] || COSIGN_BIN="$(command -v cosign 2>/dev/null || true)"
+  if [[ -z "$COSIGN_BIN" ]]; then
+    say "skip cosign signature (cosign is not installed; see 'Verifying a release image' in docs/RELEASES.md)"
+  elif "$COSIGN_BIN" verify --key "$REPO_ROOT/cosign.pub" "$IMAGE:$RELEASE_TAG" >/dev/null 2>&1; then
+    say "ok   cosign signature verifies against cosign.pub ($("$COSIGN_BIN" version 2>/dev/null | awk '/GitVersion/ {print $2}'))"
+  else
+    say "FAIL cosign signature did not verify (verifier: $COSIGN_BIN)"; failed=1
+  fi
 fi
 
 ((failed == 0)) || die "published, but at least one check failed (above)"
