@@ -1,7 +1,8 @@
 name: Release
 # Runs only for a pushed v* tag. Nothing is built for publishing from a branch
-# or pull request (D023). Images go to the Forgejo registry and are signed with
-# a cosign key; the registry login and key are GitHub Actions secrets. See docs/RELEASES.md.
+# or pull request (D023). Images go to the Forgejo registry (primary) and to GHCR
+# (the public copy the Unraid template pulls). Both are signed with a cosign key.
+# See docs/RELEASES.md.
 on:
   push:
     tags: ['v*']
@@ -9,6 +10,7 @@ permissions:
   contents: read
 env:
   IMAGE: github.com/evilperson1337/requestarr
+  PUBLIC_IMAGE: ghcr.io/evilperson1337/requestarr
 jobs:
   archives:
     runs-on: ubuntu-latest
@@ -49,6 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
       id-token: write
       attestations: write
     steps:
@@ -59,11 +62,18 @@ jobs:
           registry: git.example.com
           username: ${{ secrets.REGISTRY_USER }}
           password: ${{ secrets.REGISTRY_TOKEN }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Image tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          images: |
+            ${{ env.IMAGE }}
+            ${{ env.PUBLIC_IMAGE }}
           flavor: latest=false
           # The exact git tag (vX.Y.Z, with its v) always. A semver pattern would drop the v.
           # vX.Y only for stable tags: the regex needs a plain vX.Y.Z, so a pre-release never
@@ -88,15 +98,24 @@ jobs:
             VERSION=${{ github.ref_name }}
             COMMIT=${{ github.sha }}
       - uses: sigstore/cosign-installer@v3
-      - name: Sign the image (cosign key)
-        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+      - name: Sign the images (cosign key)
+        run: |
+          for image in "$IMAGE" "$PUBLIC_IMAGE"; do
+            cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${image}@${DIGEST}"
+          done
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
-      - name: Attest image provenance
+      - name: Attest image provenance (Forgejo)
         uses: actions/attest-build-provenance@v2
         with:
           subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+      - name: Attest image provenance (GHCR)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.PUBLIC_IMAGE }}
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true

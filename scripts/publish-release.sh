@@ -43,6 +43,17 @@ anon_manifest_status() {
     "https://git.example.com/v2/${repo}/manifests/${tag}" || true
 }
 
+# anon_public_status TAG: the public GHCR copy, which the Unraid template pulls, anonymously.
+anon_public_status() {
+  local tag="$1" repo="evilperson1337/requestarr" token=""
+  token=$(curl -fsS "https://ghcr.io/token?scope=repository:${repo}:pull" 2>/dev/null \
+    | python3 -c 'import sys, json; print(json.load(sys.stdin).get("token", ""))' 2>/dev/null) || token=""
+  curl -s -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer $token" \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json' \
+    "https://ghcr.io/v2/${repo}/manifests/${tag}" || true
+}
+
 say "== Preflight"
 for t in git gh docker python3 curl git-filter-repo; do
   command -v "$t" >/dev/null 2>&1 || die "missing tool: $t"
@@ -127,6 +138,10 @@ for t in latest "$short"; do
   elif [[ "$status" == 200 ]]; then say "ok   tag '$t' exists"
   else say "FAIL tag '$t' is missing (HTTP $status)"; failed=1; fi
 done
+
+public_status=$(anon_public_status "$RELEASE_TAG")
+if [[ "$public_status" == 200 ]]; then say "ok   public GHCR copy $RELEASE_TAG pulls anonymously (Unraid)"
+else say "FAIL public GHCR copy $RELEASE_TAG is not anonymously pullable (HTTP $public_status); check the package is public"; failed=1; fi
 
 if gh attestation verify "oci://$IMAGE:$RELEASE_TAG" --repo "$GH_REPO" >/dev/null 2>&1; then say "ok   build-provenance attestation verifies"
 else say "FAIL build-provenance attestation did not verify"; failed=1; fi
