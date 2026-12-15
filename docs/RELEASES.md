@@ -48,7 +48,7 @@ Not done: the tag-triggered `release.yml` itself has not run (it needs a pushed 
 
 1. On a trusted machine: `cosign generate-key-pair`. Choose a strong passphrase.
 2. Commit `cosign.pub` to the repository. Do not commit `cosign.key`.
-3. In the GitHub repository's Actions variables, add `FORGEJO_REGISTRY` (the registry host) and `FORGEJO_IMAGE` (the full image name, `<host>/evilperson1337/requestarr`). The workflow reads them, so the private host never appears in the public export.
+3. In the GitHub repository's Actions variables, add `REGISTRY_HOST` (the registry host) and `REGISTRY_IMAGE` (the full image name, `<host>/evilperson1337/requestarr`). The workflow reads them, so the private host never appears in the public export.
 4. In the GitHub repository's Actions secrets, add `COSIGN_PRIVATE_KEY` (the full contents of `cosign.key`) and `COSIGN_PASSWORD` (the passphrase), plus `REGISTRY_USER` and `REGISTRY_TOKEN` for the Forgejo registry.
 5. Keep `cosign.key` and the passphrase in a password manager. Losing the key means old releases cannot be re-verified with a new key; a leaked key means it must be rotated and the old signatures distrusted.
 
