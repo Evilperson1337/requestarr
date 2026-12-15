@@ -1,0 +1,59 @@
+name: Release
+# Forgejo copy of .github/workflows/release.yml, image only. The GitHub workflow
+# still builds the archives and the public GHCR image. GitHub-only actions
+# (attest-build-provenance, sbom-action) are not used here.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+env:
+  IMAGE: ${{ vars.FORGEJO_IMAGE }}
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ vars.FORGEJO_REGISTRY }}
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          # The exact git tag (vX.Y.Z, with its v) always. A semver pattern would drop the v.
+          # vX.Y only for stable tags: the regex needs a plain vX.Y.Z, so a pre-release never
+          # moves it. latest only for stable tags, never for a tag with a pre-release suffix.
+          tags: |
+            type=ref,event=tag
+            type=match,pattern=^(v\d+\.\d+)\.\d+$,group=1
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+      - name: Build and push (amd64, arm64) with SBOM and provenance
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            COMMIT=${{ github.sha }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image (cosign key)
+        run: cosign sign --yes --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
