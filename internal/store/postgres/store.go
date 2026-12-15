@@ -160,61 +160,105 @@ func (s *Store) CreateOrGet(ctx context.Context, request domain.Request, sub dom
 	var out domain.Request
 	scanner := requestJSON(&out)
 	err = tx.QueryRow(ctx, `INSERT INTO requests(id,catalog_item_id,status,requested_by,requester_note,acceptable_platforms,selection,made_on_behalf_by,requested_at,updated_at) VALUES($1,$2,$3,$4,NULLIF($5,''),$6,$7,NULLIF($8,'')::uuid,now(),now()) ON CONFLICT(catalog_item_id) DO NOTHING RETURNING id::text,catalog_item_id::text,status,requested_by::text,COALESCE(requester_note,''),acceptable_platforms,requested_at,updated_at,available_at`, newUUID(), request.CatalogItemID, request.Status, request.RequestedBy, request.Note, mustJSON(request.Platforms), mustJSON(request.Selection), request.MadeOnBehalfBy).Scan(&out.ID, &out.CatalogItemID, &out.Status, &out.RequestedBy, &out.Note, scanner, &out.CreatedAt, &out.UpdatedAt, &out.AvailableAt)
-	if err == nil {
-		_, err = tx.Exec(ctx, `INSERT INTO request_subscriptions(request_id,user_id,source,created_at) VALUES($1,$2,$3,now())`, out.ID, sub.UserID, sub.Source)
-		if err != nil {
+	eventType := "request.created"
+	if errors.Is(err, pgx.ErrNoRows) {
+		// One Request per item: a cancelled one is reopened in place for this
+		// requester; an open or closed one is returned as it is.
+		var reopened bool
+		if out, reopened, err = reopenOrGet(ctx, tx, request, availability); err != nil {
 			return domain.Request{}, false, err
 		}
-		// The actor is whoever pressed the button; for a request made on
-		// someone's behalf that is the administrator, named in the event data.
-		actor, eventData := request.RequestedBy, []byte(`{}`)
-		if request.MadeOnBehalfBy != "" {
-			actor, eventData = request.MadeOnBehalfBy, mustJSON(map[string]any{"onBehalfOf": request.RequestedBy})
-		}
-		_, err = tx.Exec(ctx, `INSERT INTO request_events(id,request_id,event_type,actor_user_id,data,created_at) VALUES($1,$2,'request.created',$3,$4,now())`, newUUID(), out.ID, actor, eventData)
-		if err != nil {
-			return domain.Request{}, false, err
-		}
-		if request.Status == domain.RequestApproved {
-			// Approval by policy (D036): audited like an approval, but marked as
-			// automatic, and announced to the creator subscription just made.
-			reason := request.AutoApprovedBy
-			if reason == "" {
-				reason = "policy"
-			}
-			data := mustJSON(map[string]any{"from": domain.RequestRequested, "to": domain.RequestApproved, "auto": true, "reason": reason})
-			if err = appendRequestEvent(ctx, tx, out.ID, request.RequestedBy, "request.approved", data); err != nil {
+		if !reopened {
+			if err = tx.Commit(ctx); err != nil {
 				return domain.Request{}, false, err
 			}
-			var title string
-			if err = tx.QueryRow(ctx, `SELECT title FROM catalog_items WHERE id=$1`, out.CatalogItemID).Scan(&title); err != nil {
-				return domain.Request{}, false, err
-			}
-			if err = enqueueRequestNotifications(ctx, tx, out.ID, "request.approved", title, domain.RequestApproved, notifications.RichRequestAutoApproved, ""); err != nil {
-				return domain.Request{}, false, err
-			}
+			return out, false, nil
 		}
-		if err = tx.Commit(ctx); err != nil {
-			return domain.Request{}, false, err
-		}
-		out.Selection = request.Selection
-		return out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
+		eventType = "request.reopened"
+	} else if err != nil {
 		return domain.Request{}, false, err
 	}
-	var selection []byte
-	err = tx.QueryRow(ctx, `SELECT id::text,catalog_item_id::text,status,requested_by::text,COALESCE(requester_note,''),acceptable_platforms,requested_at,updated_at,available_at,selection FROM requests WHERE catalog_item_id=$1`, request.CatalogItemID).Scan(&out.ID, &out.CatalogItemID, &out.Status, &out.RequestedBy, &out.Note, scanner, &out.CreatedAt, &out.UpdatedAt, &out.AvailableAt, &selection)
-	if err != nil {
-		return domain.Request{}, false, err
-	}
-	if out.Selection, err = parseSelection(selection); err != nil {
+	if err = openRequest(ctx, tx, out, request, sub, eventType); err != nil {
 		return domain.Request{}, false, err
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return domain.Request{}, false, err
 	}
-	return out, false, nil
+	out.Selection = request.Selection
+	return out, true, nil
+}
+
+// reopenOrGet loads the Request already held for the item under a row lock. A
+// cancelled Request is reopened for the new requester and reported as reopened;
+// any other Request is returned unchanged.
+func reopenOrGet(ctx context.Context, tx pgx.Tx, request domain.Request, availability string) (domain.Request, bool, error) {
+	var out domain.Request
+	var selection []byte
+	scanner := requestJSON(&out)
+	if err := tx.QueryRow(ctx, `SELECT id::text,catalog_item_id::text,status,requested_by::text,COALESCE(requester_note,''),acceptable_platforms,requested_at,updated_at,available_at,selection FROM requests WHERE catalog_item_id=$1 FOR UPDATE`, request.CatalogItemID).Scan(&out.ID, &out.CatalogItemID, &out.Status, &out.RequestedBy, &out.Note, scanner, &out.CreatedAt, &out.UpdatedAt, &out.AvailableAt, &selection); err != nil {
+		return domain.Request{}, false, err
+	}
+	var err error
+	if out.Selection, err = parseSelection(selection); err != nil {
+		return domain.Request{}, false, err
+	}
+	if out.Status != domain.RequestCancelled || availability == string(domain.AvailabilityAvailable) {
+		return out, false, nil
+	}
+	// The cancelled Request has no subscribers left (leaving cancels it), so the
+	// new requester starts it fresh: new requester, note, platforms and selection.
+	err = tx.QueryRow(ctx, `UPDATE requests SET status=$2,requested_by=$3,requester_note=NULLIF($4,''),acceptable_platforms=$5,selection=$6,made_on_behalf_by=NULLIF($7,'')::uuid,requested_at=now(),updated_at=now(),reviewed_by=NULL,reviewed_at=NULL,available_at=NULL,version=version+1 WHERE id=$1 RETURNING id::text,catalog_item_id::text,status,requested_by::text,COALESCE(requester_note,''),acceptable_platforms,requested_at,updated_at,available_at`, out.ID, request.Status, request.RequestedBy, request.Note, mustJSON(request.Platforms), mustJSON(request.Selection), request.MadeOnBehalfBy).Scan(&out.ID, &out.CatalogItemID, &out.Status, &out.RequestedBy, &out.Note, scanner, &out.CreatedAt, &out.UpdatedAt, &out.AvailableAt)
+	if err != nil {
+		return domain.Request{}, false, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM request_subscriptions WHERE request_id=$1`, out.ID); err != nil {
+		return domain.Request{}, false, err
+	}
+	out.Selection = request.Selection
+	return out, true, nil
+}
+
+// openRequest records the requester's subscription and the event that opened the
+// Request, then announces it: a new request awaiting approval, or an approval by
+// policy (D036), which is audited and announced like any other approval.
+func openRequest(ctx context.Context, tx pgx.Tx, out domain.Request, request domain.Request, sub domain.RequestSubscription, eventType string) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO request_subscriptions(request_id,user_id,source,created_at) VALUES($1,$2,$3,now())`, out.ID, sub.UserID, sub.Source); err != nil {
+		return err
+	}
+	// The actor is whoever pressed the button; for a request made on
+	// someone's behalf that is the administrator, named in the event data.
+	actor, eventData := request.RequestedBy, []byte(`{}`)
+	if request.MadeOnBehalfBy != "" {
+		actor, eventData = request.MadeOnBehalfBy, mustJSON(map[string]any{"onBehalfOf": request.RequestedBy})
+	}
+	// Sequenced like every other request event: a reopened Request already has a
+	// request.created event, and the (request_id, aggregate_sequence) index is unique.
+	if err := appendRequestEvent(ctx, tx, out.ID, actor, eventType, eventData); err != nil {
+		return err
+	}
+	var title string
+	if err := tx.QueryRow(ctx, `SELECT title FROM catalog_items WHERE id=$1`, out.CatalogItemID).Scan(&title); err != nil {
+		return err
+	}
+	if out.Status == domain.RequestRequested {
+		const body = "A new request is awaiting approval."
+		eventID, err := newestRequestEvent(ctx, tx, out.ID, eventType)
+		if err != nil {
+			return err
+		}
+		return enqueueRequestRich(ctx, tx, out.ID, eventID, eventType, title, body, notifications.RichRequestCreated, actor)
+	}
+	// Approval by policy (D036): audited like an approval, but marked as
+	// automatic, and announced to the creator subscription just made.
+	reason := request.AutoApprovedBy
+	if reason == "" {
+		reason = "policy"
+	}
+	data := mustJSON(map[string]any{"from": domain.RequestRequested, "to": domain.RequestApproved, "auto": true, "reason": reason})
+	if err := appendRequestEvent(ctx, tx, out.ID, request.RequestedBy, "request.approved", data); err != nil {
+		return err
+	}
+	return enqueueRequestNotifications(ctx, tx, out.ID, "request.approved", title, domain.RequestApproved, notifications.RichRequestAutoApproved, "")
 }
 
 func parseSelection(raw []byte) (domain.Selection, error) {
@@ -438,22 +482,42 @@ func (s *Store) Transition(ctx context.Context, in requests.TransitionInput) (do
 }
 
 // enqueueRequestNotifications records the in-app inbox rows and the one global
-// Apprise event for a request event. kind selects the rich Discord form; actorID
-// is the person who acted, empty for an automatic approval.
+// Apprise event for the newest request event of eventKey. kind selects the rich
+// Discord form; actorID is the person who acted, empty for an automatic approval.
 func enqueueRequestNotifications(ctx context.Context, tx pgx.Tx, requestID, eventKey, title string, status domain.RequestStatus, kind notifications.RichKind, actorID string) error {
 	body := "Your request was " + string(status) + "."
+	eventID, err := newestRequestEvent(ctx, tx, requestID, eventKey)
+	if err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO notification_deliveries(id,event_key,request_event_id,user_id,channel,status,title,body,created_at,available_at,updated_at)
-		SELECT gen_random_uuid(),$2||':'||e.request_id::text,e.id,s.user_id,'in_app','pending',$3,$4,now(),now(),now()
+		SELECT gen_random_uuid(),$2||':'||e.id::text,e.id,s.user_id,'in_app','pending',$3,$4,now(),now(),now()
 		FROM request_events e JOIN request_subscriptions s ON s.request_id=e.request_id
-		WHERE e.request_id=$1 AND e.event_type=$2
-		ON CONFLICT(event_key,user_id,channel) WHERE event_key IS NOT NULL DO NOTHING`, requestID, eventKey, title, body); err != nil {
+		WHERE e.id=$1::uuid
+		ON CONFLICT(event_key,user_id,channel) WHERE event_key IS NOT NULL DO NOTHING`, eventID, eventKey, title, body); err != nil {
 		return fmt.Errorf("enqueue request notifications: %w", err)
 	}
+	return enqueueRequestRich(ctx, tx, requestID, eventID, eventKey, title, body, kind, actorID)
+}
+
+// enqueueRequestRich queues the one global Apprise event for a request event.
+// The key carries the event id, so a Request that is reopened and then approved
+// or created again is announced again instead of being deduplicated.
+func enqueueRequestRich(ctx context.Context, tx pgx.Tx, requestID, eventID, eventKey, title, body string, kind notifications.RichKind, actorID string) error {
 	rich, err := requestRichEvent(ctx, tx, requestID, kind, actorID)
 	if err != nil {
 		return err
 	}
-	return enqueueRichGlobalEvent(ctx, tx, eventKey+":"+requestID, title, body, rich)
+	return enqueueRichGlobalEvent(ctx, tx, eventKey+":"+eventID, title, body, rich)
+}
+
+// newestRequestEvent returns the id of the latest event of the given type on a Request.
+func newestRequestEvent(ctx context.Context, tx pgx.Tx, requestID, eventType string) (string, error) {
+	var id string
+	if err := tx.QueryRow(ctx, `SELECT id::text FROM request_events WHERE request_id=$1 AND event_type=$2 ORDER BY created_at DESC, id DESC LIMIT 1`, requestID, eventType).Scan(&id); err != nil {
+		return "", fmt.Errorf("find %s event: %w", eventType, err)
+	}
+	return id, nil
 }
 
 func (s *Store) CatalogPlatforms(ctx context.Context, catalogID string) ([]domain.Platform, error) {
