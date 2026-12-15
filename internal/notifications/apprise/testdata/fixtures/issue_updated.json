@@ -1,0 +1,59 @@
+{
+  "template": "issue_updated.s3.p1.l1.json",
+  "tokens": {
+    "app_title": "Severance (2022)",
+    "app_body": "*Employees undergo a procedure that separates their work and personal memories.*\n\n**📺 TV Show · Season 2**\n\n**There's an update on this issue.**\nThe issue has been updated.\n\n**Issue type:** Subtitles · S02E03\nIllustrative subtitle timing update.",
+    "poster_url": "https://example.com/poster.jpg",
+    "action_links": "[View issue](https://requestarr.example.com/issues/123) · [TMDB](https://www.themoviedb.org/tv/95396)",
+    "step1_label": "✓ Reported",
+    "step1_value": "Josh",
+    "step2_label": "✓ Reviewed",
+    "step2_value": "Administrator",
+    "step3_label": "○ Resolved",
+    "step3_value": "Pending"
+  },
+  "expected": {
+    "username": "Requestarr",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "author": {
+          "name": "💬 Issue Updated"
+        },
+        "title": "Severance (2022)",
+        "description": "*Employees undergo a procedure that separates their work and personal memories.*\n\n**📺 TV Show · Season 2**\n\n**There's an update on this issue.**\nThe issue has been updated.\n\n**Issue type:** Subtitles · S02E03\nIllustrative subtitle timing update.",
+        "color": 3447003,
+        "footer": {
+          "text": "Requestarr"
+        },
+        "thumbnail": {
+          "url": "https://example.com/poster.jpg"
+        },
+        "fields": [
+          {
+            "name": "✓ Reported",
+            "value": "Josh",
+            "inline": true
+          },
+          {
+            "name": "✓ Reviewed",
+            "value": "Administrator",
+            "inline": true
+          },
+          {
+            "name": "○ Resolved",
+            "value": "Pending",
+            "inline": true
+          },
+          {
+            "name": "​",
+            "value": "[View issue](https://requestarr.example.com/issues/123) · [TMDB](https://www.themoviedb.org/tv/95396)",
+            "inline": false
+          }
+        ]
+      }
+    ]
+  }
+}

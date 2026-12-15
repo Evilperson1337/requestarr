@@ -4,7 +4,7 @@ import { capabilitiesFor } from './capabilities'
 
 test('a superuser saves an Apprise connection without exposing credentials', async ({ page }) => {
     let saved: unknown
-    let settings = { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false }
+    let settings = { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false, richAvailable: false, richEnabled: false, disabledEvents: [] }
     await page.route('**/api/v1/**', route => {
         const request = route.request()
         const path = new URL(request.url()).pathname
@@ -39,7 +39,7 @@ test('the Apprise form is usable by keyboard on a narrow screen', async ({ page 
     await page.route('**/api/v1/**', route => {
         if (new URL(route.request().url()).pathname.endsWith('/auth/me')) return route.fulfill({ json: { user: { id: 'u1', role: 'superuser', displayName: 'Admin' }, capabilities: capabilitiesFor('superuser'), csrfToken: 'csrf', mustChangePassword: false, localAdministrator: false, automaticApproval: [] } })
         if (new URL(route.request().url()).pathname.endsWith('/admin/status')) return route.fulfill({ json: { providers: [{ key: 'apprise', name: 'Apprise', configured: false }], sources: [], recentErrors: [] } })
-        if (new URL(route.request().url()).pathname.endsWith('/admin/settings/apprise')) return route.fulfill({ json: { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false } })
+        if (new URL(route.request().url()).pathname.endsWith('/admin/settings/apprise')) return route.fulfill({ json: { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: false, richAvailable: false, richEnabled: false, disabledEvents: [] } })
         return fallback(route)
     })
     await page.goto('/settings?tab=notifications')
@@ -54,7 +54,7 @@ test('the Apprise form is usable by keyboard on a narrow screen', async ({ page 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-const configured = { url: 'https://apprise.example.test', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: true, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: true }
+const configured = { url: 'https://apprise.example.test', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: true, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: true, configured: true, richAvailable: false, richEnabled: false, disabledEvents: [] }
 
 async function openConfigured(page: import('./contract').Page, answer: (calls: string[]) => { status?: number; json: unknown }) {
     const calls: string[] = []

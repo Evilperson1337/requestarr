@@ -1,0 +1,19 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "🔔 Test Notification"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 3066993,
+      "footer": {
+        "text": "Requestarr"
+      }
+    }
+  ]
+}

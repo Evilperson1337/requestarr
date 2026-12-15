@@ -1,0 +1,59 @@
+{
+  "template": "request_partial.s3.p1.l1.json",
+  "tokens": {
+    "app_title": "Severance (2022)",
+    "app_body": "*Employees undergo a procedure that separates their work and personal memories.*\n\n**📺 TV Show · Season 2**\n\n**Your next binge is taking shape.**\nSome requested episodes are ready to watch.\n\n**Season 2 · 6 of 10 episodes**\n`██████░░░░` 60%",
+    "poster_url": "https://example.com/poster.jpg",
+    "action_links": "[Watch on Plex](https://plex.example.com/item/123) · [View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/tv/95396)",
+    "step1_label": "✓ Requested",
+    "step1_value": "Josh",
+    "step2_label": "✓ Approved",
+    "step2_value": "Administrator",
+    "step3_label": "◐ Available",
+    "step3_value": "6 of 10 episodes"
+  },
+  "expected": {
+    "username": "Requestarr",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "author": {
+          "name": "📺 Partially Available"
+        },
+        "title": "Severance (2022)",
+        "description": "*Employees undergo a procedure that separates their work and personal memories.*\n\n**📺 TV Show · Season 2**\n\n**Your next binge is taking shape.**\nSome requested episodes are ready to watch.\n\n**Season 2 · 6 of 10 episodes**\n`██████░░░░` 60%",
+        "color": 15844367,
+        "footer": {
+          "text": "Requestarr"
+        },
+        "thumbnail": {
+          "url": "https://example.com/poster.jpg"
+        },
+        "fields": [
+          {
+            "name": "✓ Requested",
+            "value": "Josh",
+            "inline": true
+          },
+          {
+            "name": "✓ Approved",
+            "value": "Administrator",
+            "inline": true
+          },
+          {
+            "name": "◐ Available",
+            "value": "6 of 10 episodes",
+            "inline": true
+          },
+          {
+            "name": "​",
+            "value": "[Watch on Plex](https://plex.example.com/item/123) · [View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/tv/95396)",
+            "inline": false
+          }
+        ]
+      }
+    ]
+  }
+}

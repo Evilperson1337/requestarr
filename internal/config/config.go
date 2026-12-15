@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"log/slog"
 	"net"
 	"net/url"
@@ -63,6 +64,11 @@ type Config struct {
 	AppriseConfigKey     string
 	AppriseUsername      string
 	ApprisePassword      string
+	// AppriseRichTemplateDir is where the packaged Discord templates are mounted
+	// inside the Apprise server. Empty leaves rich Discord messages off.
+	AppriseRichTemplateDir string
+	// AppriseRich holds the saved Discord timeline choices (on/off and event toggles).
+	AppriseRich notifications.RichSettings
 	// SecretsKey is the master key for stored secrets (D024). Optional.
 	SecretsKey string
 	// HTTPAllowedNetworks extends the built-in private-host list for library
@@ -76,29 +82,30 @@ type Config struct {
 func FromEnv() Config {
 	devLogs, devLogsErr := strconv.ParseBool(env("REQUESTARR_DEV_LOGS", "false"))
 	c := Config{
-		DevelopmentLogs:   devLogs,
-		devLogsInvalid:    devLogsErr != nil,
-		Environment:       env("REQUESTARR_ENV", "development"),
-		HTTPAddr:          env("REQUESTARR_HTTP_ADDR", ":8080"),
-		PublicURL:         env("REQUESTARR_PUBLIC_URL", "http://localhost:8080"),
-		DevAllowedOrigins: commaSeparated(os.Getenv("REQUESTARR_DEV_ALLOWED_ORIGINS")),
-		LogLevelRaw:       env("REQUESTARR_LOG_LEVEL", "info"),
-		DatabaseURL:       env("REQUESTARR_DATABASE_URL", ""),
-		OIDCIssuer:        os.Getenv("REQUESTARR_OIDC_ISSUER"),
-		OIDCClientID:      os.Getenv("REQUESTARR_OIDC_CLIENT_ID"),
-		OIDCClientSecret:  os.Getenv("REQUESTARR_OIDC_CLIENT_SECRET"),
-		SessionHMACSecret: os.Getenv("REQUESTARR_SESSION_HMAC_SECRET"),
-		AdminPassword:     os.Getenv("REQUESTARR_ADMIN_PASSWORD"),
-		TrustedProxies:    os.Getenv("REQUESTARR_TRUSTED_PROXIES"),
-		TMDBReadToken:     os.Getenv("REQUESTARR_TMDB_READ_TOKEN"),
-		IGDBClientID:      os.Getenv("REQUESTARR_IGDB_CLIENT_ID"),
-		IGDBClientSecret:  os.Getenv("REQUESTARR_IGDB_CLIENT_SECRET"),
-		AudibleRegion:     strings.ToLower(strings.TrimSpace(os.Getenv("REQUESTARR_AUDIBLE_REGION"))),
-		AppriseURL:        os.Getenv("REQUESTARR_APPRISE_URL"),
-		AppriseConfigKey:  os.Getenv("REQUESTARR_APPRISE_CONFIG_KEY"),
-		AppriseUsername:   os.Getenv("REQUESTARR_APPRISE_USERNAME"),
-		ApprisePassword:   os.Getenv("REQUESTARR_APPRISE_PASSWORD"),
-		SecretsKey:        os.Getenv(secrets.MasterKeyEnv),
+		DevelopmentLogs:        devLogs,
+		devLogsInvalid:         devLogsErr != nil,
+		Environment:            env("REQUESTARR_ENV", "development"),
+		HTTPAddr:               env("REQUESTARR_HTTP_ADDR", ":8080"),
+		PublicURL:              env("REQUESTARR_PUBLIC_URL", "http://localhost:8080"),
+		DevAllowedOrigins:      commaSeparated(os.Getenv("REQUESTARR_DEV_ALLOWED_ORIGINS")),
+		LogLevelRaw:            env("REQUESTARR_LOG_LEVEL", "info"),
+		DatabaseURL:            env("REQUESTARR_DATABASE_URL", ""),
+		OIDCIssuer:             os.Getenv("REQUESTARR_OIDC_ISSUER"),
+		OIDCClientID:           os.Getenv("REQUESTARR_OIDC_CLIENT_ID"),
+		OIDCClientSecret:       os.Getenv("REQUESTARR_OIDC_CLIENT_SECRET"),
+		SessionHMACSecret:      os.Getenv("REQUESTARR_SESSION_HMAC_SECRET"),
+		AdminPassword:          os.Getenv("REQUESTARR_ADMIN_PASSWORD"),
+		TrustedProxies:         os.Getenv("REQUESTARR_TRUSTED_PROXIES"),
+		TMDBReadToken:          os.Getenv("REQUESTARR_TMDB_READ_TOKEN"),
+		IGDBClientID:           os.Getenv("REQUESTARR_IGDB_CLIENT_ID"),
+		IGDBClientSecret:       os.Getenv("REQUESTARR_IGDB_CLIENT_SECRET"),
+		AudibleRegion:          strings.ToLower(strings.TrimSpace(os.Getenv("REQUESTARR_AUDIBLE_REGION"))),
+		AppriseURL:             os.Getenv("REQUESTARR_APPRISE_URL"),
+		AppriseConfigKey:       os.Getenv("REQUESTARR_APPRISE_CONFIG_KEY"),
+		AppriseUsername:        os.Getenv("REQUESTARR_APPRISE_USERNAME"),
+		ApprisePassword:        os.Getenv("REQUESTARR_APPRISE_PASSWORD"),
+		AppriseRichTemplateDir: strings.TrimSpace(os.Getenv("REQUESTARR_APPRISE_RICH_TEMPLATE_DIR")),
+		SecretsKey:             os.Getenv(secrets.MasterKeyEnv),
 	}
 	if c.DatabaseURL == "" {
 		c.DatabaseURL, c.dbPartsProblem = databaseURLFromParts()
@@ -289,6 +296,9 @@ func (c Config) Validate() error {
 			problems = append(problems, "REQUESTARR_APPRISE_CONFIG_KEY is invalid")
 		}
 	}
+	if c.AppriseRichTemplateDir != "" && !validRichTemplateDir(c.AppriseRichTemplateDir) {
+		problems = append(problems, "REQUESTARR_APPRISE_RICH_TEMPLATE_DIR must be an absolute path without spaces, quotes or '..'")
+	}
 	if c.PublicURL == "" || !validPublicURL(c.PublicURL) {
 		problems = append(problems, "REQUESTARR_PUBLIC_URL must be an absolute http(s) origin without path, credentials, query, or fragment")
 	}
@@ -444,4 +454,14 @@ func databaseURLFromParts() (string, string) {
 		u.RawQuery = url.Values{"sslmode": {sslmode}}.Encode()
 	}
 	return u.String(), ""
+}
+
+// validRichTemplateDir accepts a plain absolute path. The path is only sent to
+// the Apprise server as a template location, so it must not carry anything that
+// would change the URL it is placed in.
+func validRichTemplateDir(dir string) bool {
+	if !strings.HasPrefix(dir, "/") || len(dir) > 256 || strings.Contains(dir, "..") {
+		return false
+	}
+	return !strings.ContainsAny(dir, " \t\r\n\"'?#&=%")
 }

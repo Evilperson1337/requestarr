@@ -34,7 +34,8 @@ func TestReleasedGlobalAppriseClaimRestoresTheAttemptCount(t *testing.T) {
 		}
 		return
 	}
-	id, _, _, token, attempts, err := s.ClaimGlobalApprise(ctx, 30*time.Second)
+	claim, err := s.ClaimGlobalApprise(ctx, 30*time.Second)
+	id, token, attempts := claim.ID, claim.Token, claim.Attempts
 	if err != nil || id == "" || attempts != 3 {
 		t.Fatalf("claim = %q attempts=%d err=%v, want our event at attempt 3", id, attempts, err)
 	}
@@ -55,7 +56,8 @@ func TestReleasedGlobalAppriseClaimRestoresTheAttemptCount(t *testing.T) {
 		t.Fatalf("released state = %s/%d/leased=%v, want pending/2/not leased", status, n, leased)
 	}
 	// It is claimable again immediately and counts the next attempt as the third.
-	again, _, _, _, attempts, err := s.ClaimGlobalApprise(ctx, 30*time.Second)
+	reclaim, err := s.ClaimGlobalApprise(ctx, 30*time.Second)
+	again, attempts := reclaim.ID, reclaim.Attempts
 	if err != nil || again != id || attempts != 3 {
 		t.Fatalf("reclaim = %q attempts=%d err=%v, want the same event at attempt 3", again, attempts, err)
 	}

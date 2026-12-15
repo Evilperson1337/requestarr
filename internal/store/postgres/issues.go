@@ -103,10 +103,12 @@ func shorten(s string, n int) string {
 // global Apprise route hears about new Issues and status changes only, since it
 // is one operator channel and not a place for conversation.
 func notifyIssueEvent(ctx context.Context, tx pgx.Tx, issueID, eventID, eventType, actorID, comment string) error {
-	var title, source string
+	var title string
 	var kind domain.IssueKind
 	var actorRole string
-	if err := tx.QueryRow(ctx, `SELECT i.title,src.name,iss.kind,(SELECT role FROM users WHERE id=$2) FROM issues iss JOIN inventory_items i ON i.id=iss.inventory_item_id JOIN library_sources src ON src.id=i.source_id WHERE iss.id=$1`, issueID, actorID).Scan(&title, &source, &kind, &actorRole); err != nil {
+	// The library source name is never part of a notification: it is an internal
+	// detail, and the shared channel and inbox must not show it.
+	if err := tx.QueryRow(ctx, `SELECT i.title,iss.kind,(SELECT role FROM users WHERE id=$2) FROM issues iss JOIN inventory_items i ON i.id=iss.inventory_item_id WHERE iss.id=$1`, issueID, actorID).Scan(&title, &kind, &actorRole); err != nil {
 		return err
 	}
 	key := "issue." + eventType + ":" + eventID
@@ -115,7 +117,7 @@ func notifyIssueEvent(ctx context.Context, tx pgx.Tx, issueID, eventID, eventTyp
 	switch eventType {
 	case "reported":
 		heading, audience, toApprise = "New issue: "+title, "admins", true
-		body = kind.Label() + " reported on " + title + " (" + source + ")."
+		body = kind.Label() + " reported on " + title + "."
 		if comment != "" {
 			body += " " + shorten(comment, 300)
 		}
@@ -131,7 +133,7 @@ func notifyIssueEvent(ctx context.Context, tx pgx.Tx, issueID, eventID, eventTyp
 		if eventType == "in_progress" {
 			heading = "Issue " + verb + ": " + title
 		}
-		body = kind.Label() + " on " + title + " (" + source + ") was " + verb + "."
+		body = kind.Label() + " on " + title + " was " + verb + "."
 		if comment != "" {
 			body += " " + shorten(comment, 300)
 		}
@@ -154,7 +156,11 @@ func notifyIssueEvent(ctx context.Context, tx pgx.Tx, issueID, eventID, eventTyp
 		return fmt.Errorf("enqueue issue notifications: %w", err)
 	}
 	if toApprise {
-		return enqueueGlobalAppriseEvent(ctx, tx, key, shorten(heading, 500), shorten(body, 2000))
+		rich, err := issueRichEvent(ctx, tx, issueID, eventType, actorID)
+		if err != nil {
+			return err
+		}
+		return enqueueRichGlobalEvent(ctx, tx, key, shorten(heading, 500), shorten(body, 2000), rich)
 	}
 	return nil
 }

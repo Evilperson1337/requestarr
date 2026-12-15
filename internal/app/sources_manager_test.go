@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"sync"
 	"testing"
 	"time"
@@ -150,4 +151,8 @@ func TestApplyNeverOverridesAnEnvironmentAddress(t *testing.T) {
 	if err := rig.m.Apply(context.Background(), "plex"); err != nil || seen != "https://env.example.test" {
 		t.Fatalf("err=%v url=%q", err, seen)
 	}
+}
+
+func (r *mutableRepo) LoadAppriseRichSettings(context.Context) (notifications.RichSettings, error) {
+	return notifications.RichSettings{}, nil
 }

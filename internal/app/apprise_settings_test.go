@@ -137,3 +137,11 @@ func TestAppriseTestReportsEachOutcomeAndSendsOnce(t *testing.T) {
 		})
 	}
 }
+
+func (r *fakeAppriseSettingsStore) LoadAppriseRichSettings(context.Context) (notifications.RichSettings, error) {
+	return notifications.RichSettings{}, nil
+}
+
+func (s *fakeAppriseSettingsStore) SaveAppriseRichSettings(context.Context, string, notifications.RichSettings) error {
+	return nil
+}

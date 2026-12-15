@@ -1,0 +1,22 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "💬 Issue Updated"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 3447003,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "thumbnail": {
+        "url": "{{poster_url}}"
+      }
+    }
+  ]
+}

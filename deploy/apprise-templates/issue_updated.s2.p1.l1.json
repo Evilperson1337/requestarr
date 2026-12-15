@@ -1,0 +1,39 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "💬 Issue Updated"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 3447003,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "thumbnail": {
+        "url": "{{poster_url}}"
+      },
+      "fields": [
+        {
+          "name": "{{step1_label}}",
+          "value": "{{step1_value}}",
+          "inline": true
+        },
+        {
+          "name": "{{step2_label}}",
+          "value": "{{step2_value}}",
+          "inline": true
+        },
+        {
+          "name": "​",
+          "value": "{{action_links}}",
+          "inline": false
+        }
+      ]
+    }
+  ]
+}

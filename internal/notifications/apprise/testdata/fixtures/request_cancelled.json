@@ -1,0 +1,52 @@
+{
+  "template": "request_cancelled.s2.p1.l1.json",
+  "tokens": {
+    "app_title": "Dune: Part Two (2024)",
+    "app_body": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K requested**\n\n**This request has been withdrawn.**\nThe request is no longer being processed.",
+    "poster_url": "https://example.com/poster.jpg",
+    "action_links": "[View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+    "step1_label": "✓ Requested",
+    "step1_value": "Josh",
+    "step2_label": "— Cancelled",
+    "step2_value": "Administrator"
+  },
+  "expected": {
+    "username": "Requestarr",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "author": {
+          "name": "— Request Cancelled"
+        },
+        "title": "Dune: Part Two (2024)",
+        "description": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K requested**\n\n**This request has been withdrawn.**\nThe request is no longer being processed.",
+        "color": 9807270,
+        "footer": {
+          "text": "Requestarr"
+        },
+        "thumbnail": {
+          "url": "https://example.com/poster.jpg"
+        },
+        "fields": [
+          {
+            "name": "✓ Requested",
+            "value": "Josh",
+            "inline": true
+          },
+          {
+            "name": "— Cancelled",
+            "value": "Administrator",
+            "inline": true
+          },
+          {
+            "name": "​",
+            "value": "[View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+            "inline": false
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "template": "request_approved.s3.p1.l1.json",
+  "tokens": {
+    "app_title": "Dune: Part Two (2024)",
+    "app_body": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K requested**\n\n**One step closer to movie night.**\nThe request has been approved.",
+    "poster_url": "https://example.com/poster.jpg",
+    "action_links": "[View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+    "step1_label": "✓ Requested",
+    "step1_value": "Josh",
+    "step2_label": "✓ Approved",
+    "step2_value": "Administrator",
+    "step3_label": "○ Available",
+    "step3_value": "Pending"
+  },
+  "expected": {
+    "username": "Requestarr",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "author": {
+          "name": "✓ Request Approved"
+        },
+        "title": "Dune: Part Two (2024)",
+        "description": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K requested**\n\n**One step closer to movie night.**\nThe request has been approved.",
+        "color": 3447003,
+        "footer": {
+          "text": "Requestarr"
+        },
+        "thumbnail": {
+          "url": "https://example.com/poster.jpg"
+        },
+        "fields": [
+          {
+            "name": "✓ Requested",
+            "value": "Josh",
+            "inline": true
+          },
+          {
+            "name": "✓ Approved",
+            "value": "Administrator",
+            "inline": true
+          },
+          {
+            "name": "○ Available",
+            "value": "Pending",
+            "inline": true
+          },
+          {
+            "name": "​",
+            "value": "[View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+            "inline": false
+          }
+        ]
+      }
+    ]
+  }
+}

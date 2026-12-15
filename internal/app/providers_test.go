@@ -215,7 +215,12 @@ type numberedOutbox struct {
 	completed map[string]int
 }
 
-func (o *numberedOutbox) ClaimGlobalApprise(context.Context, time.Duration) (string, string, string, string, int, error) {
+func (o *numberedOutbox) ClaimGlobalApprise(ctx context.Context, d time.Duration) (notifications.Claim, error) {
+	id, title, body, token, attempts, err := o.claimTuple(ctx, d)
+	return notifications.Claim{ID: id, Title: title, Body: body, Token: token, Attempts: attempts}, err
+}
+
+func (o *numberedOutbox) claimTuple(context.Context, time.Duration) (string, string, string, string, int, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	var id string

@@ -10,6 +10,7 @@ import (
 
 	"github.com/evilperson1337/requestarr/internal/domain"
 	"github.com/evilperson1337/requestarr/internal/inventory"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -357,7 +358,11 @@ func markOpenRequestsAvailable(ctx context.Context, tx pgx.Tx, catalogID, source
 			ON CONFLICT(event_key,user_id,channel) WHERE event_key IS NOT NULL DO NOTHING`, o.id, key, eventID, o.title, body); err != nil {
 			return fmt.Errorf("enqueue availability inbox notifications: %w", err)
 		}
-		if err := enqueueGlobalAppriseEvent(ctx, tx, key, o.title, body); err != nil {
+		rich, err := requestRichEvent(ctx, tx, o.id, notifications.RichRequestAvailable, "")
+		if err != nil {
+			return err
+		}
+		if err := enqueueRichGlobalEvent(ctx, tx, key, o.title, body, rich); err != nil {
 			return err
 		}
 	}

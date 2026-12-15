@@ -31,7 +31,12 @@ func (f *fakeOutbox) isCompleted() bool {
 	return f.completed
 }
 
-func (f *fakeOutbox) ClaimGlobalApprise(context.Context, time.Duration) (string, string, string, string, int, error) {
+func (f *fakeOutbox) ClaimGlobalApprise(ctx context.Context, d time.Duration) (Claim, error) {
+	id, title, body, token, attempts, err := f.claimTuple(ctx, d)
+	return Claim{ID: id, Title: title, Body: body, Token: token, Attempts: attempts}, err
+}
+
+func (f *fakeOutbox) claimTuple(context.Context, time.Duration) (string, string, string, string, int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.claims++

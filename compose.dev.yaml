@@ -66,6 +66,9 @@ services:
       APPRISE_ADMIN: "y"
     volumes:
       - requestarr-apprise:/config
+      # Packaged Discord timeline templates, read-only. Requestarr points
+      # REQUESTARR_APPRISE_RICH_TEMPLATE_DIR at this path to enable rich messages.
+      - ./deploy/apprise-templates:/templates/requestarr:ro
 
 volumes:
   requestarr-postgres:

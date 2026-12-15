@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"log/slog"
 
 	"github.com/evilperson1337/requestarr/internal/config"
@@ -19,6 +20,7 @@ type bootStore interface {
 	igdbSettingsStore
 	connectionStore
 	LoadAppriseSettings(context.Context) (string, string, error)
+	LoadAppriseRichSettings(context.Context) (notifications.RichSettings, error)
 	secrets.Repository
 }
 
@@ -87,6 +89,11 @@ func resolveConfig(ctx context.Context, cfg config.Config, store bootStore, logg
 	if err != nil {
 		return booted{}, fmt.Errorf("Apprise settings startup: %w", err)
 	}
+	rich, err := store.LoadAppriseRichSettings(ctx)
+	if err != nil {
+		return booted{}, fmt.Errorf("Apprise rich settings startup: %w", err)
+	}
+	cfg.AppriseRich = rich
 	if cfg.AppriseURL == "" {
 		cfg.AppriseURL = url
 	}

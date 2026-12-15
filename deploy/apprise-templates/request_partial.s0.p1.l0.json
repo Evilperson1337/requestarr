@@ -1,0 +1,22 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "📺 Partially Available"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 15844367,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "thumbnail": {
+        "url": "{{poster_url}}"
+      }
+    }
+  ]
+}

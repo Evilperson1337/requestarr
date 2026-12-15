@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"strings"
 	"testing"
 
@@ -191,4 +192,8 @@ func TestASavedAddressWithoutACredentialDoesNotStopBoot(t *testing.T) {
 	if _, err := resolveBoot(context.Background(), env, bootRepo{}, discardLogger); err == nil || !strings.Contains(err.Error(), "REQUESTARR_ROMM_URL and REQUESTARR_ROMM_TOKEN must be configured together") {
 		t.Fatalf("an environment mistake must still be refused: %v", err)
 	}
+}
+
+func (r bootRepo) LoadAppriseRichSettings(context.Context) (notifications.RichSettings, error) {
+	return notifications.RichSettings{}, nil
 }

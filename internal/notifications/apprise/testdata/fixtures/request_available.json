@@ -1,0 +1,59 @@
+{
+  "template": "request_available.s3.p1.l1.json",
+  "tokens": {
+    "app_title": "Dune: Part Two (2024)",
+    "app_body": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K UHD**\n\n**It's time to press play.**\nThe requested media is ready to watch.",
+    "poster_url": "https://example.com/poster.jpg",
+    "action_links": "[Watch on Plex](https://plex.example.com/item/123) · [View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+    "step1_label": "✓ Requested",
+    "step1_value": "Josh",
+    "step2_label": "✓ Approved",
+    "step2_value": "Administrator",
+    "step3_label": "✓ Available",
+    "step3_value": "Ready to watch"
+  },
+  "expected": {
+    "username": "Requestarr",
+    "allowed_mentions": {
+      "parse": []
+    },
+    "embeds": [
+      {
+        "author": {
+          "name": "🍿 Now Available"
+        },
+        "title": "Dune: Part Two (2024)",
+        "description": "*Paul joins the Fremen while confronting a choice that could determine the fate of the universe.*\n\n**🎬 Movie · 4K UHD**\n\n**It's time to press play.**\nThe requested media is ready to watch.",
+        "color": 3066993,
+        "footer": {
+          "text": "Requestarr"
+        },
+        "thumbnail": {
+          "url": "https://example.com/poster.jpg"
+        },
+        "fields": [
+          {
+            "name": "✓ Requested",
+            "value": "Josh",
+            "inline": true
+          },
+          {
+            "name": "✓ Approved",
+            "value": "Administrator",
+            "inline": true
+          },
+          {
+            "name": "✓ Available",
+            "value": "Ready to watch",
+            "inline": true
+          },
+          {
+            "name": "​",
+            "value": "[Watch on Plex](https://plex.example.com/item/123) · [View request](https://requestarr.example.com/requests/123) · [TMDB](https://www.themoviedb.org/movie/693134)",
+            "inline": false
+          }
+        ]
+      }
+    ]
+  }
+}

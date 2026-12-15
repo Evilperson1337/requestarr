@@ -1,0 +1,19 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "✓ Request Approved"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 3447003,
+      "footer": {
+        "text": "Requestarr"
+      }
+    }
+  ]
+}

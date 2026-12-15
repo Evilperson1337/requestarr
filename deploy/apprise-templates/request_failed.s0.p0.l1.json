@@ -1,0 +1,26 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "⚠ Request Failed"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 15158332,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "fields": [
+        {
+          "name": "​",
+          "value": "{{action_links}}",
+          "inline": false
+        }
+      ]
+    }
+  ]
+}

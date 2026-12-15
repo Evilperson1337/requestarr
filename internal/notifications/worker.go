@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -17,7 +18,7 @@ type Delivery struct {
 	Attempts                                    int
 }
 type Outbox interface {
-	ClaimGlobalApprise(context.Context, time.Duration) (id, title, body, token string, attempts int, err error)
+	ClaimGlobalApprise(context.Context, time.Duration) (Claim, error)
 	CompleteGlobalApprise(context.Context, string, string, bool, time.Duration) error
 	// ReleaseGlobalApprise gives a claimed event back unsent: it is pending
 	// again with the attempt count it had before the claim.
@@ -44,24 +45,24 @@ func RunWorker(ctx context.Context, outbox Outbox, sender interface {
 			}
 			continue
 		}
-		id, title, body, token, attempts, err := outbox.ClaimGlobalApprise(ctx, 30*time.Second)
+		claim, err := outbox.ClaimGlobalApprise(ctx, 30*time.Second)
 		if err != nil {
 			return fmt.Errorf("claim notification delivery: %w", err)
 		}
-		if id != "" {
+		if claim.ID != "" {
 			deliverCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-			err = sender.Send(deliverCtx, Message{Title: title, Body: body})
+			err = sender.Send(deliverCtx, Message{Title: claim.Title, Body: claim.Body, Rich: richFromSnapshot(claim.Rich)})
 			cancel()
 			if errors.Is(err, ErrNotConfigured) {
 				// The sender was switched off after the claim. Nothing was sent, so
 				// this is not a failed attempt: hand the event back untouched.
-				if releaseErr := outbox.ReleaseGlobalApprise(ctx, id, token); releaseErr != nil {
+				if releaseErr := outbox.ReleaseGlobalApprise(ctx, claim.ID, claim.Token); releaseErr != nil {
 					return fmt.Errorf("release notification delivery: %w", releaseErr)
 				}
 				continue
 			}
-			delay := retryDelay(attempts)
-			if completeErr := outbox.CompleteGlobalApprise(ctx, id, token, err == nil, delay); completeErr != nil {
+			delay := retryDelay(claim.Attempts)
+			if completeErr := outbox.CompleteGlobalApprise(ctx, claim.ID, claim.Token, err == nil, delay); completeErr != nil {
 				return fmt.Errorf("complete notification delivery: %w", completeErr)
 			}
 			continue
@@ -82,4 +83,25 @@ func retryDelay(attempts int) time.Duration {
 		return time.Hour
 	}
 	return time.Second * time.Duration(1<<attempts)
+}
+
+// Claim is one leased outbox event. ID is empty when nothing was due. Rich is the
+// stored structured snapshot, or nil for an event that only has plain text.
+type Claim struct {
+	ID, Title, Body, Token string
+	Attempts               int
+	Rich                   []byte
+}
+
+// richFromSnapshot decodes a stored snapshot. A snapshot that does not decode, or
+// names an unknown event, is dropped so the event is sent as plain text.
+func richFromSnapshot(raw []byte) *RichEvent {
+	if len(raw) == 0 {
+		return nil
+	}
+	var ev RichEvent
+	if err := json.Unmarshal(raw, &ev); err != nil || !ev.Kind.Valid() {
+		return nil
+	}
+	return &ev
 }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
 import { AppriseDestinations } from './AppriseDestinations'
+import { AppriseTimeline } from './AppriseTimeline'
 
 type Settings = {
     url: string; username: string; urlFromEnvironment: boolean; usernameFromEnvironment: boolean
@@ -95,5 +96,6 @@ export function AppriseConnection({ csrfToken, onRequestError, onChanged, onDraf
         {testResult && <p role="status">{testResult}</p>}
     </form>
     {saved.configured && !dirty && <AppriseDestinations csrfToken={csrfToken} onRequestError={onRequestError} />}
+    {saved.configured && !dirty && <AppriseTimeline csrfToken={csrfToken} onRequestError={onRequestError} />}
     </>
 }

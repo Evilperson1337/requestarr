@@ -1696,6 +1696,11 @@ paths:
                 username: { type: string, maxLength: 256, description: Empty clears the saved username }
                 key: { type: string, maxLength: 256, writeOnly: true, description: Empty clears the stored key }
                 password: { type: string, maxLength: 4096, writeOnly: true, description: Empty clears the stored password }
+                richEnabled: { type: boolean, description: Turning this on needs richAvailable }
+                disabledEvents:
+                  type: array
+                  description: The full list of event kinds to switch off; replaces the saved list
+                  items: { type: string, enum: [request_created, request_auto_approved, request_approved, request_processing, request_partial, request_available, request_declined, request_failed, request_cancelled, issue_reported, issue_updated, issue_resolved, issue_reopened] }
       responses:
         '200':
           description: Effective connection settings
@@ -2653,7 +2658,7 @@ components:
     AppriseSettings:
       type: object
       additionalProperties: false
-      required: [url, username, urlFromEnvironment, usernameFromEnvironment, keyFromEnvironment, passwordFromEnvironment, keyConfigured, passwordConfigured, keyUnreadable, passwordUnreadable, secretsEnabled, configured]
+      required: [url, username, urlFromEnvironment, usernameFromEnvironment, keyFromEnvironment, passwordFromEnvironment, keyConfigured, passwordConfigured, keyUnreadable, passwordUnreadable, secretsEnabled, configured, richAvailable, richEnabled, disabledEvents]
       properties:
         url: { type: string }
         username: { type: string }
@@ -2667,6 +2672,12 @@ components:
         passwordUnreadable: { type: boolean }
         secretsEnabled: { type: boolean }
         configured: { type: boolean }
+        richAvailable: { type: boolean, description: "True when the Apprise server has the Discord templates mounted; rich messages need them" }
+        richEnabled: { type: boolean, description: "Send Discord timeline messages for destinations on the saved route" }
+        disabledEvents:
+          type: array
+          description: Event kinds switched off for the Apprise route; they are not sent
+          items: { type: string, enum: [request_created, request_auto_approved, request_approved, request_processing, request_partial, request_available, request_declined, request_failed, request_cancelled, issue_reported, issue_updated, issue_resolved, issue_reopened] }
     IgdbSettings:
       type: object
       required: [clientId, fromEnvironment]

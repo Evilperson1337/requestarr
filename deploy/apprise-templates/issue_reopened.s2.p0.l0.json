@@ -1,0 +1,31 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "↻ Issue Reopened"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 15105570,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "fields": [
+        {
+          "name": "{{step1_label}}",
+          "value": "{{step1_value}}",
+          "inline": true
+        },
+        {
+          "name": "{{step2_label}}",
+          "value": "{{step2_value}}",
+          "inline": true
+        }
+      ]
+    }
+  ]
+}

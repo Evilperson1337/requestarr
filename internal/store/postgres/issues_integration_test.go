@@ -5,6 +5,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -147,6 +148,14 @@ func TestIssueNotificationsReachAdminsAndReportersOnlyIntegration(t *testing.T) 
 	}
 	if outbox("issue.reported:%") < 1 {
 		t.Fatal("a new Issue must reach the global Apprise route")
+	}
+	// Notification text never names the library the item came from.
+	var body string
+	if err := s.pool.QueryRow(ctx, `SELECT body FROM notification_outbox WHERE event_key LIKE 'issue.reported:%' ORDER BY created_at DESC LIMIT 1`).Scan(&body); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(body, "Issue fixture library") {
+		t.Fatalf("notification leaks the library name: %q", body)
 	}
 	// A second reporter joins, then leaves; only the one who stayed hears updates.
 	if _, err := svc.Report(ctx, issues.ReportInput{Actor: issues.Actor{ID: leaver, Role: "viewer"}, ItemID: item, Kind: domain.IssueSubtitles}); err != nil {

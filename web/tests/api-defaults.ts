@@ -12,7 +12,7 @@ const emptyBodies: Record<string, unknown> = {
     '/admin/match-suggestions': { items: [] },
     '/admin/secrets': { enabled: false, secrets: [] },
     '/admin/settings/approval-grants': { revision: 0, grantableRoles: [], grants: [] },
-    '/admin/settings/apprise': { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: false, configured: false },
+    '/admin/settings/apprise': { url: '', username: '', urlFromEnvironment: false, usernameFromEnvironment: false, keyFromEnvironment: false, passwordFromEnvironment: false, keyConfigured: false, passwordConfigured: false, keyUnreadable: false, passwordUnreadable: false, secretsEnabled: false, configured: false, richAvailable: false, richEnabled: false, disabledEvents: [] },
     '/admin/settings/approvals': { autoApproveTypes: [] },
     '/admin/settings/people': { defaultRole: 'viewer' },
     '/admin/status': { providers: [], sources: [], recentErrors: [] },

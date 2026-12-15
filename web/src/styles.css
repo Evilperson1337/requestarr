@@ -977,6 +977,45 @@ p {
     padding: 14px
 }
 
+/* Native checkboxes: a visible box on the dark surfaces. The border is the muted text tone
+   (about 8:1 against the dialog), so an unchecked box stays visible; the checked box fills
+   with the accent and draws its own tick. Switches (.toggleSwitch) keep their own styling. */
+input[type="checkbox"]:not(.toggleSwitch) {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 2px solid var(--muted);
+    border-radius: 4px;
+    background: var(--ra-canvas);
+    cursor: pointer;
+}
+input[type="checkbox"]:not(.toggleSwitch):checked {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+input[type="checkbox"]:not(.toggleSwitch):checked::before {
+    content: '';
+    width: 9px;
+    height: 5px;
+    margin-top: -2px;
+    border-left: 2px solid var(--on-accent);
+    border-bottom: 2px solid var(--on-accent);
+    transform: rotate(-45deg);
+}
+input[type="checkbox"]:not(.toggleSwitch):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+input[type="checkbox"]:not(.toggleSwitch):disabled {
+    opacity: .5;
+    cursor: default;
+}
+
 .toggle,
 .check {
     display: flex;

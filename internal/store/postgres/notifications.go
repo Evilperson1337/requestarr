@@ -123,32 +123,37 @@ func enqueueGlobalAppriseEvent(ctx context.Context, tx pgx.Tx, eventKey, title, 
 }
 
 // ClaimGlobalApprise atomically leases one global outbox event.
-func (s *Store) ClaimGlobalApprise(ctx context.Context, lease time.Duration) (id, title, body, token string, attempts int, err error) {
+func (s *Store) ClaimGlobalApprise(ctx context.Context, lease time.Duration) (notifications.Claim, error) {
 	if lease < time.Second || lease > 10*time.Minute {
-		return "", "", "", "", 0, fmt.Errorf("invalid notification lease duration")
+		return notifications.Claim{}, fmt.Errorf("invalid notification lease duration")
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return "", "", "", "", 0, err
+		return notifications.Claim{}, err
 	}
 	defer tx.Rollback(ctx)
-	err = tx.QueryRow(ctx, `WITH candidate AS (SELECT id FROM notification_outbox WHERE status='pending' AND attempt_count<8 AND available_at<=now() AND (lease_until IS NULL OR lease_until<now()) ORDER BY available_at,created_at FOR UPDATE SKIP LOCKED LIMIT 1), claimed AS (UPDATE notification_outbox o SET lease_token=gen_random_uuid(),lease_until=now()+$1::interval,attempt_count=attempt_count+1,updated_at=now() FROM candidate c WHERE o.id=c.id RETURNING o.id::text,o.title,o.body,o.attempt_count,o.lease_token::text) SELECT id,title,body,attempt_count,lease_token FROM claimed`, lease.String()).Scan(&id, &title, &body, &attempts, &token)
+	var c notifications.Claim
+	var rich *string
+	err = tx.QueryRow(ctx, `WITH candidate AS (SELECT id FROM notification_outbox WHERE status='pending' AND attempt_count<8 AND available_at<=now() AND (lease_until IS NULL OR lease_until<now()) ORDER BY available_at,created_at FOR UPDATE SKIP LOCKED LIMIT 1), claimed AS (UPDATE notification_outbox o SET lease_token=gen_random_uuid(),lease_until=now()+$1::interval,attempt_count=attempt_count+1,updated_at=now() FROM candidate c WHERE o.id=c.id RETURNING o.id::text,o.title,o.body,o.attempt_count,o.lease_token::text,o.rich::text) SELECT id,title,body,attempt_count,lease_token,rich FROM claimed`, lease.String()).Scan(&c.ID, &c.Title, &c.Body, &c.Attempts, &c.Token, &rich)
 	if err == pgx.ErrNoRows {
 		if _, e := tx.Exec(ctx, `UPDATE notification_outbox SET status='failed',last_error='maximum delivery attempts reached',lease_until=NULL,lease_token=NULL,updated_at=now() WHERE status='pending' AND attempt_count>=8 AND (lease_until IS NULL OR lease_until<now())`); e != nil {
-			return "", "", "", "", 0, e
+			return notifications.Claim{}, e
 		}
 		if err = tx.Commit(ctx); err != nil {
-			return "", "", "", "", 0, err
+			return notifications.Claim{}, err
 		}
-		return "", "", "", "", 0, nil
+		return notifications.Claim{}, nil
 	}
 	if err != nil {
-		return "", "", "", "", 0, fmt.Errorf("claim global Apprise delivery: %w", err)
+		return notifications.Claim{}, fmt.Errorf("claim global Apprise delivery: %w", err)
+	}
+	if rich != nil {
+		c.Rich = []byte(*rich)
 	}
 	if err = tx.Commit(ctx); err != nil {
-		return "", "", "", "", 0, err
+		return notifications.Claim{}, err
 	}
-	return id, title, body, token, attempts, nil
+	return c, nil
 }
 
 // ReleaseGlobalApprise returns a claimed event to pending without counting the

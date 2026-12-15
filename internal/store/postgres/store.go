@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/evilperson1337/requestarr/internal/domain"
+	"github.com/evilperson1337/requestarr/internal/notifications"
 	"github.com/evilperson1337/requestarr/internal/requests"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -189,7 +190,7 @@ func (s *Store) CreateOrGet(ctx context.Context, request domain.Request, sub dom
 			if err = tx.QueryRow(ctx, `SELECT title FROM catalog_items WHERE id=$1`, out.CatalogItemID).Scan(&title); err != nil {
 				return domain.Request{}, false, err
 			}
-			if err = enqueueRequestNotifications(ctx, tx, out.ID, "request.approved", title, domain.RequestApproved); err != nil {
+			if err = enqueueRequestNotifications(ctx, tx, out.ID, "request.approved", title, domain.RequestApproved, notifications.RichRequestAutoApproved, ""); err != nil {
 				return domain.Request{}, false, err
 			}
 		}
@@ -420,7 +421,7 @@ func (s *Store) Transition(ctx context.Context, in requests.TransitionInput) (do
 	if err := tx.QueryRow(ctx, `SELECT title FROM catalog_items WHERE id=$1`, out.CatalogItemID).Scan(&title); err != nil {
 		return domain.Request{}, false, err
 	}
-	if err := enqueueRequestNotifications(ctx, tx, in.RequestID, "request."+string(in.ToStatus), title, in.ToStatus); err != nil {
+	if err := enqueueRequestNotifications(ctx, tx, in.RequestID, "request."+string(in.ToStatus), title, in.ToStatus, richKindForTransition(in.ToStatus), in.Actor.ID); err != nil {
 		return domain.Request{}, false, err
 	}
 	if err := tx.QueryRow(ctx, `SELECT updated_at FROM requests WHERE id=$1`, in.RequestID).Scan(&out.UpdatedAt); err != nil {
@@ -436,7 +437,10 @@ func (s *Store) Transition(ctx context.Context, in requests.TransitionInput) (do
 	return out, true, nil
 }
 
-func enqueueRequestNotifications(ctx context.Context, tx pgx.Tx, requestID, eventKey, title string, status domain.RequestStatus) error {
+// enqueueRequestNotifications records the in-app inbox rows and the one global
+// Apprise event for a request event. kind selects the rich Discord form; actorID
+// is the person who acted, empty for an automatic approval.
+func enqueueRequestNotifications(ctx context.Context, tx pgx.Tx, requestID, eventKey, title string, status domain.RequestStatus, kind notifications.RichKind, actorID string) error {
 	body := "Your request was " + string(status) + "."
 	if _, err := tx.Exec(ctx, `INSERT INTO notification_deliveries(id,event_key,request_event_id,user_id,channel,status,title,body,created_at,available_at,updated_at)
 		SELECT gen_random_uuid(),$2||':'||e.request_id::text,e.id,s.user_id,'in_app','pending',$3,$4,now(),now(),now()
@@ -445,7 +449,11 @@ func enqueueRequestNotifications(ctx context.Context, tx pgx.Tx, requestID, even
 		ON CONFLICT(event_key,user_id,channel) WHERE event_key IS NOT NULL DO NOTHING`, requestID, eventKey, title, body); err != nil {
 		return fmt.Errorf("enqueue request notifications: %w", err)
 	}
-	return enqueueGlobalAppriseEvent(ctx, tx, eventKey+":"+requestID, title, body)
+	rich, err := requestRichEvent(ctx, tx, requestID, kind, actorID)
+	if err != nil {
+		return err
+	}
+	return enqueueRichGlobalEvent(ctx, tx, eventKey+":"+requestID, title, body, rich)
 }
 
 func (s *Store) CatalogPlatforms(ctx context.Context, catalogID string) ([]domain.Platform, error) {

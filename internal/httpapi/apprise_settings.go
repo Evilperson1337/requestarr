@@ -24,13 +24,21 @@ type AppriseSettings struct {
 	PasswordUnreadable      bool   `json:"passwordUnreadable"`
 	SecretsEnabled          bool   `json:"secretsEnabled"`
 	Configured              bool   `json:"configured"`
+	// RichAvailable is true when the Apprise server has the Discord templates
+	// mounted; rich messages cannot be turned on without them.
+	RichAvailable bool `json:"richAvailable"`
+	RichEnabled   bool `json:"richEnabled"`
+	// DisabledEvents are the event kinds switched off for the Apprise route.
+	DisabledEvents []string `json:"disabledEvents"`
 }
 
 type AppriseSettingsInput struct {
-	URL      *string `json:"url"`
-	Username *string `json:"username"`
-	Key      *string `json:"key"`
-	Password *string `json:"password"`
+	URL            *string   `json:"url"`
+	Username       *string   `json:"username"`
+	Key            *string   `json:"key"`
+	Password       *string   `json:"password"`
+	RichEnabled    *bool     `json:"richEnabled"`
+	DisabledEvents *[]string `json:"disabledEvents"`
 }
 
 // AppriseTestResult is what one test notification came to. Uncertain means the
@@ -89,7 +97,7 @@ func registerAppriseSettingsRoutes(rt *routeTable, service AppriseSettingsServic
 		if !decodeSettingsBody(w, r, &input, 16<<10) {
 			return
 		}
-		if input.URL == nil && input.Username == nil && input.Key == nil && input.Password == nil {
+		if input.URL == nil && input.Username == nil && input.Key == nil && input.Password == nil && input.RichEnabled == nil && input.DisabledEvents == nil {
 			apierror.Write(w, r, 400, "invalid_apprise_settings", "provide at least one setting")
 			return
 		}

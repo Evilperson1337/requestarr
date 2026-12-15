@@ -103,6 +103,8 @@ func (p *providerSet) build(cfg config.Config, unreadable map[secrets.Name]strin
 	if cfg.AppriseURL != "" && cfg.AppriseConfigKey != "" && unreadable[secrets.ApprisePassword] == "" && (cfg.AppriseUsername == "") == (cfg.ApprisePassword == "") {
 		snap.notifier = apprise.NewWithPolicy(cfg.AppriseURL, cfg.AppriseConfigKey, cfg.PrivateHosts())
 		snap.notifier.Username, snap.notifier.Password = cfg.AppriseUsername, cfg.ApprisePassword
+		snap.notifier.RichTemplateDir, snap.notifier.PublicURL = cfg.AppriseRichTemplateDir, cfg.PublicURL
+		snap.notifier.Rich = cfg.AppriseRich
 	}
 	return snap
 }

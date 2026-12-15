@@ -1,0 +1,34 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "🛠 Media Issue Reported"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 15105570,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "thumbnail": {
+        "url": "{{poster_url}}"
+      },
+      "fields": [
+        {
+          "name": "{{step1_label}}",
+          "value": "{{step1_value}}",
+          "inline": true
+        },
+        {
+          "name": "​",
+          "value": "{{action_links}}",
+          "inline": false
+        }
+      ]
+    }
+  ]
+}

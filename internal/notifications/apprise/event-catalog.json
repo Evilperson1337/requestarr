@@ -1,0 +1,275 @@
+[
+  {
+    "event": "request_created",
+    "heading": "📥 New Request",
+    "color": "#5865F2",
+    "headline": "Something new for movie night.",
+    "body": "A new request is awaiting approval.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "○ Approved",
+        "Pending"
+      ],
+      [
+        "○ Available",
+        "Pending"
+      ]
+    ]
+  },
+  {
+    "event": "request_auto_approved",
+    "heading": "⚡ Automatically Approved",
+    "color": "#2DD4BF",
+    "headline": "You're on the list!",
+    "body": "This request was automatically approved.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "Automatic"
+      ],
+      [
+        "○ Available",
+        "Pending"
+      ]
+    ]
+  },
+  {
+    "event": "request_approved",
+    "heading": "✓ Request Approved",
+    "color": "#3498DB",
+    "headline": "One step closer to movie night.",
+    "body": "The request has been approved.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "approver"
+      ],
+      [
+        "○ Available",
+        "Pending"
+      ]
+    ]
+  },
+  {
+    "event": "request_processing",
+    "heading": "⏳ In Progress",
+    "color": "#9B59B6",
+    "headline": "Good things are on the way.",
+    "body": "The request is being processed.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "approver"
+      ],
+      [
+        "◐ Available",
+        "In progress"
+      ]
+    ]
+  },
+  {
+    "event": "request_partial",
+    "heading": "📺 Partially Available",
+    "color": "#F1C40F",
+    "headline": "Your next binge is taking shape.",
+    "body": "Some requested episodes are ready to watch.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "approver"
+      ],
+      [
+        "◐ Available",
+        "availability"
+      ]
+    ]
+  },
+  {
+    "event": "request_available",
+    "heading": "🍿 Now Available",
+    "color": "#2ECC71",
+    "headline": "It's time to press play.",
+    "body": "The requested media is ready to watch.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "approver"
+      ],
+      [
+        "✓ Available",
+        "Ready to watch"
+      ]
+    ]
+  },
+  {
+    "event": "request_declined",
+    "heading": "✕ Request Declined",
+    "color": "#E74C3C",
+    "headline": "This request won't be moving forward.",
+    "body": "The request has been declined.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✕ Declined",
+        "actor"
+      ]
+    ]
+  },
+  {
+    "event": "request_failed",
+    "heading": "⚠ Request Failed",
+    "color": "#E74C3C",
+    "headline": "Something needs attention.",
+    "body": "The request could not be completed.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "✓ Approved",
+        "approver"
+      ],
+      [
+        "⚠ Failed",
+        "Needs review"
+      ]
+    ]
+  },
+  {
+    "event": "request_cancelled",
+    "heading": "— Request Cancelled",
+    "color": "#95A5A6",
+    "headline": "This request has been withdrawn.",
+    "body": "The request is no longer being processed.",
+    "example_steps": [
+      [
+        "✓ Requested",
+        "subject"
+      ],
+      [
+        "— Cancelled",
+        "actor"
+      ]
+    ]
+  },
+  {
+    "event": "issue_reported",
+    "heading": "🛠 Media Issue Reported",
+    "color": "#E67E22",
+    "headline": "Something isn't quite right.",
+    "body": "A media issue has been reported.",
+    "example_steps": [
+      [
+        "✓ Reported",
+        "reporter"
+      ],
+      [
+        "○ Reviewed",
+        "Pending"
+      ],
+      [
+        "○ Resolved",
+        "Pending"
+      ]
+    ]
+  },
+  {
+    "event": "issue_updated",
+    "heading": "💬 Issue Updated",
+    "color": "#3498DB",
+    "headline": "There's an update on this issue.",
+    "body": "The issue has been updated.",
+    "example_steps": [
+      [
+        "✓ Reported",
+        "reporter"
+      ],
+      [
+        "✓ Reviewed",
+        "reviewer"
+      ],
+      [
+        "○ Resolved",
+        "Pending"
+      ]
+    ]
+  },
+  {
+    "event": "issue_resolved",
+    "heading": "✓ Issue Resolved",
+    "color": "#2ECC71",
+    "headline": "Back to uninterrupted viewing.",
+    "body": "The issue has been marked resolved.",
+    "example_steps": [
+      [
+        "✓ Reported",
+        "reporter"
+      ],
+      [
+        "✓ Reviewed",
+        "reviewer"
+      ],
+      [
+        "✓ Resolved",
+        "actor"
+      ]
+    ]
+  },
+  {
+    "event": "issue_reopened",
+    "heading": "↻ Issue Reopened",
+    "color": "#E67E22",
+    "headline": "This issue needs another look.",
+    "body": "The issue has been reopened.",
+    "example_steps": [
+      [
+        "✓ Reported",
+        "reporter"
+      ],
+      [
+        "✓ Reviewed",
+        "reviewer"
+      ],
+      [
+        "↻ Reopened",
+        "actor"
+      ]
+    ]
+  },
+  {
+    "event": "test",
+    "heading": "🔔 Test Notification",
+    "color": "#2ECC71",
+    "headline": "You're connected!",
+    "body": "Requestarr notifications are reaching this Discord channel.",
+    "example_steps": []
+  }
+]

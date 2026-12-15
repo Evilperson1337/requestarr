@@ -1,0 +1,22 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "— Request Cancelled"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 9807270,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "thumbnail": {
+        "url": "{{poster_url}}"
+      }
+    }
+  ]
+}

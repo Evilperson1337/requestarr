@@ -17,6 +17,8 @@ import (
 
 type appriseSettingsStore interface {
 	LoadAppriseSettings(context.Context) (string, string, error)
+	LoadAppriseRichSettings(context.Context) (notifications.RichSettings, error)
+	SaveAppriseRichSettings(ctx context.Context, actorID string, rs notifications.RichSettings) error
 	SaveAppriseSettings(context.Context, string, map[string]string, map[secrets.Name]secrets.Sealed, []secrets.Name) error
 	RecordAppriseDestinationChange(ctx context.Context, actorID, action string) error
 }
@@ -37,6 +39,10 @@ func (s appriseSettingsService) GetAppriseSettings(ctx context.Context) (httpapi
 	if err != nil {
 		return httpapi.AppriseSettings{}, err
 	}
+	rich, err := s.store.LoadAppriseRichSettings(ctx)
+	if err != nil {
+		return httpapi.AppriseSettings{}, err
+	}
 	if s.env.AppriseURL != "" {
 		address = s.env.AppriseURL
 	}
@@ -48,6 +54,9 @@ func (s appriseSettingsService) GetAppriseSettings(ctx context.Context) (httpapi
 		return httpapi.AppriseSettings{}, err
 	}
 	result := httpapi.AppriseSettings{URL: address, Username: username, URLFromEnvironment: s.env.AppriseURL != "", UsernameFromEnvironment: s.env.AppriseUsername != "", KeyFromEnvironment: s.env.AppriseConfigKey != "", PasswordFromEnvironment: s.env.ApprisePassword != "", SecretsEnabled: enabled}
+	result.RichAvailable = s.env.AppriseRichTemplateDir != ""
+	result.RichEnabled = rich.Enabled
+	result.DisabledEvents = eventNames(rich.DisabledEvents)
 	for _, status := range statuses {
 		switch status.Name {
 		case secrets.AppriseConfigKey:
@@ -120,6 +129,11 @@ func (s appriseSettingsService) SaveAppriseSettings(ctx context.Context, actor s
 	}
 	if err := s.store.SaveAppriseSettings(ctx, actor, fields, sealed, clear); err != nil {
 		return httpapi.AppriseSettings{}, err
+	}
+	if input.RichEnabled != nil || input.DisabledEvents != nil {
+		if err := s.saveRich(ctx, actor, input); err != nil {
+			return httpapi.AppriseSettings{}, err
+		}
 	}
 	if err := s.providers.Reload(ctx); err != nil {
 		return httpapi.AppriseSettings{}, httpapi.ErrNotApplied
@@ -236,4 +250,37 @@ func (s appriseSettingsService) AddAppriseDestination(ctx context.Context, actor
 
 func (s appriseSettingsService) RemoveAppriseDestination(ctx context.Context, actor, revision, id string) (httpapi.AppriseDestinations, error) {
 	return s.changeRoute(ctx, actor, "remove", revision, func(r apprise.Route) (apprise.Route, error) { return r.WithoutDestination(id) })
+}
+
+// saveRich applies the Discord timeline choices. Turning rich messages on needs
+// the templates mounted in the Apprise server, so it is refused without them.
+func (s appriseSettingsService) saveRich(ctx context.Context, actor string, input httpapi.AppriseSettingsInput) error {
+	current, err := s.store.LoadAppriseRichSettings(ctx)
+	if err != nil {
+		return err
+	}
+	if input.RichEnabled != nil {
+		if *input.RichEnabled && s.env.AppriseRichTemplateDir == "" {
+			return httpapi.ErrInvalidAppriseSettings
+		}
+		current.Enabled = *input.RichEnabled
+	}
+	if input.DisabledEvents != nil {
+		current.DisabledEvents = make([]notifications.RichKind, 0, len(*input.DisabledEvents))
+		for _, name := range *input.DisabledEvents {
+			current.DisabledEvents = append(current.DisabledEvents, notifications.RichKind(name))
+		}
+	}
+	if err := current.Validate(); err != nil {
+		return httpapi.ErrInvalidAppriseSettings
+	}
+	return s.store.SaveAppriseRichSettings(ctx, actor, current)
+}
+
+func eventNames(kinds []notifications.RichKind) []string {
+	out := make([]string, 0, len(kinds))
+	for _, k := range kinds {
+		out = append(out, string(k))
+	}
+	return out
 }

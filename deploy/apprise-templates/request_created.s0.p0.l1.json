@@ -1,0 +1,26 @@
+{
+  "username": "Requestarr",
+  "allowed_mentions": {
+    "parse": []
+  },
+  "embeds": [
+    {
+      "author": {
+        "name": "📥 New Request"
+      },
+      "title": "{{app_title}}",
+      "description": "{{app_body}}",
+      "color": 5793266,
+      "footer": {
+        "text": "Requestarr"
+      },
+      "fields": [
+        {
+          "name": "​",
+          "value": "{{action_links}}",
+          "inline": false
+        }
+      ]
+    }
+  ]
+}

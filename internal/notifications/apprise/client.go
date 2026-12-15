@@ -39,6 +39,14 @@ type Client struct {
 	Username, Password string
 	HTTP               *http.Client
 	privateHosts       config.PrivateHosts
+	// RichTemplateDir is where the packaged Discord templates are mounted inside
+	// the Apprise server. Empty turns rich delivery off. PublicURL is the
+	// Requestarr address used for links in rich messages.
+	RichTemplateDir string
+	PublicURL       string
+	// Rich holds the saved choices: whether rich delivery is on, and which events
+	// are switched off.
+	Rich notifications.RichSettings
 }
 
 func (*Client) String() string         { return "apprise.Client{[redacted]}" }
@@ -86,6 +94,18 @@ func (c *Client) request(ctx context.Context, action string, payload []byte) (*h
 func (c *Client) Send(ctx context.Context, msg notifications.Message) error {
 	if msg.Title == "" || len(msg.Title) > 512 || len(msg.Body) > 2048 {
 		return errors.New("invalid Apprise message")
+	}
+	if msg.Rich != nil {
+		// A switched-off event is not sent. It is reported as done, so the outbox
+		// does not retry it, and no destination receives it.
+		if c.Rich.Disabled(msg.Rich.Kind) {
+			return nil
+		}
+		if c.Rich.Enabled && c.RichTemplateDir != "" {
+			if handled, err := c.sendRich(ctx, msg); handled {
+				return err
+			}
+		}
 	}
 	payload, err := json.Marshal(map[string]string{"title": msg.Title, "body": msg.Body, "type": "info"})
 	if err != nil {
