@@ -62,7 +62,8 @@ jobs:
         run: |
           # Checked before the build, so an unsigned image is never pushed. Without a key, cosign signs keyless with the GitHub identity (and prompts). Refuse instead.
           case "$COSIGN_PRIVATE_KEY" in
-            *'BEGIN ENCRYPTED COSIGN PRIVATE KEY'*) ;;
+            *'-----BEGIN ENCRYPTED COSIGN PRIVATE KEY-----'*) ;;
+            *'-----BEGIN ENCRYPTED SIGSTORE PRIVATE KEY-----'*) ;;
             *) echo 'COSIGN_PRIVATE_KEY is missing or is not a cosign key; refusing to sign keyless'; exit 1 ;;
           esac
       - uses: docker/login-action@v3
